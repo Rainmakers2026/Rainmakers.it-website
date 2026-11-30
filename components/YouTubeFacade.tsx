@@ -11,9 +11,8 @@ const ORIGIN = 'https://www.youtube-nocookie.com';
  * YouTube player (PRD §6.4) on the privacy-enhanced youtube-nocookie domain. By default it is click-to-load: the
  * thumbnail first, the player only after the visitor asks for it.
  * `autoplayInView` (founder TEDx video, team request 2026-11-24): the player loads and starts by itself when the video
- * scrolls into view, with sound. Browsers only allow sound after the visitor has interacted with the page (a click or a
- * key, not a scroll): when the unmuted start is refused, the video plays muted and the sound comes on at the visitor's
- * first click, tap or key press anywhere (or with the "Attiva audio" button). It pauses when it leaves the screen.
+ * scrolls into view, WITHOUT sound (team request 2026-11-27). The sound comes on only when the visitor asks for it with
+ * the "Attiva audio" button (or the player's own controls). It pauses when it leaves the screen.
  */
 export function YouTubeFacade({
   videoId,
@@ -29,7 +28,8 @@ export function YouTubeFacade({
   autoplayInView?: boolean;
 }) {
   const [active, setActive] = useState(false);
-  const [muted, setMuted] = useState(false);
+  // the in-view autoplay always starts muted
+  const [muted, setMuted] = useState(autoplayInView);
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const playing = useRef(false);
@@ -67,7 +67,7 @@ export function YouTubeFacade({
     return () => observer.disconnect();
   }, [autoplayInView, send, videoId, locale]);
 
-  // Player state from the iframe API; fall back to a muted start if the browser refuses sound
+  // Player state from the iframe API; if the muted start did not take, ask again once
   useEffect(() => {
     if (!autoplayInView || !active) return;
     const onMessage = (event: MessageEvent) => {
@@ -81,37 +81,23 @@ export function YouTubeFacade({
       }
     };
     window.addEventListener('message', onMessage);
-    const fallback = window.setTimeout(() => {
+    const retry = window.setTimeout(() => {
       if (playing.current || !visible.current) return;
       send('mute');
       send('playVideo');
-      setMuted(true);
     }, 1800);
     return () => {
       window.removeEventListener('message', onMessage);
-      window.clearTimeout(fallback);
+      window.clearTimeout(retry);
     };
   }, [autoplayInView, active, send]);
-
-  // Sound on at the first real interaction with the page
-  useEffect(() => {
-    if (!muted) return;
-    const on = () => unmute();
-    const opts = { once: true, capture: true } as const;
-    document.addEventListener('pointerdown', on, opts);
-    document.addEventListener('keydown', on, opts);
-    return () => {
-      document.removeEventListener('pointerdown', on, opts);
-      document.removeEventListener('keydown', on, opts);
-    };
-  }, [muted, unmute]);
 
   useEffect(() => {
     if (active && !autoplayInView) frame.current?.focus();
   }, [active, autoplayInView]);
 
   const origin = typeof window === 'undefined' ? '' : `&origin=${encodeURIComponent(window.location.origin)}`;
-  const params = autoplayInView ? `autoplay=1&rel=0&playsinline=1&enablejsapi=1${origin}` : 'autoplay=1&rel=0';
+  const params = autoplayInView ? `autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1${origin}` : 'autoplay=1&rel=0';
 
   return (
     <div className="yt" ref={box}>
@@ -129,6 +115,7 @@ export function YouTubeFacade({
             onLoad={() => {
               // subscribe to player state updates
               frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: videoId }), ORIGIN);
+              if (autoplayInView) send('mute');
               if (visible.current) send('playVideo');
             }}
           />

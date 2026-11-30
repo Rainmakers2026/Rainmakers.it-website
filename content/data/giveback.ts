@@ -22,7 +22,8 @@ export const giveback: GivebackInitiative[] = [
     slug: 'startuparty',
     name: 'StartuParty',
     website: null,
-    summary: s('Occasioni di incontro per l’ecosistema dell’innovazione.', 'Meet-ups for the innovation ecosystem.'),
+    // 2026-11-30: from the copy doc ("Rainmakers.it - Copy del sito", revision ¶71); EN aligned to the IT text
+    summary: s('Occasioni di incontro tramite feste per l’ecosistema dell’innovazione.', 'Meet-ups, through parties, for the innovation ecosystem.'),
     description: s(
       'Un’iniziativa di Giveback di Rainmakers, senza scopo di lucro: momenti informali in cui founder, aspiranti imprenditori, investitori e innovatori si incontrano e si conoscono. Relazioni che diventano progetti, partnership e investimenti.',
       'A not-for-profit Rainmakers Giveback initiative: informal moments where founders, aspiring entrepreneurs, investors and innovators meet and get to know each other. Relationships that turn into projects, partnerships and investments.',
@@ -56,14 +57,6 @@ export const giveback: GivebackInitiative[] = [
       'On a not-for-profit basis, as its corporate giveback (CSR), Rainmakers created Italian Rainforest: the most complete and detailed picture possible of Italy’s innovation ecosystem, with a geo-referenced map, a database and an infographic, to make it more transparent, open and connected.',
     ),
   },
-  // Added 2026-11-16 (team request): logo only, no copy
-  {
-    slug: 'imprenditore-non-sei-solo',
-    name: 'Imprenditore non sei solo',
-    website: null,
-    summary: null,
-    description: null,
-  },
   // Added 2026-11-16 (team request): descriptions not supplied yet; Imprenditori anonimi logo supplied 2026-11-17
   {
     slug: 'imprenditori-anonimi',
@@ -76,11 +69,24 @@ export const giveback: GivebackInitiative[] = [
     ),
     description: s(PH.provided, PH.provided),
   },
+];
+
+/**
+ * Archived 2026-11-27 (team request): no longer shown on the site. Kept here, with their logos in public/brand and the
+ * mappings in content/data/logos.ts, so they can be restored by moving them back into `giveback`.
+ */
+export const archivedGiveback: GivebackInitiative[] = [
+  {
+    slug: 'imprenditore-non-sei-solo',
+    name: 'Imprenditore non sei solo',
+    website: null,
+    summary: null,
+    description: null,
+  },
   {
     slug: 'startup-weekend-italia',
     name: 'Startup Weekend Italia',
     website: null,
-    // summary from the 2026-11-23 copy review; the longer description is still to be supplied
     summary: s(
       'Iniziativa per dare maggiori risorse, visibilità e coordinamento a tutti gli hackathon per la creazione di nuove imprese in Italia con Startup Weekend.',
       'An initiative giving more resources, visibility and coordination to all the hackathons for creating new companies in Italy with Startup Weekend.',

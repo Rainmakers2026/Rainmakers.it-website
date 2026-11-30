@@ -42,14 +42,16 @@ interface HeaderProps {
   align?: 'left' | 'center';
   /** No entrance animation: the title is shown as is, neither the block nor its words move. */
   still?: boolean;
+  /** One line, sized to the width of the intro paragraph below it (ClientEffects → [data-fit]). */
+  fit?: boolean;
 }
 
-export function SectionHeader({ eyebrow, title, id, intro, align = 'left', still = false }: HeaderProps) {
+export function SectionHeader({ eyebrow, title, id, intro, align = 'left', still = false, fit = false }: HeaderProps) {
   return (
     <header className={`section-header section-header--${align}${still ? '' : ' reveal'}`}>
       {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
       {/* Words are wrapped so they can rise one by one (CSS); the heading text itself is unchanged */}
-      <h2 id={id} className="h2">
+      <h2 id={id} className={fit ? 'h2 h2--fit' : 'h2'} data-fit={fit && intro ? 'next' : undefined}>
         {still
           ? title
           : title.split(' ').map((word, i) => (

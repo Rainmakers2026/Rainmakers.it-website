@@ -20,7 +20,7 @@ export const what: WhatCopy = {
   structure: {
     hint: 'Tap a service to see what we can do for you.',
     label:
-      'Chart: Rainmakers at the centre with three branches. Giveback, our CSR: informative and educational, activation and pure Giveback initiatives. Open Venture Building: Accelerator and Builder. Advisory: Innovation and Investment. Each service opens a popup with its description.',
+      'Chart: Rainmakers at the centre with three branches. Giveback, our CSR: informative and educational activities, activation activities, pure Giveback activities. Open Venture Building: Accelerator and Builder. Advisory: Innovation and Investment. Each service opens a popup with its description.',
     examplesLabel: 'Some projects',
     close: 'Close',
     branches: [
@@ -34,9 +34,9 @@ export const what: WhatCopy = {
         // Foundation sheet of the founder portfolio and the initiative descriptions (content/data/giveback.ts)
         units: [
           {
-            name: 'Informative and educational',
+            name: 'Informative and educational activities',
             text: 'On building innovative businesses in Italy.',
-            brand: 'Informative and educational initiatives',
+            brand: 'Informative and educational activities',
             lead: 'We share, free of charge, what we have learned in 15 years of startups and innovation, so that anyone who wants to build an innovative business in Italy starts out with the right information and skills.',
             points: [
               'Information on the Italian innovation world: the players, figures and trends of the ecosystem',
@@ -46,9 +46,9 @@ export const what: WhatCopy = {
             cta: { label: 'Join the Giveback', path: 'giveback' },
           },
           {
-            name: 'Activation',
+            name: 'Activation activities',
             text: 'Of Italy’s aspiring entrepreneurs and innovators.',
-            brand: 'Activation initiatives',
+            brand: 'Activation activities',
             lead: 'We help people with an idea take the first step: we create the occasions to test themselves, meet the right people and turn an intention into a concrete project.',
             points: [
               'Hands-on experiences where aspiring entrepreneurs and innovators put their ideas to the test',
@@ -58,9 +58,9 @@ export const what: WhatCopy = {
             cta: { label: 'Join the Giveback', path: 'giveback' },
           },
           {
-            name: 'Pure Giveback',
+            name: 'Pure Giveback activities',
             text: 'For the Italian Rainforest.',
-            brand: 'Pure Giveback initiatives',
+            brand: 'Pure Giveback activities',
             lead: 'These are the initiatives we run with no financial return at all, to give something back to Italy’s innovation ecosystem, the Italian Rainforest, which helped us grow. We make our time, skills, data and relationships available to everyone.',
             points: [
               'Not for profit: no revenue, no equity, no clients to win',

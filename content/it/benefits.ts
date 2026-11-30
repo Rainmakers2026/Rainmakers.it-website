@@ -2,7 +2,7 @@ import type { BenefitsCopy } from '../types';
 
 export const benefits: BenefitsCopy = {
   eyebrow: 'Il nostro metodo',
-  title: 'C’è chi vede il futuro come un problema da risolvere. E chi lo vede come una opportunità da raccogliere.',
+  title: 'C’è chi vede il futuro come un problema da risolvere. E chi lo vede come una opportunità da cogliere.',
   definition:
     'Dal 2011 Rainmakers fa giveback, open venture building e innovation advisory in Italia, per sviluppare la meaningful innovation, tecnologia con uno scopo, e per aiutare a crescere le imprese che la creano.',
   artAlt:

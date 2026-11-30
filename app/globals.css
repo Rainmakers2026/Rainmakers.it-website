@@ -8786,3 +8786,105 @@ main > section[id],
     transition: none;
   }
 }
+
+/* ==========================================================================
+   2026-11-27 — team edits
+   ========================================================================== */
+
+/* Keywords everywhere in the blue of "Nazione" (#4b61d1, the logo blue): hero title, the purpose words of the
+   "Cosa fa Rainmakers" chart, the motto "Il bene, fatto bene, che paga bene." and the newsletter accent */
+.hero__hl--1,
+.hero__hl--2,
+.hero__hl--3,
+.hero__hl--4,
+.hero__hl--5,
+.org__branch--giveback .org__purpose,
+.org__branch--builder .org__purpose,
+.org__branch--advisory .org__purpose {
+  color: #4b61d1;
+}
+.motto__word,
+.nl__accent {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #4b61d1;
+}
+
+/* "Come": "Meaningful innovation." and "Il bene, fatto bene, che paga bene." in the same font and size */
+.purpose--why .purpose__title,
+.purpose--why .motto {
+  font-family: var(--font);
+  font-size: clamp(1.4rem, 1.1rem + 1.3vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.purpose--why .motto__before,
+.purpose--why .motto__word {
+  font-weight: 800;
+}
+
+/* "Cosa fa Rainmakers": bigger, on one line, as wide as the paragraph under it (sized by ClientEffects; this is the
+   size without JavaScript) */
+.org-section .what__top .section-header .h2--fit {
+  font-size: clamp(2.4rem, 1.2rem + 4.6vw, 5rem);
+  line-height: 1.02;
+}
+.js .h2--fit {
+  white-space: nowrap;
+}
+
+/* Chart: the name and the line under it in the same size and font, for the root and for each branch */
+.org__brand,
+.org__claim {
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.org__node strong,
+.org__node span {
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+@media (min-width: 961px) {
+  .org__branch {
+    grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+  }
+}
+
+/* Every paragraph justified; the blocks that are centred on purpose stay centred */
+:where(main, footer) p {
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+.section-header--center p,
+.final p,
+.review-cta p,
+.review-pop p,
+.review-form--done p,
+.mantras p,
+.rv__card p,
+.start-card p,
+.join-done p,
+.nl-inline__done p,
+.pf__copy p,
+.netmap__center p,
+.explorer__empty p,
+.org__root p {
+  text-align: inherit;
+}
+/* 2026-11-30 — copy review (Google Doc "Rainmakers.it - Copy del sito")
+   • comment: "Al servizio delle 3 P" in the same font size as "Meaningful innovation." (reads as one sentence)
+   • phones: card summaries get a 4th line, so the longer Giveback texts are not cut */
+.benefits .benefits__label {
+  font-size: clamp(1.4rem, 1.1rem + 1.3vw, 2.2rem);
+  line-height: 1.12;
+}
+@media (max-width: 600px) {
+  .logo-card__summary {
+    -webkit-line-clamp: 4;
+  }
+}

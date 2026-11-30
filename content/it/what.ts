@@ -20,7 +20,7 @@ export const what: WhatCopy = {
   structure: {
     hint: 'Tocca un servizio per scoprire cosa possiamo fare per te.',
     label:
-      'Schema: Rainmakers al centro, con tre rami. Giveback, la nostra CSR: iniziative informative e formative, di attivazione e di Giveback puro. Open Venture Building: Accelerator e Builder. Advisory: Innovation e Investment. Ogni servizio apre un popup con la descrizione.',
+      'Schema: Rainmakers al centro, con tre rami. Giveback, la nostra CSR: attività informative e formative, attività di attivazione, attività di Giveback puro. Open Venture Building: Accelerator e Builder. Advisory: Innovation e Investment. Ogni servizio apre un popup con la descrizione.',
     examplesLabel: 'Alcuni progetti',
     close: 'Chiudi',
     branches: [
@@ -34,9 +34,9 @@ export const what: WhatCopy = {
         // scheda Foundation del portfolio del founder e dalle descrizioni delle iniziative (content/data/giveback.ts)
         units: [
           {
-            name: 'Informative e formative',
+            name: 'Attività informative e formative',
             text: 'Sul fare impresa innovativa in Italia.',
-            brand: 'Iniziative informative e formative',
+            brand: 'Attività informative e formative',
             lead: 'Condividiamo gratuitamente quello che abbiamo imparato in 15 anni di startup e innovazione, perché chi vuole fare impresa innovativa in Italia parta con le informazioni e le competenze giuste.',
             points: [
               'Informazione sul mondo dell’innovazione italiana: protagonisti, numeri e tendenze dell’ecosistema',
@@ -46,9 +46,9 @@ export const what: WhatCopy = {
             cta: { label: 'Unisciti al Giveback', path: 'giveback' },
           },
           {
-            name: 'Di attivazione',
+            name: 'Attività di attivazione',
             text: 'Degli aspiranti imprenditori e innovatori italiani.',
-            brand: 'Iniziative di attivazione',
+            brand: 'Attività di attivazione',
             lead: 'Aiutiamo chi ha un’idea a fare il primo passo: creiamo le occasioni per mettersi alla prova, conoscere le persone giuste e trasformare un’intenzione in un progetto concreto.',
             points: [
               'Esperienze pratiche in cui aspiranti imprenditori e innovatori mettono alla prova le proprie idee',
@@ -58,9 +58,9 @@ export const what: WhatCopy = {
             cta: { label: 'Unisciti al Giveback', path: 'giveback' },
           },
           {
-            name: 'Di Giveback puro',
+            name: 'Attività di Giveback puro',
             text: 'Per la Rainforest italiana.',
-            brand: 'Iniziative di Giveback puro',
+            brand: 'Attività di Giveback puro',
             lead: 'Sono le iniziative che portiamo avanti senza alcun ritorno economico, per restituire qualcosa all’ecosistema italiano dell’innovazione, la Rainforest italiana, che ci ha fatto crescere. Mettiamo a disposizione di tutti tempo, competenze, dati e relazioni.',
             points: [
               'Senza scopo di lucro: nessun ricavo, nessuna partecipazione, nessun cliente da acquisire',

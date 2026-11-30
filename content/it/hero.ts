@@ -4,7 +4,8 @@ export const hero: HeroCopy = {
   eyebrow: 'Il nostro scopo',
   title: 'Salvare la nostra',
   titleAccent: 'Nazione',
-  titleTail: 'in una sola generazione con impatto, imprenditoria e innovazione.',
+  // a capo sulle rime (commento del documento di copy, 2026-11-22)
+  titleTail: 'in una sola generazione\ncon impatto, imprenditoria e innovazione.',
   titleHighlights: ['Salvare', 'generazione', 'impatto', 'imprenditoria', 'innovazione'],
   lead: 'Rainmakers catalizza l’azione di tutti gli abilitatori dell’ecosistema dell’innovazione italiano per far accadere l’innovazione in Italia. Tutti insieme. Qui. Ora.',
   primaryCta: 'Inizia con noi',

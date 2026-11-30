@@ -126,9 +126,33 @@ export function ClientEffects({ locale }: { locale: Locale }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
 
+    // Titles on one line, as wide as the paragraph under them ([data-fit="next"], e.g. "Cosa fa Rainmakers").
+    // The text width is measured with a Range (the h2 itself is a full-width block); CSS gives the size without JS.
+    const fitEls = [...document.querySelectorAll<HTMLElement>('[data-fit]')];
+    const fit = () => {
+      for (const el of fitEls) {
+        const target = (el.dataset.fit === 'next' ? el.nextElementSibling : el.parentElement) as HTMLElement | null;
+        if (!target) continue;
+        el.style.fontSize = '';
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const textWidth = range.getBoundingClientRect().width;
+        const goal = target.getBoundingClientRect().width;
+        if (textWidth > 0 && goal > 0) {
+          const size = (parseFloat(getComputedStyle(el).fontSize) * goal) / textWidth;
+          el.style.fontSize = `${Math.min(Math.max(size, 28), 140).toFixed(2)}px`;
+        }
+      }
+    };
+    const fitRo = fitEls.length && 'ResizeObserver' in window ? new ResizeObserver(() => fit()) : null;
+    fitEls.forEach((el) => el.parentElement && fitRo?.observe(el.parentElement));
+    fit();
+    document.fonts?.ready.then(fit).catch(() => {});
+
     return () => {
       io?.disconnect();
       fxIo?.disconnect();
+      fitRo?.disconnect();
       document.removeEventListener('click', onClick);
       document.removeEventListener('click', onAnchor);
       document.removeEventListener('toggle', onToggle, true);

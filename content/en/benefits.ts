@@ -2,7 +2,7 @@ import type { BenefitsCopy } from '../types';
 
 export const benefits: BenefitsCopy = {
   eyebrow: 'Our method',
-  title: 'Some see the future as a problem to solve. Others see it as an opportunity to harvest.',
+  title: 'Some see the future as a problem to solve. Others see it as an opportunity to seize.',
   definition:
     'Since 2011 Rainmakers has been doing giveback, open venture building and innovation advisory in Italy, to develop meaningful innovation, technology with a purpose, and to help the companies that create it grow.',
   artAlt:

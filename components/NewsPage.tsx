@@ -45,6 +45,17 @@ export function NewsPage({ locale }: { locale: Locale }) {
             ))}
           </div>
           <div className="news__grid">
+            {/* 2026-11-27 (team request): preview of the Italian Rainforest website launch (15 December 2026) */}
+            <article className="news-card news-card--featured" id="news-italian-rainforest">
+              <span className="news-tag">{it ? 'Anteprima' : 'Preview'}</span>
+              <h2>{it ? 'Il 15 dicembre arriva il sito di Italian Rainforest' : 'The Italian Rainforest website arrives on 15 December'}</h2>
+              <p>
+                {it
+                  ? 'Il 15 dicembre 2026 va online il nuovo sito di Italian Rainforest, la mappa dell’ecosistema italiano dell’innovazione che Rainmakers ha creato come iniziativa di Giveback: organizzazioni, dati e infografiche per rendere la Rainforest italiana più trasparente, aperta e interconnessa.'
+                  : 'On 15 December 2026 the new Italian Rainforest website goes live: the map of Italy’s innovation ecosystem that Rainmakers created as a Giveback initiative, with organisations, data and infographics to make the Italian Rainforest more transparent, open and connected.'}
+              </p>
+              <time className="news-card__date" dateTime="2026-12-15">{it ? '15 dicembre 2026' : '15 December 2026'}</time>
+            </article>
             {titles.map(([category, description], index) => (
               <article className="news-card" id={`news-${index}`} key={category}>
                 <span className="news-tag">{categories[locale][index]}</span>

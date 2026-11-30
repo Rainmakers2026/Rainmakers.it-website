@@ -52,7 +52,13 @@ export function Hero({ dict }: { dict: Dictionary }) {
           <span className="hero__title-plain">{highlight(h.title, h.titleHighlights)}</span>{' '}
           <span className="hero__accent">{h.titleAccent}</span>
           <br />
-          <span className="hero__title-plain">{highlight(h.titleTail, h.titleHighlights)}</span>
+          {/* "\n" in the copy = a line break (rhymes Nazione / generazione / innovazione, copy review 2026-11-22) */}
+          {h.titleTail.split('\n').map((line, i) => (
+            <span key={i}>
+              {i > 0 ? <br /> : null}
+              <span className="hero__title-plain">{highlight(line, h.titleHighlights)}</span>
+            </span>
+          ))}
         </h1>
         <p className="hero__lead intro-anim" style={{ animationDelay: '180ms' }}>
           {h.lead}
