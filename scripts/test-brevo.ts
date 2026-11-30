@@ -165,7 +165,7 @@ async function main() {
     assert.equal(welcome.length, 1);
     assert.ok(String(welcome[0].body!.htmlContent).includes('/en/newsletter/unsubscribe?c='), 'unsubscribe link in the welcome email');
     assert.deepEqual(rpcCalls('crm_finish_ack')[0].body, { p_kind: 'newsletter', p_id: 's1', p_ok: true });
-    assert.ok(mails.find((m) => (m.body!.to as { email: string }[])[0].email === 'tools@nuvolab.com'), 'newsletter inbox notified');
+    assert.ok(mails.find((m) => (m.body!.to as { email: string }[])[0].email === 'info@rainmakers.it'), 'newsletter inbox notified');
   });
   await test('confirm: retry/double click → welcome already claimed → no second email', async () => {
     rpc.crm_newsletter_confirm = () => ok({ id: 's1', contact_id: CONTACT, action: 'already_confirmed', email: 'anna@example.com', language: 'it', needs_welcome: true });

@@ -180,7 +180,7 @@ Le richieste in arrivo (nuovi lead, follow-up) si gestiscono da Supabase e dall'
 | `NEWSLETTER_LINK_SECRET` | sì in produzione | almeno 32 caratteri casuali; senza questa variabile la disiscrizione dal link è rifiutata |
 | `CRON_SECRET` | sì | job giornaliero che ritenta le email di benvenuto e di ricevuta |
 | `JOIN_NOTIFY_EMAIL` | no | default info@rainmakers.it (i quattro form) |
-| `FORMS_NOTIFY_EMAIL`, `NEWSLETTER_NOTIFY_EMAIL` | no | default tools@nuvolab.com |
+| `FORMS_NOTIFY_EMAIL`, `NEWSLETTER_NOTIFY_EMAIL` | no | default info@rainmakers.it (review e iscrizioni confermate) |
 | `CRM_SYNC_BREVO_ENABLED`, `BREVO_GDI_LIST_ID`, `BREVO_WEBHOOK_SECRET` | no (futuro) | accendono il sync Brevo |
 | `CRM_SYNC_AIRTABLE_ENABLED`, `AIRTABLE_API_KEY`, `AIRTABLE_BASE_ID` | no (futuro) | accendono il sync Airtable |
 

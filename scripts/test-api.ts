@@ -170,7 +170,7 @@ async function main() {
     assert.equal(r.status, 200);
     assert.equal(calls.length, 0);
   });
-  await test('review: valid → stored, emailed to tools@nuvolab.com (reply-to author), marked notified', async () => {
+  await test('review: valid → stored, emailed to info@rainmakers.it (reply-to author), marked notified', async () => {
     rpcResponse = reviewOk;
     await withBrevo(async () => {
       const r = await reviewRoute.POST(post('/api/review', JSON.stringify(review())));
@@ -185,7 +185,7 @@ async function main() {
     const mail = calls.find((c) => c.url === 'https://api.brevo.com/v3/smtp/email');
     assert.ok(mail, 'team email sent');
     const m = JSON.parse(mail!.body!);
-    assert.deepEqual(m.to, [{ email: 'tools@nuvolab.com' }]);
+    assert.deepEqual(m.to, [{ email: 'info@rainmakers.it' }]);
     assert.deepEqual(m.replyTo, { email: 'giulia@example.com' });
     assert.ok(!calls.some((c) => c.url.includes('/contacts')), 'never added to a marketing list');
     assert.ok(calls.some((c) => c.url.endsWith('/rest/v1/rpc/review_mark_notified')));

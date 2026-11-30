@@ -8,13 +8,13 @@ import { joinNotificationEmail, newsletterSubscriberEmail, reviewNotificationEma
 /**
  * Internal notifications (team requests 2026-10-23, 2026-10-27 and 2026-11-10), each overridable from the environment:
  *  - the "Come vuoi iniziare?" requests (the four cards) → JOIN_NOTIFY_EMAIL, default info@rainmakers.it
- *  - reviews → FORMS_NOTIFY_EMAIL, default tools@nuvolab.com
- *  - every confirmed newsletter subscription → NEWSLETTER_NOTIFY_EMAIL, default tools@nuvolab.com
+ *  - reviews → FORMS_NOTIFY_EMAIL, default info@rainmakers.it (team decision 2026-11-30: one inbox for every form)
+ *  - every confirmed newsletter subscription → NEWSLETTER_NOTIFY_EMAIL, default info@rainmakers.it
  * Best effort: a failed notification is logged and never changes what the visitor is told.
  */
 export const joinInbox = () => process.env.JOIN_NOTIFY_EMAIL || 'info@rainmakers.it';
-export const formsInbox = () => process.env.FORMS_NOTIFY_EMAIL || 'tools@nuvolab.com';
-export const newsletterInbox = () => process.env.NEWSLETTER_NOTIFY_EMAIL || 'tools@nuvolab.com';
+export const formsInbox = () => process.env.FORMS_NOTIFY_EMAIL || 'info@rainmakers.it';
+export const newsletterInbox = () => process.env.NEWSLETTER_NOTIFY_EMAIL || 'info@rainmakers.it';
 
 /** A "Come vuoi iniziare?" request, with the PDF attached when there is one (≤ 4 MB, within Brevo's limits). */
 const KIND: Record<CrmForm['form'], JoinKind> = { company: 'company', startup: 'pitch', invest: 'invest', giveback: 'giveback', job: 'cv' };
