@@ -17,6 +17,7 @@ import { Drizzle } from './visuals/Drizzle';
 import { Reviews } from './sections/Reviews';
 import { FinalCta } from './sections/FinalCta';
 import { LogoMarquee } from './visuals/LogoMarquee';
+import type { EcosystemKpi } from '@/lib/kpi/rainmakers-os';
 
 /**
  * One-page narrative, in the order of the header (2026-10-27): the purpose (hero, "Perché") → clients and Giveback
@@ -27,7 +28,7 @@ import { LogoMarquee } from './visuals/LogoMarquee';
  * — they move to social media as a series; the Italian Rainforest section (photo background) on 2026-11-10 — Italian
  * Rainforest stays as a Giveback unit of the chart. Components and copy kept for a possible return.
  */
-export function HomePage({ dict, locale }: { dict: Dictionary; locale: Locale }) {
+export function HomePage({ dict, locale, kpi }: { dict: Dictionary; locale: Locale; kpi?: EcosystemKpi }) {
   return (
     <>
       <a href="#main" className="skip-link">
@@ -37,13 +38,14 @@ export function HomePage({ dict, locale }: { dict: Dictionary; locale: Locale })
       {/* light drizzle over the whole page, faint enough never to compete with the copy */}
       <Drizzle />
       <Header dict={headerCopy(dict)} locale={locale} />
-      <main id="main" tabIndex={-1}>
+      {/* data-kpi-*: where the ecosystem figures come from ("airtable" or the dated "snapshot") and when — no data */}
+      <main id="main" tabIndex={-1} data-kpi-source={kpi?.source} data-kpi-as-of={kpi?.asOf}>
         <Hero dict={dict} />
         <LogoMarquee logos={bannerLogos} />
         <Benefits dict={dict} />
         <Services dict={dict} />
         <Founder dict={dict} locale={locale} />
-        <TrackRecord dict={dict} locale={locale} />
+        <TrackRecord dict={dict} locale={locale} kpi={kpi} />
         <Reviews dict={dict} />
         <LogoMarquee logos={bannerLogos} />
         <FinalCta dict={dict} locale={locale} />

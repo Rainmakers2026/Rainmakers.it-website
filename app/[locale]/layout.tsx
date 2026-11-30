@@ -27,7 +27,12 @@ export function generateStaticParams() {
   return locales.map((locale) => ({ locale }));
 }
 
-export const dynamicParams = false;
+/**
+ * true since 2026-11-30: with false, Next.js 15.5 answers 404 (NoFallbackError) for /it and /en after an on-demand
+ * refresh of the ecosystem figures (POST /api/kpi/refresh → revalidateTag). /it and /en stay prerendered; any other
+ * locale still gets the 404 page through notFound() below and in each page.
+ */
+export const dynamicParams = true;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;

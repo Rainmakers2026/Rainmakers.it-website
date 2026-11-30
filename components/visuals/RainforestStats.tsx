@@ -11,8 +11,17 @@ const SHOWN = 4;
  * Italian Rainforest public figures (VERIFIED, dated — content/shared.ts), shortened: the two totals count up when
  * they scroll into view, then the four largest categories as bars that fill one after the other.
  */
-export function RainforestStats({ dict, locale }: { dict: RainforestCopy; locale: Locale }) {
-  const { stats } = rainforest;
+export function RainforestStats({
+  dict,
+  locale,
+  kpi,
+}: {
+  dict: RainforestCopy;
+  locale: Locale;
+  /** live figures from RAINMAKERS OS (lib/kpi/rainmakers-os.ts); without them, the dated snapshot */
+  kpi?: { activeOrganisations: number; italy: number; categories: { key: string; count: number }[]; asOf: string };
+}) {
+  const stats = kpi ?? rainforest.stats;
   const sorted = [...stats.categories].sort((a, b) => b.count - a.count);
   const shown = sorted.slice(0, SHOWN);
   const hidden = sorted.length - shown.length;

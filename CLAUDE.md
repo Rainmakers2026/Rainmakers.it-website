@@ -1,0 +1,30 @@
+# Rainmakers.it — notes for Claude Code
+
+Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Vercel. Copy lives in `content/it`,
+`content/en` and `content/data`; components in `components/`. PRD: `docs/PRD-Rainmakers-Website-Optimization.md`.
+
+## Checks
+
+`npm run typecheck` · `npm run lint` · `npm test` (validation, API, Brevo, CRM, KPI, annotations, content) · `npm run build`.
+
+## Data sources
+
+- **Forms → Supabase** (source of truth for what the site collects): SECURITY DEFINER functions of
+  `supabase/migrations/0010_crm.sql` and later, called with the service key (`lib/crm/db.ts`). Docs: `docs/crm/README.md`.
+- **Supabase → Brevo / Airtable**: prepared, OFF until `CRM_SYNC_BREVO_ENABLED` / `CRM_SYNC_AIRTABLE_ENABLED` = 1
+  (`lib/crm/sync.ts`). Airtable receives only public metrics and manually approved contacts (migration 0012).
+- **Airtable RAINMAKERS OS → site figures** (read-only, `lib/kpi/rainmakers-os.ts`, PRD §27): organisations mapped and
+  based in Italy (Italian Rainforest card and stats). Table `tblrIdWOLLeGADUuP` of base `appvqTL4nbC6uzOQ6`, its view
+  `viw9zAfFf5a1L1UzB`; never the staging tables. Shared cache, refresh every `KPI_REFRESH_HOURS` (default 6) with ISR on
+  the home page; on errors the last valid figures (or the dated snapshot in `content/shared.ts`) stay — never zeros.
+  Manual refresh: `POST /api/kpi/refresh` with `Authorization: Bearer $CRON_SECRET` (reads Airtable first, drops the
+  cache only on success). `data-kpi-source` on `<main>` tells whether a page was built from "airtable" or the "snapshot".
+  `app/[locale]/layout.tsx` keeps `dynamicParams = true`: with `false`, Next.js 15.5 serves 404 for /it and /en after an
+  on-demand revalidation (NoFallbackError). Unknown locales still 404 through `notFound()`.
+- The four figures of "Cosa fa Rainmakers" (10+, 30+, 40+, 15) are copy: they are not in the database.
+
+## Rules
+
+- Credentials server-side only (never `NEXT_PUBLIC_`), never in logs or commits; `.env.local` is git-ignored.
+- Do not touch the Italian Rainforest project, Supabase production, Brevo lists or Vercel production without approval.
+- Notification inbox of every form: info@rainmakers.it (`lib/brevo/notify.ts`).

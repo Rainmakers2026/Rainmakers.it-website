@@ -1579,3 +1579,23 @@ Rainmakers è il protagonista. Francesco ne rafforza la credibilità. Italian Ra
 Il risultato deve essere un sito essenziale nei testi, distintivo nella comunicazione visiva, credibile nelle promesse e affidabile nella raccolta dei dati.
 
 **Fine del PRD.**
+
+# 27. NUMERICHE DINAMICHE DA RAINMAKERS OS (aggiornamento 2026-11-30)
+
+**Fonte unica (sola lettura):** base Airtable "Rainmakers_OS_STAGING_nuovi_contatti da Supabase" (`appvqTL4nbC6uzOQ6`) → tabella **RAINMAKERS OS** (`tblrIdWOLLeGADUuP`) → vista "Grid view" (`viw9zAfFf5a1L1UzB`, completa: contiene tutti i record della tabella). Le tabelle di staging (INNOVATE YOUR COMPANY, ACCELERATE YOUR STARTUP, JOIN THE GIVEBACK, WORK WITH US) non vengono mai lette.
+
+**Numeriche collegate** (codice: `lib/kpi/rainmakers-os.ts`):
+
+| Numerica | Dove appare | Regola |
+|---|---|---|
+| Organizzazioni mappate (`{rfOrgs}`) | card "Italian Rainforest" del track record (IT/EN); totale delle statistiche Italian Rainforest | righe con COMPANY NAME e MAIN TYPE ≠ "STARTUP"; escluse le righe INACTIVE (colonna stato "Pasted field 8"); nomi duplicati contati una volta (maiuscole e spazi ignorati, prima riga della vista) |
+| Organizzazioni con sede in Italia (`{rfItaly}`) | stessa card; statistiche Italian Rainforest | sottoinsieme con REGION = una delle 20 regioni italiane |
+| Organizzazioni per categoria | statistiche Italian Rainforest (componente pronto, sezione oggi non in home) | per MAIN TYPE: ogni organizzazione conta una volta; la somma delle categorie è il totale |
+
+Le regole sono quelle già documentate per la sezione Italian Rainforest di questo sito (content/shared.ts, 2026-11-24/25) e verificate il 2026-11-30: 783 organizzazioni, 527 in Italia, categorie identiche al calcolo indipendente.
+
+**Non collegate (non presenti nel database):** "Cosa fa Rainmakers" (10+ iniziative di Giveback, 30+ startup, 40+ progetti di advisory, 15 anni): restano nel copy finché il database non avrà i dati corrispondenti.
+
+**Aggiornamento:** cache condivisa lato server (Next.js data cache, tag `rainmakers-os-kpi`), al massimo ogni `KPI_REFRESH_HOURS` ore (default 6); la home è rigenerata in background (ISR, 6 ore). I visitatori non chiamano mai Airtable. Un aggiornamento = ~16 richieste API (100 righe per pagina). In caso di errore restano online gli ultimi dati validi; se non ce ne sono, la fotografia datata di content/shared.ts — mai zeri. Aggiornamento manuale: `POST /api/kpi/refresh` con `Authorization: Bearer <CRON_SECRET>` (`GET` = stato, fonte e data). Nessun nuovo deploy necessario.
+
+**Sicurezza:** token solo lato server (`AIRTABLE_MASTER_PAT_RAINMAKERS` o `AIRTABLE_MASTER_PAT`; mai `NEXT_PUBLIC_`); al frontend arrivano solo i conteggi. Nessuna scrittura su Airtable.
