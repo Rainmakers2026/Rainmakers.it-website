@@ -39,7 +39,7 @@ export const company = {
   name: 'RAINMAKERS S.R.L.',
   vat: '07342210965',
   rea: 'MI-1952143',
-  pec: 'nuvolab@legalmail.it',
+  // PEC: removed on 2026-11-30 (the address supplied was not the company PEC); add it here and in the footer once confirmed
 } as const;
 
 export const facts = {

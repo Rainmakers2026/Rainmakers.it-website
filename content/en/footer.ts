@@ -9,7 +9,6 @@ export const footer: FooterCopy = {
   cookies: 'Cookie policy',
   rights: 'All rights reserved.',
   company: 'RAINMAKERS S.R.L. | VAT ID: IT07342210965 | Tax Code: 07342210965 | REA MI-1952143',
-  pecLabel: 'Certified Email (PEC):',
   emailLabel: 'Email',
   headquarters: 'Head office',
   newsletter: 'Newsletter',

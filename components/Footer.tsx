@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { Dictionary, Locale } from '@/content/types';
-import { company, facts, socialProfiles, substack } from '@/content/shared';
+import { facts, socialProfiles, substack } from '@/content/shared';
 import { isPlaceholder } from '@/content/governance';
 import { navItems } from '@/lib/nav';
 import { Logo } from './Logo';
@@ -13,7 +13,8 @@ const socialIcons = { facebook: Facebook, instagram: Instagram, linkedin: Linked
  * Footer (PRD §48), aligned with the 2026-10-27 header: the same sections (Perché · Come · Cosa · Chi · News ·
  * Contattaci; no external Italian Rainforest link and no duplicate "Contattaci" since 2026-10-27), contacts
  * (info@rainmakers.it, Substack, head office address since 2026-11-17), the newsletter, and the legal links in the
- * bottom bar. Company details (name, VAT / tax code, REA, PEC) under the copyright since 2026-11-30.
+ * bottom bar. Company details (name, VAT / tax code, REA) under the copyright since 2026-11-30; no PEC until the
+ * correct address is confirmed.
  */
 export function Footer({ dict, locale, home = true }: { dict: Dictionary; locale: Locale; home?: boolean }) {
   const prefix = home ? '' : `/${locale}`;
@@ -116,9 +117,6 @@ export function Footer({ dict, locale, home = true }: { dict: Dictionary; locale
           {f.company.split(' | ').map((part) => (
             <span key={part}>{part}</span>
           ))}
-          <span>
-            {f.pecLabel} <a href={`mailto:${company.pec}`}>{company.pec}</a>
-          </span>
         </p>
       </div>
     </footer>
