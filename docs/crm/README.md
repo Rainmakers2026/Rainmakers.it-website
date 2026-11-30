@@ -16,7 +16,7 @@ Questa guida descrive il CRM introdotto l'11 novembre 2026.
 | `lib/crm/taxonomy.ts` | Valori stabili (aree, player type, settori, liste) con etichette IT/EN. |
 | `lib/crm/forms.ts` | I form: id, tipo, area, campi obbligatori e versione privacy. |
 | `lib/crm/schema.ts` | Validazione condivisa tra browser e server. |
-| `lib/crm/sync.ts` | `syncContactToBrevo`, `syncContactToAirtable`, `syncOrganizationToAirtable` e `syncSubmissionToAirtable`, tutti spenti. |
+| `lib/crm/sync.ts` | `syncContactToBrevo`, `syncContactToAirtable`, `syncOrganizationToAirtable`, `syncPublicMetricsToAirtable` e il worker `runAirtableSync`, tutti spenti. |
 | `docs/crm/brevo-mapping.csv` | Mapping Supabase → Brevo, esportabile. |
 | `docs/crm/airtable-mapping.csv` | Mapping Supabase → Airtable, esportabile. |
 | `scripts/test-crm.ts`, `scripts/test-brevo.ts` | Test delle API (`npm test`). |
@@ -131,31 +131,42 @@ I tre interessi sono indipendenti: lo stesso contatto può stare in tutti e tre 
 
 ## 4. Mapping Supabase → Airtable (preparato, non attivo)
 
-Base: **`Rainmakers OS | CRM`**. Airtable è un'interfaccia operativa, non un secondo database principale. Ogni tabella ha un campo `supabase_id`, la chiave dell'upsert: un contatto che invia più form aggiorna sempre lo stesso record e non crea doppioni.
+Base: **`Rainmakers OS | CRM`**. Airtable è un'interfaccia operativa, non un secondo database principale.
+
+**Regola (migrazione `0012_airtable_gate.sql`, 2026-11-26): Airtable riceve soltanto**
+
+1. **metriche pubbliche**: aggregati per mese, tipo di form, area, player type, settore e paese, senza nessun campo personale (vista `crm_public_metrics`);
+2. **contatti approvati manualmente** da una persona del team, con la loro organizzazione principale (viste `crm_airtable_contacts` e `crm_airtable_organizations`).
+
+Non arrivano **mai** su Airtable: telefono, messaggi, risposte dei form, documenti, UTM, pagina di provenienza, iscrizioni newsletter e consensi. Restano solo in Supabase. Il filtro è applicato due volte: nel database (`crm_queue_sync` non mette in coda nulla senza approvazione) e nel worker (che legge solo le viste filtrate).
 
 | Tabella | Origine Supabase | Campi |
 |---|---|---|
-| Contacts | `contacts` + organizzazione principale | `supabase_id`, Email, First name, Last name, Phone, Job title, Player type, First source form, Created at |
-| Organizations | `organizations` + `organization_player_types` | `supabase_id`, Name, Website, Industry, Country, City, Player types (multi) |
-| Contact Organizations | `contact_organizations` | `supabase_id` (contact_id:organization_id), Contact, Organization, Role, Player type, Primary |
-| Form Submissions | `form_submissions` | `supabase_id`, Contact supabase_id, Organization supabase_id, Form id, Form type, Area, Player type, Message, Details (JSON), Status, Newsletter opt-in, Source page, UTM source / medium / campaign, Submitted at |
-| Newsletter Subscriptions | `newsletter_subscriptions` | `supabase_id`, Contact, Status, Language, Consent source, Subscribed at, Confirmed at, Unsubscribed at |
+| Contacts | `crm_airtable_contacts` (solo approvati) | `supabase_id`, Email, First name, Last name, Job title, Language, Player type, Organization supabase_id, First source form, Created at, Approved at |
+| Organizations | `crm_airtable_organizations` | `supabase_id`, Name, Website, Industry, Country, City, Player types (multi) |
+| Public Metrics | `crm_public_metrics` | `metric_key`, Metric, Month, Form type, Area, Player type, Industry, Country, Language, Submissions, Contacts, Organizations |
 
 Le stesse informazioni, in formato esportabile, sono in `docs/crm/airtable-mapping.csv`.
+
+**Approvare e revocare** (SQL editor di Supabase, oppure RPC con la chiave service):
+
+```sql
+select public.crm_airtable_approve('<contact uuid>', 'nome.cognome@rainmakers.it', 'motivo / contesto');
+select public.crm_airtable_revoke('<contact uuid>', 'nome.cognome@rainmakers.it');   -- il worker rimuove il record da Airtable
+select * from public.airtable_contact_approvals order by approved_at desc;            -- registro delle approvazioni
+```
 
 **Viste da creare in Airtable:**
 
 | Vista | Tabella | Filtro |
 |---|---|---|
-| New Leads | Form Submissions | Status = new, ordinate per Submitted at (più recenti prima) |
-| Giveback | Form Submissions | Area = giveback |
-| Open Venture Building | Form Submissions | Area = open_venture_building |
-| Advisory | Form Submissions | Area = advisory |
 | Startups | Contacts | Player type = startup |
 | Investors | Contacts | Player type è uno di vc, cvc, family_office, crowdfunding_platform, ban_club_deal |
 | Accelerators | Contacts | Player type è uno di incubator_accelerator, venture_builder |
-| Newsletter Subscribers | Newsletter Subscriptions | Status = subscribed |
-| Follow-up Required | Form Submissions | Status = follow_up |
+| Metriche del mese | Public Metrics | Month = mese corrente, raggruppate per Metric e Form type |
+| Per area | Public Metrics | Metric = form_submissions, raggruppate per Area |
+
+Le richieste in arrivo (nuovi lead, follow-up) si gestiscono da Supabase e dall'email a info@rainmakers.it, non da Airtable.
 
 ## 5. Variabili d'ambiente
 
@@ -184,7 +195,7 @@ Da **rimuovere** su Vercel, perché non più usate:
 Non va modificato il database di produzione senza approvazione: i passi 1–3 si fanno prima su un progetto di **test**.
 
 1. Su Supabase, crea il progetto `Rainmakers OS`, oppure usa quello esistente, in regione UE.
-2. Applica in ordine le migrazioni `0001` → `0010` dal SQL editor o con `supabase db push`. La `0010` si può rieseguire e non tocca le tabelle precedenti.
+2. Applica in ordine le migrazioni `0001` → `0012` dal SQL editor o con `supabase db push`. La `0010` si può rieseguire e non tocca le tabelle precedenti.
 3. Lancia `supabase/tests/0010_crm.sql` nel SQL editor. Deve restituire "crm tests passed" e non lascia dati, perché fa rollback.
 4. Su Vercel, alla voce Settings → Environment Variables, imposta le variabili della sezione 5. Genera `NEWSLETTER_LINK_SECRET` con `openssl rand -base64 48`.
 5. Pubblica prima una **Preview** e verifica la checklist della sezione 8. Solo dopo promuovi in produzione.
@@ -195,6 +206,7 @@ Non va modificato il database di produzione senza approvazione: i passi 1–3 si
 ## 7. Test
 
 - `npm test`: validazione, API (form, newsletter, conferma, disiscrizione, cron, review), CRM con gli 8 scenari del brief, controlli dei contenuti.
+- `supabase/tests/0012_airtable_gate.sql`: niente su Airtable senza approvazione, mai submission o iscrizioni, metriche senza dati personali, revoca.
 - `supabase/tests/0010_crm.sql`, sul database di test:
   - nuovo contatto startup;
   - stesso contatto con secondo form;
@@ -233,15 +245,16 @@ Non va modificato il database di produzione senza approvazione: i passi 1–3 si
 
 **Worker:**
 
-- Va scritto come Supabase Edge Function su Database Webhook, oppure come cron Vercel.
-- Legge da `external_sync_status` le righe `pending` e `failed` con `attempts < 5`.
-- Carica il record: la vista `crm_brevo_contacts` per Brevo, le tabelle per Airtable.
-- Chiama la funzione di `lib/crm/sync.ts`, che registra l'esito con `crm_record_sync`.
+- Airtable: **già scritto**, `app/api/cron/airtable-sync` → `runAirtableSync()` in `lib/crm/sync.ts`. Legge da `external_sync_status` le righe `pending` e `failed` con `attempts < 5`, carica il record **solo dalle viste filtrate** (un contatto non più approvato viene rimosso da Airtable, mai inviato), salta qualunque altro tipo di record, poi aggiorna `Public Metrics`. Per attivarlo: variabili `CRM_SYNC_AIRTABLE_ENABLED=1`, `AIRTABLE_API_KEY`, `AIRTABLE_BASE_ID`, poi aggiungi a `vercel.json` → `crons` `{ "path": "/api/cron/airtable-sync", "schedule": "30 7 * * *" }` (piano Hobby: un'esecuzione al giorno).
+- Brevo: da scrivere sullo stesso modello, leggendo la vista `crm_brevo_contacts` e chiamando `syncContactToBrevo`.
+- Ogni esito è registrato con `crm_record_sync`.
 
 **Eventi che mettono in coda** (già attivi nel database):
 
-- nuovo invio: contatto, organizzazione e submission per Airtable;
-- conferma e disiscrizione: contatto per Brevo, iscrizione per Airtable;
+- approvazione manuale (`crm_airtable_approve`): contatto e organizzazione principale per Airtable;
+- revoca (`crm_airtable_revoke`): contatto e organizzazione per Airtable, che il worker rimuove;
+- nuovo invio di un contatto già approvato: contatto e organizzazione per Airtable;
+- conferma e disiscrizione: contatto per Brevo;
 - interessi aggiunti da un iscritto: contatto per Brevo.
 
 **Come gestire i casi:**

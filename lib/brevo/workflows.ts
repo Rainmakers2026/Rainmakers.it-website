@@ -6,6 +6,7 @@ import { NEWSLETTER_FORM, PRIVACY_VERSION } from '@/lib/crm/forms';
 import { NEWSLETTER_CONSENT_VERSION } from '@/lib/options';
 import { supabaseConfig } from '@/lib/supabase/rest';
 import { dbClaimAck, dbConfirm, dbFinishAck, dbNewsletterSubscribe, dbPendingEmails, dbRecordConfirmation, type NewsletterAction } from '@/lib/crm/db';
+import { runBrevoSync, syncBrevoContactById } from '@/lib/crm/sync';
 import { unsubscribeUrl } from '@/lib/crm/links';
 import { brevoConfig } from './client';
 import { sendTransactional } from './transactional';
@@ -116,6 +117,8 @@ export async function confirmSubscription(token: string, baseUrl: string): Promi
   if ((action === 'confirmed' || action === 'already_confirmed') && id && db.data.needs_welcome) await sendWelcome('newsletter', id, baseUrl);
   // First confirmation only: internal notice to the newsletter inbox, best effort
   if (action === 'confirmed' && email) await notifyNewsletter({ email, locale, source: NEWSLETTER_FORM.id });
+  // Only now (double opt-in done) the contact may join the Brevo list; off until CRM_SYNC_BREVO_ENABLED=1, retried daily
+  if (action === 'confirmed' && contact_id) await syncBrevoContactById(contact_id);
   const link = contact_id && (action === 'confirmed' || action === 'already_confirmed') ? unsubscribeUrl(baseUrl, locale, contact_id) : undefined;
   return { state: action, unsubscribeUrl: link };
 }
@@ -153,7 +156,9 @@ export async function retryPending(baseUrl: string) {
   let sent = 0;
   for (const id of work.data.newsletter ?? []) if (await sendWelcome('newsletter', id, baseUrl)) sent++;
   for (const id of work.data.submissions ?? []) if (await sendWelcome('submission', id, baseUrl)) sent++;
-  return { ok: true as const, sent };
+  // Brevo list projection (confirmed subscribers in, unsubscribed out); no-op while the sync is off
+  const lists = await runBrevoSync();
+  return { ok: true as const, sent, brevoSync: 'disabled' in lists ? 'disabled' : lists.ok ? lists.processed : 'error' };
 }
 
 /** Base URL for links in emails: the configured site URL, else this deployment (Vercel), else the request origin. */

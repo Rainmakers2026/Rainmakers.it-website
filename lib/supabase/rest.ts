@@ -27,6 +27,20 @@ export type RpcResult<T> = { ok: true; data: T } | { ok: false; status: number; 
  * Calls a Postgres function with the service key (server only). Errors carry the HTTP status and the
  * Postgres message, never the arguments (which may contain personal data).
  */
+/** Reads a table or view with the service key (server only), e.g. `crm_airtable_contacts?id=eq.<uuid>`. */
+export async function restSelect<T>(pathAndQuery: string): Promise<RpcResult<T[]>> {
+  const cfg = supabaseConfig('service');
+  if (!cfg) return { ok: false, status: 0, message: 'not_configured' };
+  try {
+    const res = await fetch(`${cfg.url}/rest/v1/${pathAndQuery}`, { headers: authHeaders(cfg.key), cache: 'no-store' });
+    const text = await res.text();
+    if (!res.ok) return { ok: false, status: res.status, message: text.slice(0, 300) };
+    return { ok: true, data: (text ? JSON.parse(text) : []) as T[] };
+  } catch {
+    return { ok: false, status: 0, message: 'network_error' };
+  }
+}
+
 export async function rpcCall<T>(fn: string, args: Record<string, unknown>): Promise<RpcResult<T>> {
   const cfg = supabaseConfig('service');
   if (!cfg) return { ok: false, status: 0, message: 'not_configured' };

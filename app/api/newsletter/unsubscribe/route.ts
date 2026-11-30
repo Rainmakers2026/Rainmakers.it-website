@@ -1,6 +1,7 @@
 import { guard, json, readJson } from '@/lib/api/guard';
 import { verifyUnsubscribe } from '@/lib/crm/links';
 import { dbUnsubscribe } from '@/lib/crm/db';
+import { syncBrevoContactById } from '@/lib/crm/sync';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
 
   const db = await dbUnsubscribe(c, 'email_link');
   if (!db.ok) return json({ ok: false, state: 'error' }, db.reason === 'not_configured' ? 503 : 500);
+  // Out of the Brevo list right away (best effort; queued and retried daily). Off until CRM_SYNC_BREVO_ENABLED=1.
+  if (db.data.action === 'unsubscribed' && typeof c === 'string') await syncBrevoContactById(c);
   const state = db.data.action === 'not_found' ? 'invalid' : db.data.action;
   return json({ ok: state !== 'invalid', state });
 }

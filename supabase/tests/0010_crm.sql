@@ -33,7 +33,8 @@ begin
   assert (select player_type from public.contact_organizations where contact_id = c.id and is_primary) = 'startup', '1: player type';
   assert (select count(*) from public.consent_events where contact_id = c.id and purpose = 'request_processing') = 1, '1: consent event';
   assert not exists (select 1 from public.newsletter_subscriptions where contact_id = c.id), '1: no newsletter without opt-in';
-  assert (select count(*) from public.external_sync_status where destination = 'airtable' and sync_status = 'pending') = 3, '1: airtable queued';
+  -- 0012: nothing reaches the Airtable queue without a manual approval (supabase/tests/0012_airtable_gate.sql)
+  assert not exists (select 1 from public.external_sync_status where destination = 'airtable' and sync_status = 'pending'), '1: airtable gated (0012)';
   assert not exists (select 1 from public.external_sync_status where destination = 'brevo'), '1: nothing for brevo';
 end $$;
 

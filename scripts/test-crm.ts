@@ -87,6 +87,12 @@ const mails = () => calls.filter((c) => c.url === 'https://api.brevo.com/v3/smtp
 const to = (m: { to: { email: string }[] }) => m.to[0].email;
 const external = () => calls.filter((c) => c.url.includes('api.airtable.com') || c.url.endsWith('/v3/contacts'));
 
+/** A row of crm_airtable_contacts (0012: approved contacts only, no phone) */
+const approvedContact = {
+  id: 'c1', email: 'a@b.it', first_name: 'A', last_name: null, job_title: null, language: 'it', player_type: 'startup',
+  organization_id: 'o1', first_form_id: 'rm_startup_v1', created_at: '2026-11-26T10:00:00Z', approved_at: '2026-11-26T11:00:00Z',
+};
+
 let n = 0;
 async function test(name: string, fn: () => Promise<void> | void) {
   calls = [];
@@ -308,14 +314,122 @@ async function main() {
       newsletter_status: 'subscribed' as const, in_newsletter_list: true,
     };
     assert.equal(await sync.syncContactToBrevo(row), 'disabled');
-    assert.equal(await sync.syncContactToAirtable({ id: 'c1', email: 'a@b.it', first_name: 'A', last_name: null, phone: null, job_title: null, player_type: null, first_form_id: 'x', created_at: '' }), 'disabled');
+    assert.equal(await sync.syncContactToAirtable(approvedContact), 'disabled');
+    assert.deepEqual(await sync.runAirtableSync(), { ok: true, disabled: true });
+    assert.deepEqual(await sync.syncPublicMetricsToAirtable([]), { outcome: 'disabled', sent: 0 });
     assert.equal(calls.length, 0);
     assert.deepEqual(sync.toBrevoAttributes(row), {
-      SUPABASE_CONTACT_ID: 'c1', FIRSTNAME: 'A', PLAYER_TYPE: 'startup', INDUSTRY: 'fintech', COUNTRY: 'IT',
-      INTEREST_GIVEBACK: true, INTEREST_OVB: false, INTEREST_ADVISORY: true, SOURCE_FORM: 'rm_startup_v1', SOURCE_BRAND: 'rainmakers',
+      SUPABASE_ID: 'c1', FIRSTNAME: 'A', PLAYER_TYPE: 'startup', INDUSTRY: 'fintech', COUNTRY: 'IT',
+      INTEREST_GIVEBACK: true, INTEREST_OVB: false, INTEREST_ADVISORY: true, SOURCE_FORM: 'rm_startup_v1',
     });
+    assert.equal(await sync.syncBrevoContactById('c1'), 'disabled');
+    assert.deepEqual(await sync.runBrevoSync(), { ok: true, disabled: true });
     assert.equal(sync.brevoUnsubscribeEmail({ event: 'unsubscribed', email: ' A@B.it ' }), 'a@b.it');
     assert.equal(sync.brevoUnsubscribeEmail({ event: 'delivered', email: 'a@b.it' }), null);
+  });
+
+  // ── Airtable gate (0012): only approved contacts + public metrics; worker enabled against stubs ──
+  await test('Airtable worker: approved contact sent without phone, revoked removed, submissions never sent, metrics aggregated', async () => {
+    process.env.CRM_SYNC_AIRTABLE_ENABLED = '1';
+    const origFetch = globalThis.fetch;
+    const metric = {
+      metric_key: 'k1', metric: 'form_submissions', month: '2026-11', form_type: 'startup_application', area: 'open_venture_building',
+      player_type: 'startup', industry: 'fintech', country: 'IT', language: null, submissions: 2, contacts: 2, organizations: 1,
+    };
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, method: init?.method ?? 'GET', body: typeof init?.body === 'string' ? init.body : null });
+      if (url.includes('/rest/v1/external_sync_status?')) {
+        return ok([
+          { record_type: 'contact', record_id: 'c1', external_id: null },
+          { record_type: 'contact', record_id: 'c2', external_id: 'recREVOKED' },
+          { record_type: 'form_submission', record_id: 'f1', external_id: null },
+          { record_type: 'newsletter_subscription', record_id: 'n1', external_id: null },
+          { record_type: 'organization', record_id: 'o9', external_id: null },
+        ]);
+      }
+      if (url.includes('/rest/v1/crm_airtable_contacts?id=eq.c1')) return ok([approvedContact]);
+      if (url.includes('/rest/v1/crm_airtable_contacts?')) return ok([]);
+      if (url.includes('/rest/v1/crm_airtable_organizations?')) return ok([]);
+      if (url.includes('/rest/v1/crm_public_metrics?')) return ok(Array.from({ length: 12 }, (_, i) => ({ ...metric, metric_key: `k${i}` })));
+      if (url.includes('/rest/v1/rpc/')) return ok(null);
+      if (url.startsWith('https://api.airtable.com/')) return ok({ records: [{ id: 'recNEW' }] });
+      throw new Error(`unexpected fetch ${url}`);
+    }) as typeof fetch;
+    try {
+      const r = await sync.runAirtableSync();
+      assert.deepEqual(r, { ok: true, processed: 5, synced: 1, skipped: 4, failed: 0, metrics: 12, metricsOutcome: 'synced' });
+      const at = calls.filter((c) => c.url.startsWith('https://api.airtable.com/'));
+      const contacts = at.filter((c) => c.url.endsWith('/Contacts') && c.method === 'PATCH');
+      assert.equal(contacts.length, 1, 'one approved contact upserted');
+      const fields = JSON.parse(contacts[0].body!).records[0].fields;
+      assert.equal(fields.supabase_id, 'c1');
+      for (const k of ['Phone', 'Message', 'Details', 'UTM source']) assert.ok(!(k in fields), `${k} never sent`);
+      assert.ok(at.some((c) => c.method === 'DELETE' && c.url.endsWith('/Contacts/recREVOKED')), 'revoked contact removed');
+      assert.ok(!at.some((c) => /Form%20Submissions|Newsletter%20Subscriptions|Contact%20Organizations/.test(c.url)), 'no other table');
+      const metricCalls = at.filter((c) => c.url.endsWith('/Public%20Metrics'));
+      assert.equal(metricCalls.length, 2, '12 metrics in batches of 10');
+      const mf = JSON.parse(metricCalls[0].body!).records[0].fields;
+      for (const k of ['Email', 'First name', 'Name', 'City', 'supabase_id']) assert.ok(!(k in mf), `metrics carry no ${k}`);
+      const skippedReasons = rpcBody('crm_record_sync').filter((b) => b.p_status === 'skipped').map((b) => `${b.p_type}:${b.p_error}`);
+      assert.deepEqual(skippedReasons.sort(), ['contact:removed', 'form_submission:not_allowed', 'newsletter_subscription:not_allowed', 'organization:not_approved']);
+    } finally {
+      globalThis.fetch = origFetch;
+      delete process.env.CRM_SYNC_AIRTABLE_ENABLED;
+    }
+  });
+
+  await test('Brevo list sync (on, stubbed): confirmed → added to list 6, unsubscribed → removed, unconfirmed → never sent', async () => {
+    process.env.CRM_SYNC_BREVO_ENABLED = '1';
+    process.env.BREVO_GDI_LIST_ID = '6';
+    const origFetch = globalThis.fetch;
+    const rows: Record<string, unknown> = {
+      c1: { supabase_contact_id: 'c1', email: 'a@b.it', firstname: 'A', lastname: null, player_type: null, industry: null, country: null,
+            interest_giveback: true, interest_ovb: false, interest_advisory: false, source_form: 'rm_newsletter_gdi_v1', source_brand: 'rainmakers',
+            newsletter_status: 'subscribed', in_newsletter_list: true },
+    };
+    rows.c2 = { ...(rows.c1 as object), supabase_contact_id: 'c2', email: 'b@b.it', newsletter_status: 'unsubscribed', in_newsletter_list: false };
+    rows.c3 = { ...(rows.c1 as object), supabase_contact_id: 'c3', email: 'c@b.it', newsletter_status: 'pending_confirmation', in_newsletter_list: false };
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, method: init?.method ?? 'GET', body: typeof init?.body === 'string' ? init.body : null });
+      if (url.includes('/rest/v1/external_sync_status?')) return ok([{ record_id: 'c1' }, { record_id: 'c2' }, { record_id: 'c3' }]);
+      const m = url.match(/crm_brevo_contacts\?supabase_contact_id=eq\.(c\d)/);
+      if (m) return ok([rows[m[1]]]);
+      if (url.includes('/rest/v1/rpc/')) return ok(null);
+      if (url.startsWith('https://api.brevo.com/')) return ok({ id: 1 }, 201);
+      throw new Error(`unexpected fetch ${url}`);
+    }) as typeof fetch;
+    try {
+      assert.deepEqual(await sync.runBrevoSync(), { ok: true, processed: 3, synced: 2, skipped: 1, failed: 0 });
+      const brevo = calls.filter((c) => c.url.startsWith('https://api.brevo.com/'));
+      assert.equal(brevo.length, 2, 'unconfirmed contact never sent');
+      const add = JSON.parse(brevo.find((c) => c.url.endsWith('/v3/contacts'))!.body!);
+      assert.deepEqual(add.listIds, [6]);
+      assert.equal(add.email, 'a@b.it');
+      assert.equal(add.attributes.SUPABASE_ID, 'c1');
+      const rm = brevo.find((c) => c.url.endsWith('/v3/contacts/lists/6/contacts/remove'))!;
+      assert.deepEqual(JSON.parse(rm.body!), { emails: ['b@b.it'] });
+      assert.ok(!brevo.some((c) => c.body?.includes('c@b.it')), 'pending contact not in any Brevo call');
+    } finally {
+      globalThis.fetch = origFetch;
+      delete process.env.CRM_SYNC_BREVO_ENABLED;
+      delete process.env.BREVO_GDI_LIST_ID;
+    }
+  });
+
+  await test('Airtable cron route: 401 without CRON_SECRET, disabled answer without network when the switch is off', async () => {
+    const route = await import('../app/api/cron/airtable-sync/route');
+    process.env.CRON_SECRET = 'cron-test-only';
+    try {
+      assert.equal((await route.GET(new Request('http://localhost/api/cron/airtable-sync'))).status, 401);
+      const res = await route.GET(new Request('http://localhost/api/cron/airtable-sync', { headers: { authorization: 'Bearer cron-test-only' } }));
+      assert.equal(res.status, 200);
+      assert.deepEqual(await res.json(), { ok: true, disabled: true });
+      assert.equal(calls.length, 0);
+    } finally {
+      delete process.env.CRON_SECRET;
+    }
   });
 
   console.error = origError;
