@@ -3,7 +3,7 @@ import type { Dictionary } from '@/content/types';
 import { SECTION_IDS } from '@/content/types';
 import { visuals } from '@/content/shared';
 import { Cta } from '../ui';
-import { HERO_ART, RainArt } from '../visuals/RainArt';
+import { HERO_ART, HERO_MAP_ART, RainArt } from '../visuals/RainArt';
 import { Drizzle } from '../visuals/Drizzle';
 
 /**
@@ -30,9 +30,39 @@ function highlight(text: string, words: string[]) {
 
 export function Hero({ dict }: { dict: Dictionary }) {
   const h = dict.hero;
+  // 2026-11-30: the map of Italy beside the copy (not a background); the photo / orbit options stay available
+  const map = visuals.heroMap;
+  const copy = (
+    <div className={map ? 'hero__inner' : 'container hero__inner'}>
+      {/* The purpose is the title (2026-10-27): the header "Perché" lands on the claim above it */}
+      <p id={SECTION_IDS.purpose} className="hero__eyebrow intro-anim" style={{ animationDelay: '40ms' }}>
+        {h.eyebrow}
+      </p>
+      <h1 id="hero-title" className="hero__title intro-anim" style={{ animationDelay: '80ms' }}>
+        <span className="hero__title-plain">{highlight(h.title, h.titleHighlights)}</span>{' '}
+        <span className="hero__accent">{h.titleAccent}</span>
+        <br />
+        {/* "\n" in the copy = a line break (rhymes Nazione / generazione / innovazione, copy review 2026-11-22) */}
+        {h.titleTail.split('\n').map((line, i) => (
+          <span key={i}>
+            {i > 0 ? <br /> : null}
+            <span className="hero__title-plain">{highlight(line, h.titleHighlights)}</span>
+          </span>
+        ))}
+      </h1>
+      <p className="hero__lead intro-anim" style={{ animationDelay: '180ms' }}>
+        {h.lead}
+      </p>
+      <div className="hero__ctas intro-anim" style={{ animationDelay: '280ms' }}>
+        <Cta href={`#${SECTION_IDS.connect}`} track="hero_cta_click" location="hero_primary">
+          {h.primaryCta}
+        </Cta>
+      </div>
+    </div>
+  );
   return (
-    <section id="top" className={`hero${visuals.heroBackground ? ' hero--photo' : ''}`} aria-labelledby="hero-title">
-      {visuals.heroBackground ? (
+    <section id="top" className={`hero${map ? ' hero--map' : visuals.heroBackground ? ' hero--photo' : ''}`} aria-labelledby="hero-title">
+      {map ? null : visuals.heroBackground ? (
         <div className="hero__photo" aria-hidden>
           {/* served as is: re-encoding would soften the photo further */}
           <Image src={visuals.heroBackground} alt="" fill priority unoptimized sizes="(max-width: 900px) 100vw, 60vw" className="hero__photo-img" />
@@ -41,34 +71,18 @@ export function Hero({ dict }: { dict: Dictionary }) {
         <RainArt {...HERO_ART} alt={h.visualLabel} className="hero__art" priority />
       )}
       <div className="hero__glow" aria-hidden />
-      {/* light drizzle over the photo, a little denser than the page-wide one (components/visuals/Drizzle.tsx) */}
+      {/* light drizzle over the hero, a little denser than the page-wide one (components/visuals/Drizzle.tsx) */}
       <Drizzle variant="hero" />
-      <div className="container hero__inner">
-        {/* The purpose is the title (2026-10-27): the header "Perché" lands on the claim above it */}
-        <p id={SECTION_IDS.purpose} className="hero__eyebrow intro-anim" style={{ animationDelay: '40ms' }}>
-          {h.eyebrow}
-        </p>
-        <h1 id="hero-title" className="hero__title intro-anim" style={{ animationDelay: '80ms' }}>
-          <span className="hero__title-plain">{highlight(h.title, h.titleHighlights)}</span>{' '}
-          <span className="hero__accent">{h.titleAccent}</span>
-          <br />
-          {/* "\n" in the copy = a line break (rhymes Nazione / generazione / innovazione, copy review 2026-11-22) */}
-          {h.titleTail.split('\n').map((line, i) => (
-            <span key={i}>
-              {i > 0 ? <br /> : null}
-              <span className="hero__title-plain">{highlight(line, h.titleHighlights)}</span>
-            </span>
-          ))}
-        </h1>
-        <p className="hero__lead intro-anim" style={{ animationDelay: '180ms' }}>
-          {h.lead}
-        </p>
-        <div className="hero__ctas intro-anim" style={{ animationDelay: '280ms' }}>
-          <Cta href={`#${SECTION_IDS.connect}`} track="hero_cta_click" location="hero_primary">
-            {h.primaryCta}
-          </Cta>
+      {map ? (
+        <div className="container hero__layout">
+          {copy}
+          <div className="hero__map intro-anim" style={{ animationDelay: '200ms' }}>
+            <RainArt {...HERO_MAP_ART} alt={h.visualLabel} className="hero__map-art" priority />
+          </div>
         </div>
-      </div>
+      ) : (
+        copy
+      )}
       <a href={`#${SECTION_IDS.why}`} className="hero__scroll" aria-label={h.scrollLabel}>
         <span aria-hidden />
       </a>

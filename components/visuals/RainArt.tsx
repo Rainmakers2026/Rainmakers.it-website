@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
 import { HERO_SVG_INNER } from './heroArtMarkup';
+import { HERO_MAP_COORDS, HERO_MAP_INNER } from './heroMapMarkup';
 
 /**
  * Illustration (static SVG in /public/art) + animated rain falling into the Rainmakers umbrellas.
@@ -148,6 +149,22 @@ export const HERO_ART = {
     { x: 806, y: 402.6 },
     { x: 990.9, y: 555.6 },
   ],
+};
+
+/**
+ * Hero map (2026-11-30, team request): Italy as a network of rainmakers in an organic frame, beside the hero copy —
+ * public/art/hero-italy-map.svg (1000 × 1000), rendered inline (heroMapMarkup.ts, from scripts/generate-art.cjs).
+ * The rain falls from the top of the frame into the five umbrellas; the marked cities pulse.
+ */
+export const HERO_MAP_ART = {
+  src: '/art/hero-italy-map.svg',
+  markup: HERO_MAP_INNER,
+  width: HERO_MAP_COORDS.width,
+  height: HERO_MAP_COORDS.height,
+  from: HERO_MAP_COORDS.from,
+  dropsPerTarget: 3,
+  targets: HERO_MAP_COORDS.targets.map((t) => ({ ...t })),
+  pulses: HERO_MAP_COORDS.pulses.map((p) => ({ ...p })),
 };
 
 /** Coordinates of public/art/shelter-harvest.svg (1000 × 560): rain is collected only on the right. */

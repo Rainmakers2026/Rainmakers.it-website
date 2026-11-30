@@ -10,5 +10,5 @@ export const hero: HeroCopy = {
   primaryCta: 'Get started',
   scrollLabel: 'Scroll down',
   visualLabel:
-    'Illustration: Italy seen from orbit along the curve of the Earth, its cities lit up and connected to Milan; a cloud rises over the horizon and rains on a group of entrepreneurs holding umbrellas turned inside out — the Rainmakers mark — while clients walk towards them.',
+    'Illustration: a glowing map of Italy, its cities connected in a network and marked with the Rainmakers inside-out umbrella, Milan at the centre; around it, rings with the same mark; at the bottom five people hold large inside-out umbrellas and collect the rain.',
 };

@@ -8917,3 +8917,49 @@ main > section[id],
     margin-top: -6px;
   }
 }
+/* 2026-11-30 — hero: the map of Italy with the rainmakers beside the copy (not a background) */
+.hero--map .hero__layout {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 72px);
+}
+.hero--map .hero__inner {
+  z-index: 2;
+}
+.hero__map {
+  position: relative;
+  justify-self: end;
+  width: 100%;
+  max-width: 600px;
+}
+/* a soft halo behind the frame, so it sits in the page without a hard edge */
+.hero__map::before {
+  content: '';
+  position: absolute;
+  inset: 6% 4%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(75, 97, 209, 0.35), transparent);
+  filter: blur(24px);
+}
+.hero__map-art .rain-art__img {
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 900px) {
+  .hero--map {
+    min-height: 0;
+    padding: calc(var(--header-h) + 32px) 0 64px;
+  }
+  .hero--map .hero__layout {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .hero__map {
+    justify-self: center;
+    max-width: min(88vw, 460px);
+  }
+}

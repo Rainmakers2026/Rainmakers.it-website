@@ -11,5 +11,5 @@ export const hero: HeroCopy = {
   primaryCta: 'Inizia con noi',
   scrollLabel: 'Scorri verso il basso',
   visualLabel:
-    'Illustrazione: l’Italia vista dall’orbita lungo la curva della Terra, con le città illuminate e collegate a Milano; una nuvola sorge dall’orizzonte e fa piovere su un gruppo di imprenditori con gli ombrelli capovolti, il simbolo di Rainmakers, mentre i clienti arrivano verso di loro.',
+    'Illustrazione: la mappa luminosa dell’Italia, con le città collegate in una rete e segnate dall’ombrello capovolto di Rainmakers, Milano al centro; intorno, cerchi con lo stesso simbolo; in basso cinque persone tengono grandi ombrelli capovolti e raccolgono la pioggia.',
 };

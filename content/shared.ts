@@ -132,6 +132,9 @@ export const rainforest = {
 export const visuals = {
   /** Hero background ("sfondo più naturale come per Rainforest"): rainy forest under storm clouds, landscape ≥ 1920 px wide. */
   heroBackground: '/brand/hero-rainforest.webp' as string | null,
+  /** 2026-11-30 (team request): the hero shows the map of Italy with the rainmakers beside the copy instead of the
+   *  rainforest photo (which stays in use for the link preview image). false → back to heroBackground. */
+  heroMap: true as boolean,
   /**
    * "Perché Rainmakers" image: "Innovation is a state of mind" (chalk drawing on black, supplied 2026-10-19; original
    * in assets-src/). Since 2026-11-10 the same drawing traced to vectors, in the site colours and lightly animated, on
