@@ -34,6 +34,14 @@ export const founderProfile = {
   videoId: 'v_fRsxaAzyU',
 };
 
+/** Company details shown in the footer bottom bar of every page (confirmed by the team on 2026-11-30). */
+export const company = {
+  name: 'RAINMAKERS S.R.L.',
+  vat: '07342210965',
+  rea: 'MI-1952143',
+  pec: 'nuvolab@legalmail.it',
+} as const;
+
 export const facts = {
   /** "Since 2011" — rainmakers.it (EN), "Who we are". */
   foundingYear: fact(2011, 'VERIFIED', 'rainmakers.it/en — “We are Rainmakers. Since 2011.”'),
@@ -45,7 +53,9 @@ export const facts = {
     'VERIFIED',
     'Team, 2026-11-17',
   ),
-  /** Legal entity and VAT appear on nuvolab.com (2021). Not shown until confirmed (PRD §48). */
+  /** Legal entity and VAT appear on nuvolab.com (2021). Not shown until confirmed (PRD §48).
+   *  2026-11-30: the company details of the footer are confirmed by the team (see `company` below); this entry (with
+   *  the address and "a Socio Unico") stays unconfirmed. */
   legalEntity: fact(PH.provided, 'TO_VERIFY', 'nuvolab.com footer (2021)', 'Rainmakers s.r.l. a Socio Unico, Via Carducci 8, Milano — confirm before publishing'),
   /**
    * Operational contact address for every mailto on the site, including Italian Rainforest updates (PRD §12).

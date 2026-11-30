@@ -8888,3 +8888,32 @@ main > section[id],
     -webkit-line-clamp: 4;
   }
 }
+/* 2026-11-30 — company details in the footer bottom bar (all pages): same size and colour as the copyright; one line on
+   desktop, wrapped between items (never inside one) on phones, where it sits right under the copyright */
+.site-footer__company {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.5em;
+  row-gap: 2px;
+  margin: 0;
+}
+.site-footer__company > span {
+  white-space: nowrap;
+}
+.site-footer__company > span:not(:last-child)::after {
+  content: '|';
+  margin-left: 0.5em;
+}
+@media (max-width: 860px) {
+  .site-footer__bottom > * {
+    order: 3;
+  }
+  .site-footer__bottom > p:first-child {
+    order: 1;
+  }
+  .site-footer__bottom > .site-footer__company {
+    order: 2;
+    margin-top: -6px;
+  }
+}

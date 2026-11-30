@@ -482,6 +482,9 @@ export interface FooterCopy {
   privacy: string;
   cookies: string;
   rights: string;
+  /** Company details under the copyright (bottom bar), items separated by " | "; then the PEC with pecLabel */
+  company: string;
+  pecLabel: string;
   emailLabel: string;
   /** Label above the head office address in the Contacts column */
   headquarters: string;

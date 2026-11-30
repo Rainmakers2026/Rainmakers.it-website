@@ -8,6 +8,9 @@ export const footer: FooterCopy = {
   privacy: 'Privacy policy',
   cookies: 'Cookie policy',
   rights: 'Tutti i diritti riservati.',
+  // dati societari (team, 2026-11-30); la PEC è in content/shared.ts → company.pec
+  company: 'RAINMAKERS S.R.L. | P. IVA e C.F. 07342210965 | REA MI-1952143',
+  pecLabel: 'PEC:',
   emailLabel: 'Email',
   headquarters: 'Sede',
   newsletter: 'Newsletter',
