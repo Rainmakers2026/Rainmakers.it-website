@@ -20,7 +20,7 @@ Data: 2026-11-26 · Lancio: 2026-11-30 · Progetto: **Rainmakers `wxdocfsqonmhkm
 Perché non basta `db push` di 0005–0012: **0005 fallisce** (`column "status" does not exist`) sulla `newsletter_subscribers` estranea, e 0005/0007 alterano tabelle che non esistono più.
 
 Strategia verificata in locale con PGlite (Postgres 17 in WASM) su una copia dello schema di produzione:
-archivio delle 5 tabelle estranee → repair 0001–0004 come `reverted` → push 0001–0012 → test 0006, 0010, 0012 **tutti verdi**; catena rieseguibile due volte; l'archivio rifiuta di partire se una tabella ha righe.
+archivio delle 5 tabelle estranee → repair 0001–0004 come `reverted` → push 0001–0013 → test 0006, 0010, 0012 **tutti verdi**; catena rieseguibile due volte; l'archivio rifiuta di partire se una tabella ha righe.
 
 ## 1. Docker (Windows 11 Home)
 
@@ -53,7 +53,7 @@ Sul DB locale ripristinato dal backup (= copia della produzione):
 - [ ] `psql … -f supabase/realign/2026-11-26_01_archive_unmanaged_tables.sql` → 5 `NOTICE moved …`.
 - [ ] Applica in ordine `supabase/migrations/0001` → `0012` (`psql -f` uno per uno). Nessun errore.
 - [ ] `psql … -f supabase/tests/0006_annotations_rls.sql`, `0010_crm.sql`, `0012_airtable_gate.sql` → nessuna eccezione (fanno rollback).
-- [ ] Riapplica 0001 → 0012 una seconda volta: nessun errore (rieseguibili).
+- [ ] Riapplica 0001 → 0013 una seconda volta: nessun errore (rieseguibili).
 - [ ] Sito in locale contro lo stack: `.env.local` con URL/chiavi locali di `supabase status`, `npm run dev`, prova i 5 form di "Come vuoi iniziare?", newsletter, review.
 
 ## 4. Produzione — SOLO dopo l'ok esplicito (dopo 2 e 3)
@@ -63,13 +63,13 @@ Sul DB locale ripristinato dal backup (= copia della produzione):
 #     SQL editor di Supabase → incolla supabase/realign/2026-11-26_01_archive_unmanaged_tables.sql → Run
 # 4.2 storico: 0001–0004 risultano applicate ma i loro oggetti mancano → vanno rieseguite
 npx supabase migration repair --status reverted 0001 0002 0003 0004
-npx supabase migration list            # remoto vuoto, locale 0001–0012
+npx supabase migration list            # remoto vuoto, locale 0001–0013
 # 4.3 anteprima, poi push
-npx supabase db push --dry-run         # deve elencare 0001 → 0012, niente altro
+npx supabase db push --dry-run         # deve elencare 0001 → 0013, niente altro
 npx supabase db push
 ```
 
-- [ ] `npx supabase migration list`: locale e remoto allineati `0001`–`0012`.
+- [ ] `npx supabase migration list`: locale e remoto allineati `0001`–`0013`.
 - [ ] Verifiche post-push (SQL editor):
   ```sql
   select to_regprocedure('public.crm_submit(jsonb)') is not null as crm,

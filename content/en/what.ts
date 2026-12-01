@@ -82,7 +82,7 @@ export const what: WhatCopy = {
             name: 'Accelerator',
             text: 'Venture acceleration for startups after product-market fit.',
             brand: 'Rainmakers Accelerator',
-            lead: 'Since 2011 we have created, co-founded or accelerated 30+ startups: after {exits} exits, our startups together make up the Tribe, our tribe of Rainmakers bringing meaningful innovation to our Country, People and the Planet.',
+            lead: 'Since 2011 we have created, co-founded or accelerated 30+ startups: our startups together make up the Tribe, our tribe of Rainmakers bringing meaningful innovation to our Country, People and the Planet.',
             points: [
               'Skills, relationships and “scaling as a service” to help startups grow after product-market fit',
               'A place in the Tribe and its network of founders',
@@ -155,7 +155,7 @@ export const what: WhatCopy = {
     pillars: [
       { title: 'Our country', text: 'Innovative Made in Italy and sectors that are strategic for Italy.' },
       { title: 'People', text: 'Services for people that improve everyday life.' },
-      { title: 'The planet', text: 'Innovation in the service of the Earth, energy efficiency and the circular economy.' },
+      { title: 'The planet', text: 'Innovation in the service of the Earth.' },
     ],
   },
   giveback: {

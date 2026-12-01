@@ -142,7 +142,7 @@ export async function sendWelcome(kind: 'newsletter' | 'submission', id: string,
   const locale: Locale = claim.language === 'en' ? 'en' : 'it';
   const content =
     kind === 'newsletter'
-      ? newsletterWelcomeEmail(locale, claim.contact_id ? unsubscribeUrl(baseUrl, locale, claim.contact_id) : null)
+      ? newsletterWelcomeEmail(locale, claim.contact_id ? unsubscribeUrl(baseUrl, locale, claim.contact_id) : null, claim.first_name ?? null)
       : joinReceivedEmail(locale, FORM_KIND[claim.form_type ?? ''] ?? 'company', claim.first_name ?? '');
   const sent = await sendTransactional(claim.email, content, kind === 'newsletter' ? 'newsletter-welcome' : 'join-received');
   await dbFinishAck(kind, id, sent.ok);

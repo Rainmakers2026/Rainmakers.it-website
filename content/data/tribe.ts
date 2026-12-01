@@ -113,7 +113,7 @@ export const tribe: TribeCompany[] = [
     founded: null,
     fte: null,
     revenueK: null,
-    summary: s('Negozi automatici con vending machine, aperti a ogni ora.', 'Automated shops with vending machines, open around the clock.'),
+    summary: s('Negozi con vending machine, aperti a ogni ora.', 'Shops with vending machines, open around the clock.'),
     description: s(
       'Progetto di open venture building nel retail automatico: punti vendita con distributori automatici, per acquistare in autonomia a qualsiasi ora.',
       'An open venture building project in automated retail: shops with vending machines, where customers buy on their own at any hour.',

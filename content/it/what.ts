@@ -82,7 +82,7 @@ export const what: WhatCopy = {
             name: 'Accelerator',
             text: 'Venture acceleration per startup dopo il product market fit.',
             brand: 'Rainmakers Accelerator',
-            lead: 'Dal 2011 abbiamo creato, co-fondato o accelerato 30+ startup: dopo {exits} exit, le nostre startup formano insieme la Tribe, la nostra Tribù di Rainmaker che portano la meaningful innovation al Paese, alle Persone e al Pianeta.',
+            lead: 'Dal 2011 abbiamo creato, co-fondato o accelerato 30+ startup: le nostre startup formano insieme la Tribe, la nostra Tribù di Rainmaker che portano la meaningful innovation al Paese, alle Persone e al Pianeta.',
             points: [
               'Competenze, relazioni e servizi di “scaling as a service” per far crescere le startup dopo il product market fit',
               'L’ingresso nella Tribe e nella sua rete di founder',
@@ -94,7 +94,7 @@ export const what: WhatCopy = {
             name: 'Builder',
             text: 'Venture building per progetti interni.',
             brand: 'Rainmakers Builder',
-            lead: 'Forniamo “as a service” alle startup nostre e di altri tutto ciò che serve a una startup per crescere in modo scalabile: con lo “scaling as a service” trasformiamo un’idea di valore in un’impresa di successo.',
+            lead: 'Forniamo “as a service” alle startup nostre e di altri, tutto ciò che serve a una startup per crescere in modo scalabile: con lo “scaling as a service” trasformiamo un’idea di valore in un’impresa di successo.',
             points: [
               'Strategy, marketing, sales, fundraising, finance, IT, legal e HR',
               'Open venture building: progetti interni, dall’idea all’impresa',
@@ -155,7 +155,7 @@ export const what: WhatCopy = {
     pillars: [
       { title: 'Paese', text: 'Innovative Made in Italy e settori strategici per l’Italia.' },
       { title: 'Persone', text: 'Servizi alla persona, che migliorano la vita di tutti i giorni.' },
-      { title: 'Pianeta', text: 'Innovazione al servizio della Terra, efficienza energetica ed economia circolare.' },
+      { title: 'Pianeta', text: 'Innovazione al servizio della Terra.' },
     ],
   },
   giveback: {

@@ -50,25 +50,41 @@ export function confirmationEmail(locale: Locale, url: string, ttlHours: number)
   return { subject: title, html: layout(locale, title, p, { label, url }), text: text(title, p, `${label}: ${url}`) };
 }
 
-/** Sent once, after confirmation; ends with the personal unsubscribe link (lib/crm/links.ts). */
-export function newsletterWelcomeEmail(locale: Locale, unsubscribeUrl: string | null = null): EmailContent {
+/**
+ * Sent once, after confirmation; ends with the personal unsubscribe link (lib/crm/links.ts).
+ * Copy (2026-12-01): the team's Brevo template "WELCOME EMAIL - GOCCE DI INNOVAZIONE" (EN: translation of it).
+ */
+export function newsletterWelcomeEmail(locale: Locale, unsubscribeUrl: string | null = null, firstName: string | null = null): EmailContent {
   const it = locale === 'it';
-  const title = it ? 'Benvenuto in Gocce di Innovazione' : 'Welcome to Gocce di Innovazione';
+  const name = esc((firstName ?? '').trim().slice(0, 80));
+  const title = it ? 'Benvenuto su Gocce di Innovazione' : 'Welcome to Gocce di Innovazione';
   const p = it
     ? [
-        'La tua iscrizione è confermata. Una volta al mese riceverai gli highlight dell’ecosistema e i link agli ultimi contenuti di Rainmakers.',
-        'Ogni newsletter contiene un link per annullare l’iscrizione in qualsiasi momento. Per qualsiasi domanda puoi rispondere a questa email o scrivere a info@rainmakers.it.',
+        name ? `Ciao ${name},` : 'Ciao,',
+        'Benvenuto su <strong>Gocce di Innovazione</strong>, la newsletter di Rainmakers.',
+        'Una volta al mese raccogliamo e selezioniamo contenuti, storie e segnali dal mondo dell’innovazione, delle startup e dell’ecosistema imprenditoriale. Troverai approfondimenti dal nostro blog, numeri e trend di mercato, storie di founder e startup, interviste e aggiornamenti dall’ecosistema Rainmakers. L’obiettivo è semplice: condensare in poche “gocce” quello che vale davvero la pena conoscere.',
+        'Ci leggiamo nella prossima edizione.',
+        '<strong>Rainmakers</strong>',
       ]
     : [
-        'Your subscription is confirmed. Once a month you will receive ecosystem highlights and links to the latest Rainmakers content.',
-        'Every newsletter includes a link to unsubscribe at any time. For any question, reply to this email or write to info@rainmakers.it.',
+        name ? `Hi ${name},` : 'Hi,',
+        'Welcome to <strong>Gocce di Innovazione</strong>, the Rainmakers newsletter.',
+        'Once a month we gather and select content, stories and signals from the world of innovation, startups and the business ecosystem. You will find in-depth articles from our blog, figures and market trends, founder and startup stories, interviews and updates from the Rainmakers ecosystem. The goal is simple: to distil into a few “drops” what is really worth knowing.',
+        'See you in the next edition.',
+        '<strong>Rainmakers</strong>',
       ];
-  const unsubscribeLabel = it ? 'Non vuoi più riceverla? Annulla l’iscrizione' : 'No longer interested? Unsubscribe';
-  const withLink = unsubscribeUrl ? [...p, `<a href="${esc(unsubscribeUrl)}" style="color:#5b6b80;font-size:13px">${esc(unsubscribeLabel)}</a>`] : p;
+  const notice = it
+    ? 'Ricevi questa email perché ti sei iscritto a Gocce di Innovazione. Puoi aggiornare le tue preferenze o annullare l’iscrizione in qualsiasi momento.'
+    : 'You are receiving this email because you subscribed to Gocce di Innovazione. You can update your preferences or unsubscribe at any time.';
+  const unsubscribeLabel = it ? 'Annulla l’iscrizione' : 'Unsubscribe';
+  const small = (s: string) => `<span style="color:#5b6b80;font-size:13px">${s}</span>`;
+  const footer = unsubscribeUrl
+    ? small(`${esc(notice)} <a href="${esc(unsubscribeUrl)}" style="color:#5b6b80">${esc(unsubscribeLabel)}</a>`)
+    : small(esc(notice));
   return {
     subject: title,
-    html: layout(locale, title, withLink),
-    text: text(title, p, unsubscribeUrl ? `${unsubscribeLabel}: ${unsubscribeUrl}` : undefined),
+    html: layout(locale, title, [...p, footer]),
+    text: text(title, [...p, notice], unsubscribeUrl ? `${unsubscribeLabel}: ${unsubscribeUrl}` : undefined),
   };
 }
 

@@ -153,7 +153,7 @@ async function main() {
   });
   await test('confirm: valid → one welcome email with the unsubscribe link + notice; still no Brevo list', async () => {
     rpc.crm_newsletter_confirm = () => ok({ id: 's1', contact_id: CONTACT, action: 'confirmed', email: 'anna@example.com', language: 'en', needs_welcome: true });
-    rpc.crm_claim_ack = () => ok({ email: 'anna@example.com', language: 'en', contact_id: CONTACT });
+    rpc.crm_claim_ack = () => ok({ email: 'anna@example.com', first_name: 'Anna', language: 'en', contact_id: CONTACT });
     const r = await confirm.POST(post('/api/newsletter/confirm', { token }));
     const j = await r.json();
     assert.equal(j.state, 'confirmed');
@@ -164,6 +164,8 @@ async function main() {
     const welcome = mails.filter((m) => /Welcome/.test(String(m.body!.subject)));
     assert.equal(welcome.length, 1);
     assert.ok(String(welcome[0].body!.htmlContent).includes('/en/newsletter/unsubscribe?c='), 'unsubscribe link in the welcome email');
+    assert.ok(String(welcome[0].body!.htmlContent).includes('Hi Anna,'), 'greeting by name (team template, 0013)');
+    assert.ok(String(welcome[0].body!.htmlContent).includes('distil into a few “drops”'), 'team template copy');
     assert.deepEqual(rpcCalls('crm_finish_ack')[0].body, { p_kind: 'newsletter', p_id: 's1', p_ok: true });
     assert.ok(mails.find((m) => (m.body!.to as { email: string }[])[0].email === 'info@rainmakers.it'), 'newsletter inbox notified');
   });
