@@ -21,7 +21,12 @@ _Last update: 2026-12-01_
 | 10 | Google Docs → NEWS + Brevo | code done, blocked live | Drive folder "SITO RAINMAKERS" not visible to tools@nuvolab.com (0 results). Workflow: `scripts/editorial/gdi-issue.ts`. |
 | 11 | Cloud reliability | done in code | Immediate processing after each request + `/api/cron/crm-sync` (daily Vercel cron in Production). Preview has no scheduler: proposal = Supabase pg_cron + pg_net (needs approval). |
 | 12 | E2E | partial | Local suites green; Preview: pages, KPI, cron auth, webhook auth, SMTP health, triggers (simulated) verified. Full CRM E2E waits for step 3. |
-| 13 | Docs / commit / deploy | see Deployment | |
+| 13 | Docs / commit / deploy | done (push pending) | Commits d62ae76, 91db722, bb10db0, f79726e on local `preview/rainmakers` (4 ahead of origin). Preview READY: https://rainmakers-irmnrha3c-rainmakers3.vercel.app (commit f79726e, public, no login). Checks: typecheck, lint (0 errors), 102 tests, build. |
+
+## Pending approvals (one cumulative authorisation, see the final report of 2026-12-01)
+
+- Live E2E on Preview after the SQL: 5 synthetic submissions (one per form) with tools@nuvolab.com; Airtable staging (5 records), Brevo lists 6/9–12 (contact added), 5 welcome emails + 1 double opt-in email to tools@nuvolab.com, 5 internal notifications to info@rainmakers.it; cleanup by exact ids.
+- Create the RM_* contact attributes in Brevo; enable pg_cron + pg_net on Supabase for the Preview retry schedule.
 
 ## Next step
 
