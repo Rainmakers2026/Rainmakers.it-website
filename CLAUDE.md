@@ -32,4 +32,7 @@ Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Verce
 
 - Credentials server-side only (never `NEXT_PUBLIC_`), never in logs or commits; `.env.local` is git-ignored.
 - Do not touch the Italian Rainforest project, Supabase production, Brevo lists or Vercel production without approval.
-- Notification inbox of every form: info@rainmakers.it (`lib/brevo/notify.ts`).
+- Notification inbox of every form: info@rainmakers.it. The five internal triggers (4 request forms + Gocce request)
+  go through Brevo SMTP (`lib/notify/`, Nodemailer, 587 STARTTLS, vars `BREVO_SMTP_*`, `INTERNAL_NOTIFICATION_EMAIL`),
+  independent from the CRM pipeline, awaited, never with attachments; `INTERNAL_NOTIFICATION_DRY_RUN=1` simulates.
+  Reviews and confirmed Gocce subscriptions still use `lib/brevo/notify.ts` (Brevo HTTP API).

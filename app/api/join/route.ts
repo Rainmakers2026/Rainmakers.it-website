@@ -5,7 +5,7 @@ import { FORMS } from '@/lib/crm/forms';
 import { checkUploadMeta, isPdfSignature, maxUploadBytes, safeFileName, storagePath, MAX_UPLOAD_BYTES } from '@/lib/uploads';
 import { deleteJoinDocument, uploadJoinDocument } from '@/lib/supabase/storage';
 import { supabaseConfig } from '@/lib/supabase/rest';
-import { notifyJoin } from '@/lib/brevo/notify';
+import { notifyRequest } from '@/lib/notify/internal';
 import { publicBaseUrl } from '@/lib/brevo/workflows';
 import { FORM_TABLE } from '@/lib/pipeline/config';
 import { insertRequest } from '@/lib/pipeline/requests';
@@ -37,11 +37,10 @@ function sourcePage(req: Request, fromForm: string | undefined): string | undefi
  * "Come vuoi iniziare?" (2026-11-11): company, startup, investor, Giveback and job forms → the CRM "Rainmakers OS"
  * (supabase/migrations/0010_crm.sql → crm_submit). multipart/form-data: `payload` (JSON, lib/crm/schema.ts) + optional
  * `file` (PDF; pitch deck and CV only).
- * Order: validate → upload to the private bucket → one transaction in Supabase (contact, organisation, submission,
- * interests, consents, newsletter request) → on failure delete the upload → team email (info@rainmakers.it, PDF
- * attached) → acknowledgement to the visitor → newsletter confirmation email, only if the separate box was ticked.
+ * Order: validate → upload to the private bucket → the form's own Supabase table (lib/pipeline) → on failure delete
+ * the upload → internal SMTP notification to info@rainmakers.it (lib/notify, no attachment) → Airtable staging, Brevo
+ * list and welcome email in the background → newsletter confirmation email, only if the separate box was ticked.
  * Technical fields (form id and type, area, brand, privacy version) come from lib/crm/forms.ts, never from the browser.
- * Nothing is sent to Brevo lists or Airtable here: those syncs are prepared (lib/crm/sync.ts) but not active.
  */
 export async function POST(req: Request) {
   const blocked = guard(req, 'join');
@@ -98,18 +97,21 @@ export async function POST(req: Request) {
     ? await insertRequest(data, { sourcePage: sourcePage(req, data.sourcePage) ?? null, document: stored })
     : ({ ok: false, reason: 'not_configured' } as const);
 
+  // Internal SMTP notification (triggers 1–4, lib/notify): the request is valid; it does not depend on the CRM save,
+  // whose outcome it reports. Awaited (never cut short by the serverless runtime); a failure never changes the answer.
+  const document = file ? 'file' : data.documentLink ? 'link' : null;
+
   if (!result.ok) {
     if (stored) await deleteJoinDocument(stored.path);
+    await notifyRequest(data, { stored: false, document });
     if (result.reason === 'error') return json({ ok: false, error: 'error' }, 500);
-    // Not configured: development accepts and logs; production still reaches the team by email, never pretends
+    // Not configured: development accepts and logs; production reaches the team by email only, never pretends
     // to have stored the request
-    const doc = file && bytes ? { name: safeFileName(file.name), bytes } : null;
     if (devMock()) {
       console.info('[join] Supabase not configured — mock mode, nothing stored');
       return json({ ok: true, duplicate: false, stored: false });
     }
-    const mail = await notifyJoin(data, doc);
-    return mail.ok ? json({ ok: true, duplicate: false, stored: false }) : json({ ok: false, error: 'not_configured' }, 500);
+    return json({ ok: false, error: 'not_configured' }, 500);
   }
 
   if (result.duplicate) {
@@ -119,13 +121,11 @@ export async function POST(req: Request) {
   }
 
   const baseUrl = publicBaseUrl(req);
-  const doc = file && bytes ? { name: safeFileName(file.name), bytes } : null;
   // Airtable staging, Brevo list and the welcome email: after the answer, state kept in Supabase (retried by the job)
   const table = FORM_TABLE[data.form];
   const rowId = result.row.id;
   runAfter(() => processRow(table, rowId));
-  // Team inbox (reply-to the visitor, PDF attached); a failure never undoes the stored request
-  await notifyJoin(data, doc);
+  await notifyRequest(data, { stored: true, document });
 
   // Newsletter: double opt-in email only when the separate box was ticked (never subscribed automatically)
   const newsletter = data.newsletterOptIn

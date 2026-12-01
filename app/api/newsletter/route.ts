@@ -2,6 +2,7 @@ import { gdiNewsletterSchema } from '@/lib/crm/schema';
 import { guard, isBot, json, readJson } from '@/lib/api/guard';
 import { publicBaseUrl } from '@/lib/brevo/workflows';
 import { subscribe } from '@/lib/pipeline/newsletter';
+import { notifyNewsletterRequest } from '@/lib/notify/internal';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,6 +30,11 @@ export async function POST(request: Request) {
 
   // 2026-12-01: public.newsletter_subscribers (PENDING + consent) → double opt-in email (lib/pipeline/newsletter.ts)
   const state = await subscribe({ email: d.email, firstName: d.firstName, lastName: d.lastName, locale: d.locale, baseUrl: publicBaseUrl(request) });
+  // Trigger 5 (internal SMTP notification, lib/notify): a NEW request to subscribe only — never for someone already
+  // subscribed or who asked a few minutes ago. Independent from the save, whose outcome it reports. Awaited.
+  if (state === 'pending' || state === 'email_failed' || state === 'error') {
+    await notifyNewsletterRequest({ email: d.email, firstName: d.firstName, lastName: d.lastName, locale: d.locale, source: d.source ?? null, stored: state !== 'error' });
+  }
   if (state === 'error') return json({ ok: false, state }, 500);
   // Saved, but the confirmation email failed: honest answer, the visitor can retry later
   if (state === 'email_failed') return json({ ok: false, state }, 503);

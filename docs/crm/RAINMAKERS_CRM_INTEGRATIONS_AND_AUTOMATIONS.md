@@ -101,7 +101,31 @@ I link nelle email (conferma, disiscrizione) usano `NEXT_PUBLIC_SITE_URL`, o l'U
 3. Brevo → webhook "unsubscribed" verso `https://www.rainmakers.it/api/webhooks/brevo?secret=…`.
 4. Merge `preview/rainmakers` → `main` (il cron giornaliero `/api/cron/crm-sync` è già in `vercel.json`).
 
-## 10. Rollback
+## 10. Notifiche interne via SMTP Brevo (5 trigger, 2026-12-01)
+
+Flusso parallelo e indipendente dal CRM: **form → route API (runtime Node.js) → SMTP Brevo → info@rainmakers.it**. Nessun passaggio da Supabase, Airtable, liste o automazioni Brevo.
+
+| # | Trigger | Oggetto | Quando |
+|---|---|---|---|
+| 1 | Innova la tua azienda (anche "Investi con noi", stessa tabella CRM; la riga Form li distingue) | `[RAINMAKERS] Nuova richiesta – Innova la tua azienda` | richiesta valida su `/api/join` |
+| 2 | Accelera la tua startup | `[RAINMAKERS] Nuova richiesta – Accelera la tua startup` | idem |
+| 3 | Unisciti al Giveback | `[RAINMAKERS] Nuova richiesta – Unisciti al Giveback` | idem |
+| 4 | Lavora con noi | `[RAINMAKERS] Nuova candidatura – Lavora con noi` | idem |
+| 5 | Gocce di Innovazione | `[RAINMAKERS] Nuova richiesta di iscrizione – Gocce di Innovazione` | nuova richiesta su `/api/newsletter` (double opt-in ancora da confermare: non viene chiamata "iscrizione") |
+
+- Codice: `lib/notify/smtp.ts` (unico servizio SMTP: Nodemailer, porta 587, STARTTLS obbligatorio, timeout 5/5/10 s), `lib/notify/internal.ts` (trigger, template HTML + testo, sempre in italiano), diagnostica `GET /api/notify/health` (Bearer `CRON_SECRET`: connessione, STARTTLS e autenticazione, senza inviare nulla). Test: `npm run test:notify`.
+- Mittente "Rainmakers Website" `BREVO_SMTP_FROM`, destinatario `INTERNAL_NOTIFICATION_EMAIL`: solo dall'ambiente, mai dal browser. Reply-To = email validata del richiedente.
+- Contenuto: data e ora (Europe/Rome), form, nome, email, organizzazione, i campi effettivamente raccolti dal form, messaggio, lingua del sito, ambiente, esito del salvataggio CRM. Mai allegati, CV, pitch deck o link a essi. Valori sempre "escaped".
+- Fuori da Production l'oggetto inizia con `[TEST PREVIEW]`. `INTERNAL_NOTIFICATION_DRY_RUN=1`: messaggio costruito e registrato nei log, non consegnato all'SMTP.
+- L'invio è atteso dalla route (non in background) e un errore SMTP non cambia mai la risposta al visitatore; l'esito va nei log tecnici con tag `rm-internal-<trigger>` (header `X-Mailin-Tag`, visibile nei log transazionali Brevo), senza credenziali né indirizzi.
+- Sostituisce la precedente notifica interna dei 4 form (API HTTP Brevo con PDF allegato), per non inviare due email per richiesta. La notifica "iscrizione confermata" della newsletter (`lib/brevo/notify.ts`, al momento della conferma) resta com'è.
+
+**Limitazioni (nessuna persistenza, per scelta: il trigger non dipende dal database)**
+- Deduplica: `idempotencyKey` del form + controllo duplicati del CRM quando il salvataggio riesce + memoria del processo per 15 minuti (newsletter: per indirizzo). Due istanze serverless diverse possono, in casi rari, inviare due volte la stessa notifica.
+- Nessun recupero automatico: una notifica non accettata dall'SMTP resta solo nei log (la richiesta è comunque nel CRM, se salvata). Un nuovo invio della stessa richiesta può notificare di nuovo.
+- Accettazione SMTP ≠ consegna in casella: la consegna si verifica nei log transazionali Brevo (tag `rm-internal-*`).
+
+## 11. Rollback
 
 - Spegnere i passi: `CRM_SYNC_AIRTABLE_ENABLED=0`, `CRM_SYNC_BREVO_ENABLED=0`, `CRM_WELCOME_ENABLED=0` (Vercel) e ridistribuire.
 - Colonne: `supabase/realign/2026-12-01_crm_tracking_columns_down.sql` (distruttivo per i soli stati di sync; esportare prima).

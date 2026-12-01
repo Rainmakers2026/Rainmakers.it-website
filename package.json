@@ -11,18 +11,19 @@
     "typecheck": "tsc --noEmit",
     "check:content": "tsx scripts/check-content.ts",
     "copy:export": "tsx scripts/export-copy.ts > docs/03-copy-deck.md",
-    "test": "tsx scripts/test-validation.ts && npm run -s test:api && npm run -s test:pipeline && npm run -s test:kpi && npm run -s test:annotations && tsx scripts/check-content.ts && tsx scripts/check-placeholders.ts",
+    "test": "tsx scripts/test-validation.ts && npm run -s test:api && npm run -s test:pipeline && npm run -s test:notify && npm run -s test:kpi && npm run -s test:annotations && tsx scripts/check-content.ts && tsx scripts/check-placeholders.ts",
     "test:api": "tsx --conditions=react-server scripts/test-api.ts",
     "test:pipeline": "tsx --conditions=react-server scripts/test-pipeline.ts",
+    "test:notify": "tsx --conditions=react-server scripts/test-notify.ts",
     "test:annotations": "tsx --conditions=react-server scripts/test-annotations.ts",
     "check:placeholders": "tsx scripts/check-placeholders.ts",
     "count:words": "tsx --tsconfig scripts/tsconfig.json scripts/count-words.ts",
-    
     "test:kpi": "tsx --conditions=react-server scripts/test-kpi.ts"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",
     "next": "^15.5.7",
+    "nodemailer": "^10.6.2",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "server-only": "^0.0.1",
@@ -31,6 +32,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@types/node": "^22",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
