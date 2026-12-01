@@ -25,6 +25,31 @@ export function unsubscribeUrl(baseUrl: string, locale: Locale, contactId: strin
   return `${baseUrl}/${locale}/newsletter/unsubscribe?c=${contactId}&t=${sign(key, contactId)}`;
 }
 
+/**
+ * Double opt-in token (2026-12-01, CRM architecture on newsletter_subscribers): "<subscriber id>.<expiry, base36 ms>.<HMAC>".
+ * Signed, not stored: confirming needs nothing but the secret. Expired or altered tokens are refused.
+ */
+const confirmSig = (key: string, id: string, exp: string) => createHmac('sha256', key).update(`confirm:${id}:${exp}`).digest('base64url');
+export const CONFIRM_TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[0-9a-z]{6,12}\.[A-Za-z0-9_-]{43}$/;
+
+export function confirmToken(subscriberId: string, ttlHours: number): string | null {
+  const key = secret();
+  if (!key || !UUID.test(subscriberId)) return null;
+  const exp = (Date.now() + ttlHours * 3_600_000).toString(36);
+  return `${subscriberId}.${exp}.${confirmSig(key, subscriberId, exp)}`;
+}
+
+/** The subscriber id of a valid, unexpired token; 'expired' or null otherwise */
+export function verifyConfirmToken(token: unknown): { id: string } | 'expired' | null {
+  const key = secret();
+  if (!key || typeof token !== 'string' || !CONFIRM_TOKEN.test(token)) return null;
+  const [id, exp, sig] = token.split('.');
+  const expected = Buffer.from(confirmSig(key, id, exp));
+  const given = Buffer.from(sig);
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  return parseInt(exp, 36) < Date.now() ? 'expired' : { id };
+}
+
 export function verifyUnsubscribe(contactId: unknown, signature: unknown): contactId is string {
   const key = secret();
   if (!key || typeof contactId !== 'string' || typeof signature !== 'string' || !UUID.test(contactId)) return false;

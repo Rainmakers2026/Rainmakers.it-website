@@ -53,7 +53,13 @@ export function SectionHeader({ eyebrow, title, id, intro, align = 'left', still
       {/* Words are wrapped so they can rise one by one (CSS); the heading text itself is unchanged */}
       <h2 id={id} className={fit ? 'h2 h2--fit' : 'h2'} data-fit={fit && intro ? 'next' : undefined}>
         {still
-          ? title
+          ? // "\n" in the copy = a line break (e.g. "Cosa trovi": a capo dopo il primo punto, 2026-12-01)
+            title.split('\n').map((line, i) => (
+              <span key={i}>
+                {i > 0 ? <br /> : null}
+                {line}
+              </span>
+            ))
           : title.split(' ').map((word, i) => (
               <span key={i}>
                 <span className="w" style={{ '--w': i } as CSSProperties}>

@@ -6,7 +6,7 @@
   ],
   "crons": [
     {
-      "path": "/api/cron/brevo-retry",
+      "path": "/api/cron/crm-sync",
       "schedule": "0 7 * * *"
     }
   ]

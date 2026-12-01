@@ -1,6 +1,7 @@
 import { gdiNewsletterSchema } from '@/lib/crm/schema';
 import { guard, isBot, json, readJson } from '@/lib/api/guard';
-import { publicBaseUrl, requestSubscription } from '@/lib/brevo/workflows';
+import { publicBaseUrl } from '@/lib/brevo/workflows';
+import { subscribe } from '@/lib/pipeline/newsletter';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,17 +27,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return json({ ok: false, state: 'error', error: 'validation' }, 422);
   const d = parsed.data;
 
-  const state = await requestSubscription({
-    email: d.email,
-    firstName: d.firstName,
-    lastName: d.lastName,
-    interests: d.interests,
-    locale: d.locale,
-    source: d.source,
-    sourcePage: d.sourcePage,
-    utm: d.utm,
-    baseUrl: publicBaseUrl(request),
-  });
+  // 2026-12-01: public.newsletter_subscribers (PENDING + consent) → double opt-in email (lib/pipeline/newsletter.ts)
+  const state = await subscribe({ email: d.email, firstName: d.firstName, lastName: d.lastName, locale: d.locale, baseUrl: publicBaseUrl(request) });
   if (state === 'error') return json({ ok: false, state }, 500);
   // Saved, but the confirmation email failed: honest answer, the visitor can retry later
   if (state === 'email_failed') return json({ ok: false, state }, 503);

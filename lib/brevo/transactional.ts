@@ -1,5 +1,5 @@
 import 'server-only';
-import { brevoConfig, brevoPost, type BrevoFailure } from './client';
+import { brevoConfig, brevoPost, emailDryRun, type BrevoFailure } from './client';
 import type { EmailContent } from './templates';
 
 export type SendResult = { ok: true } | { ok: false; reason: BrevoFailure };
@@ -20,6 +20,10 @@ export async function sendTransactional(
 ): Promise<SendResult> {
   const cfg = brevoConfig();
   if (!cfg) return { ok: false, reason: 'not_configured' };
+  if (emailDryRun()) {
+    console.info('[email] simulated (CRM_EMAIL_DRY_RUN)', tag);
+    return { ok: true };
+  }
   const res = await brevoPost(
     '/smtp/email',
     {

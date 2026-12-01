@@ -1,13 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import { crmFieldErrors, crmFormSchema, submissionData, type CrmErrorCode, type CrmForm } from '@/lib/crm/schema';
-import { FORMS, PRIVACY_VERSION, SOURCE_BRAND } from '@/lib/crm/forms';
-import { dbSubmit } from '@/lib/crm/db';
-import { NEWSLETTER_CONSENT_VERSION } from '@/lib/options';
+import { runAfter } from '@/lib/pipeline/background';
+import { crmFieldErrors, crmFormSchema, type CrmErrorCode, type CrmForm } from '@/lib/crm/schema';
+import { FORMS } from '@/lib/crm/forms';
 import { checkUploadMeta, isPdfSignature, maxUploadBytes, safeFileName, storagePath, MAX_UPLOAD_BYTES } from '@/lib/uploads';
 import { deleteJoinDocument, uploadJoinDocument } from '@/lib/supabase/storage';
 import { supabaseConfig } from '@/lib/supabase/rest';
 import { notifyJoin } from '@/lib/brevo/notify';
-import { newConfirmation, publicBaseUrl, sendConfirmation, sendWelcome, stateOf, type SubscribeState } from '@/lib/brevo/workflows';
+import { publicBaseUrl } from '@/lib/brevo/workflows';
+import { FORM_TABLE } from '@/lib/pipeline/config';
+import { insertRequest } from '@/lib/pipeline/requests';
+import { processRow } from '@/lib/pipeline/process';
+import { subscribe } from '@/lib/pipeline/newsletter';
 import { guard, isBot, json } from '@/lib/api/guard';
 
 export const runtime = 'nodejs';
@@ -90,39 +93,13 @@ export async function POST(req: Request) {
     stored = { path, name: safeFileName(file.name), size: bytes.byteLength };
   }
 
-  const confirmation = data.newsletterOptIn ? newConfirmation() : null;
+  // 2026-12-01: one table per form (lib/pipeline), then Airtable + Brevo + welcome email in the background (outbox)
   const result = configured
-    ? await dbSubmit({
-        idempotency_key: data.idempotencyKey,
-        form_id: def.id,
-        form_type: def.type,
-        area: def.area,
-        language: data.locale,
-        source_brand: SOURCE_BRAND,
-        source_page: sourcePage(req, data.sourcePage) ?? null,
-        utm: data.utm,
-        privacy_version: PRIVACY_VERSION,
-        contact: { email: data.email, first_name: data.firstName, last_name: data.lastName, phone: data.phone ?? null, job_title: data.jobTitle ?? null },
-        organization: def.player && data.organizationName
-          ? { name: data.organizationName, website: data.organizationWebsite ?? null, industry: data.industry ?? null, country: data.country ?? null, city: data.city ?? null }
-          : null,
-        player_type: def.player ? (data.playerType ?? null) : null,
-        message: data.message ?? null,
-        data: submissionData(data),
-        document: stored || data.documentLink ? { path: stored?.path ?? null, name: stored?.name ?? null, size: stored?.size ?? null, link: data.documentLink ?? null } : null,
-        newsletter: {
-          opt_in: data.newsletterOptIn,
-          interests: data.editorialInterests,
-          consent_version: NEWSLETTER_CONSENT_VERSION,
-          token_hash: confirmation?.tokenHash ?? null,
-          ttl_hours: confirmation?.ttlHours ?? null,
-        },
-      })
+    ? await insertRequest(data, { sourcePage: sourcePage(req, data.sourcePage) ?? null, document: stored })
     : ({ ok: false, reason: 'not_configured' } as const);
 
   if (!result.ok) {
     if (stored) await deleteJoinDocument(stored.path);
-    if (result.reason === 'rate_limited') return json({ ok: false, error: 'rate_limited' }, 429);
     if (result.reason === 'error') return json({ ok: false, error: 'error' }, 500);
     // Not configured: development accepts and logs; production still reaches the team by email, never pretends
     // to have stored the request
@@ -135,7 +112,7 @@ export async function POST(req: Request) {
     return mail.ok ? json({ ok: true, duplicate: false, stored: false }) : json({ ok: false, error: 'not_configured' }, 500);
   }
 
-  if (result.data.duplicate) {
+  if (result.duplicate) {
     // Same request already recorded (double click / retry): drop the extra copy of the file, don't notify twice
     if (stored) await deleteJoinDocument(stored.path);
     return json({ ok: true, duplicate: true });
@@ -143,17 +120,17 @@ export async function POST(req: Request) {
 
   const baseUrl = publicBaseUrl(req);
   const doc = file && bytes ? { name: safeFileName(file.name), bytes } : null;
-  // Team inbox and the visitor's acknowledgement; neither failure undoes a stored request (the daily job retries the latter)
-  await Promise.all([notifyJoin(data, doc), sendWelcome('submission', result.data.submission_id, baseUrl)]);
+  // Airtable staging, Brevo list and the welcome email: after the answer, state kept in Supabase (retried by the job)
+  const table = FORM_TABLE[data.form];
+  const rowId = result.row.id;
+  runAfter(() => processRow(table, rowId));
+  // Team inbox (reply-to the visitor, PDF attached); a failure never undoes the stored request
+  await notifyJoin(data, doc);
 
-  // Newsletter: double opt-in email only when the separate box was ticked
-  let newsletter: SubscribeState | null = null;
-  const n = result.data.newsletter;
-  if (n && confirmation) {
-    newsletter =
-      stateOf(n.action) ??
-      (await sendConfirmation({ subscriptionId: n.id, email: data.email, locale: data.locale, token: confirmation.token, baseUrl }));
-  }
+  // Newsletter: double opt-in email only when the separate box was ticked (never subscribed automatically)
+  const newsletter = data.newsletterOptIn
+    ? await subscribe({ email: data.email, firstName: data.firstName, lastName: data.lastName, locale: data.locale, baseUrl })
+    : null;
   return json({ ok: true, duplicate: false, newsletter });
 }
 

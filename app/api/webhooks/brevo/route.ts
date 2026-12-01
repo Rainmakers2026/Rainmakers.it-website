@@ -1,28 +1,35 @@
 import { timingSafeEqual } from 'node:crypto';
+import { runAfter } from '@/lib/pipeline/background';
 import { json } from '@/lib/api/guard';
-import { brevoSyncEnabled, brevoUnsubscribeEmail } from '@/lib/crm/sync';
-import { dbUnsubscribeEmail } from '@/lib/crm/db';
+import { brevoUnsubscribeEmail } from '@/lib/crm/sync';
+import { BREVO_LIST, brevoEnabled } from '@/lib/pipeline/config';
+import { unsubscribeEmail } from '@/lib/pipeline/newsletter';
+import { processRow } from '@/lib/pipeline/process';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Brevo → Supabase unsubscribes (PREPARED, NOT ACTIVE). Answers 404 until the Brevo sync is enabled
- * (CRM_SYNC_BREVO_ENABLED=1 + credentials) and BREVO_WEBHOOK_SECRET is set; Brevo must then call
- * /api/webhooks/brevo?secret=<BREVO_WEBHOOK_SECRET> for the "unsubscribed" event.
- * The unsubscribe is recorded in Supabase (status, 'withdrawn' consent event, source 'brevo'); an address Supabase does
- * not know is ignored. Until the switch is on, nothing is read or written.
+ * Brevo → Supabase unsubscribes (marketing webhook, event "unsubscribed"), for "Gocce di Innovazione" only.
+ * Answers 404 until the Brevo sync is on and BREVO_WEBHOOK_SECRET is set; Brevo calls
+ * /api/webhooks/brevo?secret=<BREVO_WEBHOOK_SECRET>. Events of other lists (e.g. Italian Rainforest's) are ignored;
+ * an address Supabase does not know is ignored. Then the Airtable record is updated in the background.
  */
 export async function POST(req: Request) {
   const secret = process.env.BREVO_WEBHOOK_SECRET;
-  if (!brevoSyncEnabled() || !secret) return json({ ok: false, error: 'not_found' }, 404);
+  if (!brevoEnabled() || !secret) return json({ ok: false, error: 'not_found' }, 404);
   const given = Buffer.from(new URL(req.url).searchParams.get('secret') ?? '');
   const expected = Buffer.from(secret);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return json({ ok: false, error: 'unauthorized' }, 401);
 
-  const event = await req.json().catch(() => null);
+  const event = (await req.json().catch(() => null)) as { list_id?: unknown } | null;
   const email = brevoUnsubscribeEmail(event);
   if (!email) return json({ ok: true, ignored: true });
-  const db = await dbUnsubscribeEmail(email, 'brevo');
-  return db.ok ? json({ ok: true, state: db.data.action }) : json({ ok: false, error: 'error' }, 500);
+  const lists = Array.isArray(event?.list_id) ? event.list_id.map(Number) : event?.list_id != null ? [Number(event.list_id)] : [];
+  if (lists.length && !lists.includes(BREVO_LIST.newsletter_subscribers)) return json({ ok: true, ignored: 'other_list' });
+  const r = await unsubscribeEmail(email);
+  if (r.action === 'error') return json({ ok: false, error: 'error' }, 500);
+  const id = r.id;
+  if (r.action === 'unsubscribed' && id) runAfter(() => processRow('newsletter_subscribers', id));
+  return json({ ok: true, state: r.action });
 }

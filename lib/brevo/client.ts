@@ -23,6 +23,13 @@ export function brevoConfig(): BrevoConfig | null {
   };
 }
 
+/**
+ * Simulated sends (CRM_EMAIL_DRY_RUN=1): every email (confirmation, welcome, team notification) is built and logged
+ * by tag but never handed to Brevo. Used while no authenticated sender domain exists (2026-12-01): the rest of the
+ * chain (Supabase, Airtable, Brevo lists, outbox) runs for real. Contacts and lists are not emails: not affected.
+ */
+export const emailDryRun = () => process.env.CRM_EMAIL_DRY_RUN === '1' || process.env.CRM_EMAIL_DRY_RUN === 'true';
+
 export type BrevoFailure = 'not_configured' | 'rate_limited' | 'invalid' | 'unauthorized' | 'error';
 export type BrevoResult = { ok: true; status: number; body: unknown } | { ok: false; reason: BrevoFailure; status: number; code?: string };
 

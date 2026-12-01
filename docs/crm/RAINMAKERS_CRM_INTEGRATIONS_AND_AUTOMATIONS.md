@@ -1,0 +1,98 @@
+# Rainmakers.it — CRM integrations and automations
+
+Stato al 2026-12-01 · Architettura: schema "RAINMAKERS CRM INTEGRATIONS AND AUTOMATIONS OVERVIEW" (team, 2026-12-01).
+Questo documento sostituisce, per i form e la newsletter, il flusso CRM 0010 (`contacts` / `form_submissions`), che il sito non usa più.
+
+## 1. Flussi
+
+```
+Sito (5 form + newsletter) ──► Supabase (una tabella per form) ──► Airtable staging (una tabella per form)   ← approvazione manuale → master RAINMAKERS OS
+                                                                └─► Brevo (una lista per form) ──► welcome email (template del team, un solo destinatario)
+Airtable master RAINMAKERS OS ──► numeriche del sito (lib/kpi, PRD §27)
+```
+
+- Supabase è la fonte primaria: il sito risponde "inviato" solo dopo il salvataggio.
+- Airtable e Brevo sono **due passi indipendenti**: un errore di uno non blocca l'altro.
+- Ogni riga porta lo stato di ogni destinazione (`airtable_sync_*`, `brevo_sync_*`, `welcome_*`): è l'outbox persistente.
+  I passi partono subito dopo la risposta (background della funzione Vercel) e il job `/api/cron/crm-sync` riprende ciò che è fallito
+  (backoff 5→160 min, max 6 tentativi). Nessun processo locale è necessario.
+- La welcome email parte solo dopo l'ingresso nella lista Brevo, è "prenotata" in modo atomico (una sola per richiesta) e, se la
+  risposta di Brevo si perde, viene cercata per tag (`rm-welcome-<tabella>-<id>`) invece di essere rinviata.
+
+## 2. Mapping (ID non segreti)
+
+| Form del sito | Supabase | Airtable (base `appvqTL4nbC6uzOQ6`) | Lista Brevo | Template welcome |
+|---|---|---|---|---|
+| Innova la tua azienda | `corporate_innovation_requests` | INNOVATE YOUR COMPANY `tblEqAtJKrziauUJd` | #9 LIST WELCOME EMAIL - INNOVATE YOUR COMPANY | #6 |
+| Investi con noi (5° form del sito) | `corporate_innovation_requests` (FORM = "Investi con noi") | INNOVATE YOUR COMPANY | #9 | #6 |
+| Accelera la tua startup | `startup_acceleration_requests` | ACCELERATE YOUR STARTUP `tbl5nT4GMYFWI9zVK` | #10 | #7 |
+| Unisciti al Giveback | `giveback_requests` | JOIN THE GIVEBACK `tblUCvnHUpEafb4sO` | #11 | #8 |
+| Lavora con noi | `job_applications` | WORK WITH US `tblpvKSsOcEYRclYn` | #12 | #9 |
+| Gocce di Innovazione | `newsletter_subscribers` | NEWSLETTER SUBSCRIBED USERS `tblCMip5XHCfEcv03` | #6 Lista nuovi iscritti a Gocce di Innovazione | #5 |
+
+- Mai scritti dal sito: master RAINMAKERS OS `tblrIdWOLLeGADUuP`; liste Brevo #7 (Rainforest Radar) e #14; template #2 e #10 (Italian Rainforest). Il codice li rifiuta esplicitamente (`lib/pipeline/config.ts`).
+- Airtable: upsert sul campo **SUPABASE ID**; i campi di revisione (APPROVAZIONE MANUALE, REVIEW STATUS, REVIEWER, NOTE INTERNE, MASTER …) non vengono mai scritti.
+- CV e pitch: restano nel bucket privato `join-documents`; in Airtable solo il riferimento `supabase://join-documents/<path>`, nessun URL pubblico.
+- Brevo: contatto creato/aggiornato con FIRSTNAME, LASTNAME ed email e **aggiunto** alla lista (altre liste, blocklist e preferenze invariate).
+- Campi Airtable creati il 2026-12-01 (mancavano): WORK WITH US → EMAIL; NEWSLETTER SUBSCRIBED USERS → SUPABASE ID, EMAIL, FIRST NAME, LAST NAME.
+
+## 3. Newsletter Gocce di Innovazione
+
+PENDING (consenso + versione registrati, email di conferma con link firmato, valido 48 h) → **SUBSCRIBED** (doppio opt-in) → Airtable + lista Brevo #6 + welcome #5 (una per ciclo di iscrizione) → UNSUBSCRIBED (link firmato nel sito o webhook Brevo: rimozione dalla sola lista #6).
+Chi compila un form entra in newsletter solo spuntando la casella separata, e comunque solo dopo la conferma.
+
+## 4. Codice
+
+| File | Ruolo |
+|---|---|
+| `lib/pipeline/config.ts` | ID, interruttori, allowlist dei destinatari di test |
+| `lib/pipeline/requests.ts` | colonne Supabase per ciascun form, inserimento idempotente (`idempotency_key`) |
+| `lib/pipeline/airtable.ts` | mapping dei campi e upsert nelle sole tabelle staging |
+| `lib/pipeline/brevo.ts` | contatto + lista, invio template, ricerca per tag |
+| `lib/pipeline/newsletter.ts` | iscrizione, conferma, disiscrizione |
+| `lib/pipeline/process.ts` | outbox: passi dovuti per riga, job di riconciliazione |
+| `app/api/join`, `app/api/newsletter/*`, `app/api/webhooks/brevo`, `app/api/cron/crm-sync` | route |
+| `supabase/realign/2026-12-01_crm_tracking_columns.sql` (+ `_down.sql`) | colonne di stato aggiunte alle 5 tabelle |
+| `scripts/test-pipeline.ts` | 17 test end-to-end con servizi simulati |
+
+## 5. Variabili d'ambiente (nessun valore qui)
+
+| Variabile | Preview | Production | Note |
+|---|---|---|---|
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` | ✓ (2026-12-01) | ✓ | stesso progetto `wxdocfsqonmhkmhokfhf` per entrambi |
+| `AIRTABLE_SYNC_PAT` | ✓ | — | scrittura sulla base staging; **esposto in uno screenshot: da rigenerare** |
+| `AIRTABLE_MASTER_PAT` (+ `AIRTABLE_KPI_*`) | ✓ | ✓ | solo lettura KPI (PRD §27) |
+| `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `BREVO_FROM_NAME`, `BREVO_GDI_LIST_ID` | ✓ | ✓ | mittente `team@rainmakers.it` (l'unico verificato in Brevo) |
+| `CRM_SYNC_AIRTABLE_ENABLED`, `CRM_SYNC_BREVO_ENABLED`, `CRM_WELCOME_ENABLED` | 1 | — (spenti) | interruttori indipendenti: `0` ferma subito il passo |
+| `CRM_TEST_RECIPIENTS` | ✓ | — | fuori da Production le email partono solo verso questi indirizzi (le altre: `BLOCKED`) |
+| `NEWSLETTER_LINK_SECRET`, `CRON_SECRET` | ✓ (valori propri della Preview) | ✓ | |
+
+## 6. Isolamento Preview / Production
+
+Preview e Production usano lo **stesso** Supabase, la stessa base Airtable e lo stesso account Brevo. Per questo:
+- le righe create fuori da Production hanno `is_test = true` e source "RAINMAKERS WEBSITE (PREVIEW TEST)"; in Airtable il campo FORM inizia con "[TEST PREVIEW]";
+- le email (conferma newsletter, welcome) partono solo verso `CRM_TEST_RECIPIENTS`; la notifica interna va a info@rainmakers.it;
+- nessun backfill: il job elabora solo righe con un passo ancora dovuto.
+
+## 7. Automazioni
+
+| Automazione | Servizio | Trigger | Frequenza |
+|---|---|---|---|
+| Sync Airtable + Brevo + welcome | Vercel (funzione della richiesta, `after`) | invio di un form / conferma / disiscrizione | immediata |
+| Riconciliazione / retry | Vercel Cron → `/api/cron/crm-sync` | pianificato | 1 volta al giorno (piano Hobby), **solo Production**; in Preview si chiama a mano con il `CRON_SECRET` della Preview |
+| Disiscrizioni Brevo → Supabase | webhook Brevo → `/api/webhooks/brevo?secret=…` | evento "unsubscribed" | da creare in Brevo quando esisterà l'URL definitivo |
+| Approvazione manuale → master, pulizia staging 24 h | Airtable (automazioni della base) | campo APPROVAZIONE MANUALE | non leggibili via API: da verificare nell'interfaccia Airtable |
+
+## 8. Passaggi manuali residui
+
+1. Applicare `supabase/realign/2026-12-01_crm_tracking_columns.sql` (SQL editor di Supabase, progetto `wxdocfsqonmhkmhokfhf`): senza queste colonne i form rispondono errore.
+2. Autenticare il dominio `rainmakers.it` in Brevo (3 record DNS), altrimenti le email rischiano spam/quarantena (DMARC `p=quarantine`).
+3. Rigenerare `AIRTABLE_SYNC_PAT` (esposto) e aggiornarlo in `.env.local` e Vercel.
+4. Verificare in Airtable le automazioni APPROVAZIONE MANUALE e DELETE AFTER.
+5. Production: variabili `CRM_*` e `AIRTABLE_SYNC_PAT`, webhook Brevo, merge su `main` — solo con approvazione.
+
+## 9. Rollback
+
+- Spegnere i passi: `CRM_SYNC_AIRTABLE_ENABLED=0`, `CRM_SYNC_BREVO_ENABLED=0`, `CRM_WELCOME_ENABLED=0` (Vercel) e ridistribuire.
+- Colonne: `supabase/realign/2026-12-01_crm_tracking_columns_down.sql` (distruttivo per i soli stati di sync; esportare prima).
+- Record di test: righe `is_test = true` (Supabase), record con FORM "[TEST PREVIEW]" (Airtable), contatti degli indirizzi di test nelle liste 9–12 e 6 (Brevo).

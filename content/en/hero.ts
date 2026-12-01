@@ -10,5 +10,5 @@ export const hero: HeroCopy = {
   primaryCta: 'Get started',
   scrollLabel: 'Scroll down',
   visualLabel:
-    'Illustration: a glowing map of Italy, its cities connected in a network and marked with the Rainmakers inside-out umbrella, Milan at the centre; around it, rings with the same mark; at the bottom five people hold large inside-out umbrellas and collect the rain.',
+    'Illustration: the Earth at night seen from space, its atmosphere glowing on the horizon; Europe dotted with city lights and Italy lit up, covered with neon inside-out umbrellas, the Rainmakers mark; in the foreground five people hold large inside-out umbrellas and collect the rain.',
 };

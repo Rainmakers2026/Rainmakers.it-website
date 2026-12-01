@@ -369,8 +369,6 @@ const MORE_CITIES = [
   ['Potenza', 15.8, 40.64], ['Catanzaro', 16.59, 38.91], ['Siracusa', 15.29, 37.08], ['Trapani', 12.51, 38.02],
   ['Olbia', 9.5, 40.92], ['Livorno', 10.31, 43.55], ['Siena', 11.33, 43.32], ['Novara', 8.62, 45.45],
 ];
-/** Cities that carry a small Rainmakers umbrella (the others are lights of the network) */
-const MARKED = new Set(['Torino', 'Venezia', 'Bologna', 'Firenze', 'Roma', 'Napoli', 'Bari', 'Palermo', 'Cagliari', 'Trento', 'Catania', 'Ancona']);
 
 function personAt(px, headY, scale, bottom, { arm = null, armSide = 1 } = {}) {
   const r = 24 * scale;
@@ -387,129 +385,185 @@ function personAt(px, headY, scale, bottom, { arm = null, armSide = 1 } = {}) {
   return armSvg + body + head;
 }
 
+// ───────────── HERO: Italy at night seen from space, lit by rainmakers (1600 × 900) ─────────────
+// Team request 2026-12-01 (reference: the "Salvare la nostra Nazione" banner, Earth at night with the glowing
+// atmosphere): the planet's limb across the hero, Italy lit up and dotted with neon inside-out umbrellas, the rest of
+// Europe as dimmer city lights; the five people with inside-out umbrellas at natural size stay in the foreground.
+// The sky is transparent (the hero background shows through) so the art has no visible edge.
+const EUROPE_LIGHTS = [
+  ['Paris', 2.35, 48.86, 1], ['Lyon', 4.84, 45.76, 0.6], ['Marseille', 5.37, 43.3, 0.6], ['Nice', 7.26, 43.7, 0.45],
+  ['Toulouse', 1.44, 43.6, 0.45], ['Bordeaux', -0.58, 44.84, 0.4], ['Barcelona', 2.17, 41.39, 0.8], ['Valencia', -0.38, 39.47, 0.5],
+  ['Madrid', -3.7, 40.42, 0.8], ['Palma', 2.65, 39.57, 0.3], ['Geneva', 6.14, 46.2, 0.45], ['Zurich', 8.54, 47.37, 0.55],
+  ['Munich', 11.58, 48.14, 0.7], ['Stuttgart', 9.18, 48.78, 0.55], ['Frankfurt', 8.68, 50.11, 0.7], ['Vienna', 16.37, 48.21, 0.7],
+  ['Prague', 14.42, 50.08, 0.6], ['Budapest', 19.04, 47.5, 0.65], ['Ljubljana', 14.51, 46.06, 0.35], ['Zagreb', 15.98, 45.81, 0.45],
+  ['Split', 16.44, 43.51, 0.3], ['Sarajevo', 18.41, 43.86, 0.3], ['Belgrade', 20.46, 44.79, 0.55], ['Tirana', 19.82, 41.33, 0.35],
+  ['Podgorica', 19.26, 42.44, 0.25], ['Skopje', 21.43, 42.0, 0.3], ['Sofia', 23.32, 42.7, 0.5], ['Athens', 23.73, 37.98, 0.7],
+  ['Thessaloniki', 22.94, 40.64, 0.4], ['Bucharest', 26.1, 44.43, 0.55], ['Istanbul', 28.98, 41.01, 0.9], ['Izmir', 27.14, 38.42, 0.45],
+  ['Tunis', 10.18, 36.81, 0.55], ['Sfax', 10.76, 34.74, 0.3], ['Algiers', 3.06, 36.75, 0.6], ['Oran', -0.64, 35.7, 0.4],
+  ['Constantine', 6.61, 36.37, 0.35], ['Tripoli', 13.19, 32.89, 0.45], ['Benghazi', 20.07, 32.12, 0.35], ['Valletta', 14.51, 35.9, 0.3],
+  ['Berlin', 13.4, 52.52, 0.75], ['Hamburg', 9.99, 53.55, 0.55], ['Brussels', 4.35, 50.85, 0.6], ['Amsterdam', 4.9, 52.37, 0.6],
+  ['London', -0.13, 51.5, 0.9], ['Warsaw', 21.01, 52.23, 0.6], ['Krakow', 19.94, 50.06, 0.4], ['Lisbon', -9.14, 38.72, 0.55],
+  ['Casablanca', -7.59, 33.57, 0.5], ['Ajaccio', 8.74, 41.92, 0.2], ['Bastia', 9.45, 42.7, 0.2],
+];
+const ITALY_MORE_LIGHTS = [
+  ['Varese', 8.83, 45.82], ['Monza', 9.27, 45.58], ['Pavia', 9.16, 45.19], ['Piacenza', 9.69, 45.05], ['Cremona', 10.02, 45.13],
+  ['Mantova', 10.79, 45.16], ['Vicenza', 11.55, 45.55], ['Treviso', 12.24, 45.67], ['Ferrara', 11.62, 44.84], ['Ravenna', 12.2, 44.42],
+  ['Reggio Emilia', 10.63, 44.7], ['Lucca', 10.5, 43.84], ['Arezzo', 11.88, 43.46], ['La Spezia', 9.82, 44.1], ['Sanremo', 7.78, 43.82],
+  ['Cuneo', 7.55, 44.39], ['Alessandria', 8.61, 44.91], ['Aosta', 7.32, 45.74], ['Pesaro', 12.91, 43.91], ['Terni', 12.64, 42.56],
+  ['Latina', 12.9, 41.47], ['Viterbo', 12.1, 42.42], ['Caserta', 14.33, 41.07], ['Avellino', 14.79, 40.91], ['Benevento', 14.78, 41.13],
+  ['Campobasso', 14.66, 41.56], ['Brindisi', 17.94, 40.64], ['Matera', 16.6, 40.67], ['Messina', 15.55, 38.19], ['Agrigento', 13.58, 37.31],
+  ['Ragusa', 14.73, 36.93], ['Nuoro', 9.33, 40.32], ['Oristano', 8.59, 39.9], ['Teramo', 13.7, 42.66], ['Chieti', 14.17, 42.35],
+];
+/** Cities with a neon umbrella (bigger = brighter hub of the network); the rest are lights */
+const NEON = new Set([
+  'Torino', 'Genova', 'Venezia', 'Bologna', 'Firenze', 'Roma', 'Napoli', 'Bari', 'Ancona', 'Trento', 'Cagliari', 'Palermo',
+  'Catania', 'Pescara', 'Cosenza', 'Verona', 'Padova', 'Brescia', 'Bergamo', 'Parma', 'Pisa', 'Perugia', 'L’Aquila', 'Salerno',
+  'Lecce', 'Taranto', 'Reggio Calabria', 'Sassari', 'Udine', 'Trieste', 'Bolzano', 'Como', 'Rimini', 'Foggia', 'Potenza',
+  'Siracusa', 'Trapani', 'Siena', 'Messina', 'Brindisi', 'Matera', 'Aosta', 'Cuneo', 'Ravenna', 'Latina', 'Campobasso', 'Olbia',
+  'Monza', 'Pavia', 'Vicenza', 'Treviso', 'Ferrara', 'Lucca', 'Arezzo', 'La Spezia', 'Pesaro', 'Terni', 'Caserta', 'Agrigento',
+  'Ragusa', 'Nuoro', 'Teramo', 'Catanzaro', 'Livorno', 'Novara', 'Modena', 'Sanremo', 'Viterbo', 'Oristano',
+]);
+
 function heroMap() {
-  const W = 1000;
-  const H = 1000;
+  const W = 1600;
+  const H = 900;
   const parts = [];
-  // organic frame (the whole illustration lives inside it)
-  const BLOB = 'M118,150 C250,48 560,34 768,96 C914,140 986,270 966,430 C952,548 992,652 952,784 C904,934 704,990 500,978 C296,966 104,934 56,764 C18,628 70,522 50,384 C34,252 58,190 118,150 Z';
+  const rad = (d) => (d * Math.PI) / 180;
 
-  // flat projection of Italy (equal spacing, longitude scaled by cos 42°)
-  const K = 53;
-  const P = ([lon, lat]) => [500 + (lon - 12.4) * Math.cos((42 * Math.PI) / 180) * K, 384 + (42 - lat) * K];
-  const pathOf = (pts) => `M${pts.map((p) => P(p).map(f).join(',')).join(' L')} Z`;
+  // ── the planet: its limb arcs across the hero; Italy lies on the night side, below the horizon, in a gentle
+  //    perspective (flattened vertically, narrower towards the north) so that it stays large and readable ──
+  const R = 3000;
+  const CX = 1150;
+  const LIMB = 400; // y of the top of the limb (low enough for the copy to stay in the sky)
+  const CY = LIMB + R;
+  const limbY = (x) => CY - Math.sqrt(Math.max(0, R * R - (x - CX) ** 2));
+  const K = 44; // px per degree of latitude (before flattening)
+  const IX = 1185;
+  const ALPS_Y = 478; // y of lat 47
+  const SQ = 0.78;
+  const P = (lon, lat) => {
+    const y = ALPS_Y + (47 - lat) * K * SQ;
+    const persp = 1 - (lat - 42) * 0.012;
+    const x = IX + (lon - 12.4) * Math.cos(rad(42)) * K * persp;
+    const below = y - limbY(x);
+    return { x, y, visible: below > 10, depth: Math.max(0, Math.min(1, below / 260)) };
+  };
+  const pathOf = (pts) => `M${pts.map(([lon, lat]) => { const p = P(lon, lat); return `${f(p.x)},${f(p.y)}`; }).join(' L')} Z`;
   const land = [ITALY.main, ITALY.sicily, ITALY.sardinia].map(pathOf).join(' ');
-
-  // background: depth, grid, stars
-  parts.push(`<path d="${BLOB}" fill="url(#mapBg)"/>`);
-  const grid = [];
-  for (let x = 40; x < W; x += 40) grid.push(`<path d="M${x},0 V${H}"/>`);
-  for (let y = 40; y < H; y += 40) grid.push(`<path d="M0,${y} H${W}"/>`);
-  parts.push(`<g fill="none" stroke="${C.light}" stroke-opacity=".055" stroke-width="1">${grid.join('')}</g>`);
-  for (let i = 0; i < 60; i++) {
-    parts.push(`<circle cx="${f(60 + rand() * 880)}" cy="${f(60 + rand() * 640)}" r="${f(0.5 + rand() * 1.2)}" fill="${C.light}" opacity="${f(0.12 + rand() * 0.4)}"/>`);
+  // faint stars in the sky, above the limb only
+  for (let i = 0; i < 70; i++) {
+    const x = rand() * W;
+    const y = rand() * 520;
+    const limbY = CY - Math.sqrt(Math.max(0, R * R - (x - CX) ** 2));
+    if (y > limbY - 40) continue;
+    parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(0.5 + rand() * 1.1)}" fill="${C.light}" opacity="${f(0.15 + rand() * 0.45)}"/>`);
   }
-  parts.push(`<ellipse cx="500" cy="400" rx="330" ry="330" fill="url(#mapGlow)"/>`);
-
-  // satellites: rings with the mark, linked to the nearest city
-  const all = [...CITIES.map(([n, lon, lat, k]) => [n, lon, lat, k]), ...MORE_CITIES.map(([n, lon, lat]) => [n, lon, lat])].map(([n, lon, lat, k]) => {
-    const [x, y] = P([lon, lat]);
-    return { n, x, y, hub: k === 'hub', marked: MARKED.has(n) };
-  });
-  const sats = [[170, 260], [842, 250], [150, 520], [868, 470], [812, 690], [196, 700]];
-  const links = [];
-  for (const [sx, sy] of sats) {
-    const near = all.filter((c) => !c.hub).sort((a, b) => Math.hypot(a.x - sx, a.y - sy) - Math.hypot(b.x - sx, b.y - sy))[0];
-    links.push(`<path d="M${sx},${sy} Q${f((sx + near.x) / 2)},${f(Math.min(sy, near.y) - 30)} ${f(near.x)},${f(near.y)}"/>`);
+  // atmosphere: a wide blue glow, then the bright thin rim (gradients, no filters)
+  const ring = (r0, stops) => `<circle cx="${CX}" cy="${CY}" r="${r0}" fill="url(#${stops})"/>`;
+  parts.push(ring(R + 260, 'atmoWide'));
+  parts.push(ring(R + 46, 'atmoRim'));
+  // the night side of the planet
+  parts.push(`<circle cx="${CX}" cy="${CY}" r="${R}" fill="url(#earth)"/>`);
+  // parallels: arcs concentric with the limb, closer together towards it (the curvature of the sphere)
+  const grat = [];
+  for (let i = 1; i <= 7; i++) {
+    const r = R - 18 * i * i;
+    grat.push(`<circle cx="${CX}" cy="${CY}" r="${f(r)}"/>`);
   }
-  parts.push(`<g fill="none" stroke="${C.light}" stroke-opacity=".45" stroke-width="1.4" stroke-dasharray="2 7" stroke-linecap="round">${links.join('')}</g>`);
-  for (const [sx, sy] of sats) {
-    parts.push(`<circle cx="${sx}" cy="${sy}" r="58" fill="url(#halo)" opacity=".45"/>`);
-    parts.push(`<circle cx="${sx}" cy="${sy}" r="46" fill="none" stroke="${C.light}" stroke-opacity=".18" stroke-width="1.2"/>`);
-    parts.push(`<circle cx="${sx}" cy="${sy}" r="31" fill="${C.dark}" fill-opacity=".6" stroke="${C.light}" stroke-opacity=".5" stroke-width="1.4"/>`);
-    parts.push(umbrella(sx, sy - 9, 30, { glow: false, opacity: 0.95 }).svg);
-  }
+  parts.push(`<g fill="none" stroke="${C.light}" stroke-opacity=".07" stroke-width="1">${grat.join('')}</g>`);
 
-  // Italy: glow, land, coastline, dotted texture
-  parts.push(`<path d="${land}" fill="none" stroke="${C.peri}" stroke-opacity=".16" stroke-width="22" stroke-linejoin="round"/>`);
-  parts.push(`<path d="${land}" fill="none" stroke="${C.peri}" stroke-opacity=".3" stroke-width="9" stroke-linejoin="round"/>`);
-  parts.push(`<path d="${land}" fill="url(#mapItaly)" stroke="#e6ecff" stroke-opacity=".95" stroke-width="2" stroke-linejoin="round"/>`);
-  parts.push(`<path d="${land}" fill="url(#mapDotsB)" opacity=".5"/>`);
+  // Europe and the Mediterranean as city lights (clusters of dots, dimmer with distance from the viewer)
+  const lights = [];
+  const cluster = (lon, lat, k, n, spread, op) => {
+    const c = P(lon, lat);
+    if (!c.visible) return;
+    const fade = Math.min(1, c.depth * 1.6);
+    lights.push(`<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${f(14 * k * (0.5 + fade))}" fill="url(#cityGlow)" opacity="${f(op * fade)}"/>`);
+    for (let i = 0; i < n; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = Math.sqrt(rand()) * spread * k;
+      const p = P(lon + (Math.cos(a) * d) / Math.cos(rad(lat)), lat + Math.sin(a) * d);
+      if (!p.visible) continue;
+      lights.push(`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(0.6 + rand() * 1.1 * k)}" fill="${rand() < 0.3 ? C.white : C.light}" opacity="${f((0.35 + rand() * 0.6) * op * fade)}"/>`);
+    }
+  };
+  for (const [, lon, lat, k] of EUROPE_LIGHTS) cluster(lon, lat, k, Math.round(6 + 14 * k), 0.55, 0.55);
+  parts.push(`<g>${lights.join('')}</g>`);
 
-  // network: each city to its two nearest, and the main cities to Milan (home since 2011)
-  const net = new Set();
+  // Italy: a glowing coastline over a slightly lighter land, densely lit
+  parts.push(`<path d="${land}" fill="none" stroke="${C.peri}" stroke-opacity=".22" stroke-width="16" stroke-linejoin="round"/>`);
+  parts.push(`<path d="${land}" fill="none" stroke="${C.peri}" stroke-opacity=".4" stroke-width="6" stroke-linejoin="round"/>`);
+  parts.push(`<path d="${land}" fill="url(#italyNight)" stroke="#dfe7ff" stroke-opacity=".9" stroke-width="1.6" stroke-linejoin="round"/>`);
+  const italy = [...CITIES.map(([n, lon, lat, k]) => ({ n, lon, lat, hub: k === 'hub' })), ...MORE_CITIES.map(([n, lon, lat]) => ({ n, lon, lat })), ...ITALY_MORE_LIGHTS.map(([n, lon, lat]) => ({ n, lon, lat }))];
+  lights.length = 0;
+  for (const c of italy) cluster(c.lon, c.lat, c.hub ? 1.3 : 0.7, c.hub ? 30 : 12, 0.32, 1);
+  parts.push(`<g>${lights.join('')}</g>`);
+
+  // the network: each city to its two nearest, faint
+  const pts = italy.map((c) => ({ ...c, ...P(c.lon, c.lat) }));
+  const seen = new Set();
   const edges = [];
-  for (const a of all) {
-    const near = all.filter((b) => b !== a).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y)).slice(0, 2);
-    for (const b of near) {
+  for (const a of pts) {
+    for (const b of pts.filter((q) => q !== a).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y)).slice(0, 2)) {
       const key = [a.n, b.n].sort().join('|');
-      if (net.has(key)) continue;
-      net.add(key);
+      if (seen.has(key)) continue;
+      seen.add(key);
       edges.push(`<path d="M${f(a.x)},${f(a.y)} L${f(b.x)},${f(b.y)}"/>`);
     }
   }
-  parts.push(`<g fill="none" stroke="${C.light}" stroke-opacity=".32" stroke-width="1">${edges.join('')}</g>`);
-  const hub = all.find((c) => c.hub);
-  const arcs = all.filter((c) => c.marked).map((c) => `<path d="M${f(hub.x)},${f(hub.y)} Q${f((hub.x + c.x) / 2 + 18)},${f(Math.min(hub.y, c.y) - 24)} ${f(c.x)},${f(c.y)}"/>`);
-  parts.push(`<g fill="none" stroke="url(#mapArc)" stroke-width="1.5" stroke-linecap="round">${arcs.join('')}</g>`);
+  parts.push(`<g fill="none" stroke="${C.light}" stroke-opacity=".22" stroke-width=".9">${edges.join('')}</g>`);
 
-  // lights and marks
+  // neon inside-out umbrellas over the cities: a coloured glow, a soft coloured copy, then the white mark
+  const neonCols = [C.peri, C.cyan, '#9fe4f7', C.light, C.indigo];
   const pulses = [];
-  for (const c of all) {
-    if (c.hub || c.marked) pulses.push({ x: f(c.x), y: f(c.y), hub: c.hub });
-    parts.push(`<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${c.hub ? 30 : c.marked ? 15 : 8}" fill="url(#glowSm)"/>`);
-    parts.push(`<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${c.hub ? 4.5 : c.marked ? 2.6 : 1.8}" fill="${C.white}" opacity="${c.marked || c.hub ? 1 : 0.8}"/>`);
-    if (c.marked) parts.push(umbrella(c.x, c.y - 14, 19, { glow: false, opacity: 0.95 }).svg);
-  }
-  // Milan: the mark in a blue badge, where it all started
-  parts.push(`<circle cx="${f(hub.x)}" cy="${f(hub.y - 22)}" r="21" fill="${C.indigo}" stroke="#e6ecff" stroke-width="2"/>`);
-  parts.push(umbrella(hub.x, hub.y - 29, 26, { glow: false }).svg);
-
-  // ── people with inside-out umbrellas at natural size, collecting the rain ──
-  const bottom = 1000;
-  // umbrellas evenly spaced; each person stands beside the shaft and holds the grip by the head
-  const hands = [206, 353, 500, 647, 794];
-  const overlay = [];
-  const scale = 0.74;
-  const crowd = hands.map((handX, i) => {
-    const headY = 842 + Math.abs(i - 2) * 9;
-    const side = i < 2 ? -1 : 1; // arm towards the umbrella
-    const x = handX - side * 40 * scale;
-    const uw = 134;
-    const s = uw / SYM.w;
-    const rimY = headY - 10 - (SYM.grip - SYM.rim) * s; // the grip sits by the head, the bowl above it
-    const u = umbrella(handX, rimY, uw, { glow: false });
-    return { x, headY, side, u, handX };
+  const neon = pts.filter((c) => c.hub || NEON.has(c.n)).sort((a, b) => a.y - b.y);
+  neon.forEach((c, i) => {
+    const w = c.hub ? 44 : 19 + ((i * 7) % 4) * 3;
+    const col = c.hub ? C.white : neonCols[i % neonCols.length];
+    const rimY = c.y - w * 0.55;
+    parts.push(`<ellipse cx="${f(c.x)}" cy="${f(rimY + w * 0.2)}" rx="${f(w * 1.05)}" ry="${f(w * 0.8)}" fill="url(#neon)" opacity="${c.hub ? 1 : 0.85}"/>`);
+    parts.push(umbrella(c.x, rimY, w * 1.18, { fill: col, glow: false, opacity: 0.45 }).svg);
+    parts.push(umbrella(c.x, rimY, w, { fill: c.hub ? C.white : '#eef2ff', glow: false, opacity: 0.97 }).svg);
+    if (c.hub || i % 3 === 0) pulses.push({ x: f(c.x), y: f(c.y), hub: !!c.hub });
   });
-  // faint trails from the map down to the umbrellas (the network rains on the rainmakers)
-  parts.push(`<g stroke="${C.light}" stroke-opacity=".22" stroke-width="1.3" stroke-dasharray="2 9" stroke-linecap="round">${crowd.map((c) => `<path d="M${f(c.handX)},150 L${f(c.handX)},${f(c.u.rimY - 14)}"/>`).join('')}</g>`);
-  parts.push(`<ellipse cx="500" cy="986" rx="430" ry="70" fill="url(#mapFloor)"/>`);
+
+  // ── people with inside-out umbrellas at natural size (same proportions as before), collecting the rain ──
+  const bottom = H;
+  const scale = 0.7;
+  const uw = 127;
+  const xs = [330, 480, 630, 780, 930];
+  const crowd = xs.map((handX, i) => {
+    const headY = 742 + Math.abs(i - 2) * 9;
+    const side = i < 2 ? -1 : 1;
+    const x = handX - side * 40 * scale;
+    const s = uw / SYM.w;
+    const rimY = headY - 10 - (SYM.grip - SYM.rim) * s;
+    return { x, headY, side, handX, u: umbrella(handX, rimY, uw, { glow: false }) };
+  });
+  parts.push(`<ellipse cx="630" cy="${H}" rx="520" ry="70" fill="url(#floor)"/>`);
+  const overlay = [];
   for (const c of crowd) {
-    parts.push(`<ellipse cx="${f(c.handX)}" cy="${f(c.u.rimY + 8)}" rx="${f(c.u.w * 0.7)}" ry="${f(c.u.w * 0.42)}" fill="url(#halo)"/>`);
+    parts.push(`<ellipse cx="${f(c.handX)}" cy="${f(c.u.rimY + 8)}" rx="${f(uw * 0.7)}" ry="${f(uw * 0.42)}" fill="url(#halo)"/>`);
+    parts.push(umbrella(c.handX, c.u.rimY, uw * 1.08, { fill: C.peri, glow: false, opacity: 0.35 }).svg);
     parts.push(c.u.svg);
-    parts.push(`<g fill="${C.white}">${[-0.22, 0, 0.2].map((k, i) => `<circle cx="${f(c.handX + k * c.u.w)}" cy="${f(c.u.rimY - 4 - (i === 1 ? 4 : 0))}" r="${i === 1 ? 2.2 : 1.6}" opacity=".9"/>`).join('')}</g>`);
-    overlay.push({ x: f(c.handX), rimY: f(c.u.rimY), w: c.u.w });
+    overlay.push({ x: f(c.handX), rimY: f(c.u.rimY), w: uw });
   }
   for (const c of crowd) parts.push(personAt(c.x, c.headY, scale, bottom, { arm: c.u.grip, armSide: c.side }));
 
-  const inner = parts.join('\n');
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="t d">
 <title id="t">Rainmakers</title>
-<desc id="d">A glowing map of Italy in an organic dark-blue frame: its cities are connected in a network, the main ones marked with the Rainmakers umbrella and Milan with the mark in a blue badge; rings with the mark orbit around it; at the bottom five people hold inside-out umbrellas, the Rainmakers mark, and collect the rain.</desc>
-${defs(`<clipPath id="blob"><path d="${BLOB}"/></clipPath>
-  <radialGradient id="mapBg" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#1f447a"/><stop offset=".6" stop-color="#12294a"/><stop offset="1" stop-color="#0b1a2e"/></radialGradient>
-  <radialGradient id="mapGlow"><stop offset="0" stop-color="${C.peri}" stop-opacity=".22"/><stop offset="1" stop-color="${C.peri}" stop-opacity="0"/></radialGradient>
-  <linearGradient id="mapItaly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3550b8" stop-opacity=".6"/><stop offset="1" stop-color="#1b3a5c" stop-opacity=".8"/></linearGradient>
-  <pattern id="mapDotsB" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r=".9" fill="${C.light}" opacity=".6"/></pattern>
-  <linearGradient id="mapArc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".7"/><stop offset="1" stop-color="${C.peri}" stop-opacity=".3"/></linearGradient>
-  <radialGradient id="mapFloor"><stop offset="0" stop-color="${C.peri}" stop-opacity=".3"/><stop offset="1" stop-color="${C.peri}" stop-opacity="0"/></radialGradient>`)}
-<g clip-path="url(#blob)">
-${inner}
-</g>
-<path d="${BLOB}" fill="none" stroke="#e6ecff" stroke-opacity=".22" stroke-width="2"/>
+<desc id="d">The Earth at night seen from space, with its glowing blue atmosphere: Europe and the Mediterranean are dotted with city lights and Italy, lit up, is covered with neon inside-out umbrellas, the Rainmakers mark; in the foreground five people hold big inside-out umbrellas and collect the rain.</desc>
+${defs(`<radialGradient id="earth" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${LIMB}" r="${R * 0.32}"><stop offset="0" stop-color="#132b5e"/><stop offset=".25" stop-color="#0d1f45"/><stop offset=".6" stop-color="#0a1730"/><stop offset="1" stop-color="#071222"/></radialGradient>
+  <radialGradient id="atmoRim" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${R + 46}"><stop offset="${f((R - 70) / (R + 46) * 1000) / 1000}" stop-color="${C.peri}" stop-opacity="0"/><stop offset="${f((R - 6) / (R + 46) * 1000) / 1000}" stop-color="#bcd0ff" stop-opacity=".75"/><stop offset="${f(R / (R + 46) * 1000) / 1000}" stop-color="#ffffff" stop-opacity=".95"/><stop offset="${f((R + 10) / (R + 46) * 1000) / 1000}" stop-color="#8fb0ff" stop-opacity=".55"/><stop offset="1" stop-color="${C.indigo}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="atmoWide" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${R + 260}"><stop offset="${f((R - 200) / (R + 260) * 1000) / 1000}" stop-color="${C.indigo}" stop-opacity="0"/><stop offset="${f(R / (R + 260) * 1000) / 1000}" stop-color="${C.indigo}" stop-opacity=".55"/><stop offset="1" stop-color="${C.indigo}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="cityGlow"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".4" stop-color="#9fb4ff" stop-opacity=".2"/><stop offset="1" stop-color="${C.peri}" stop-opacity="0"/></radialGradient>
+  <radialGradient id="neon"><stop offset="0" stop-color="#ffffff" stop-opacity=".45"/><stop offset=".35" stop-color="#7fb8ff" stop-opacity=".28"/><stop offset="1" stop-color="${C.indigo}" stop-opacity="0"/></radialGradient>
+  <linearGradient id="italyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4fb0" stop-opacity=".55"/><stop offset="1" stop-color="#1b3a6c" stop-opacity=".7"/></linearGradient>
+  <radialGradient id="floor"><stop offset="0" stop-color="${C.peri}" stop-opacity=".28"/><stop offset="1" stop-color="${C.peri}" stop-opacity="0"/></radialGradient>`)}
+${parts.join('\n')}
 </svg>`;
   fs.writeFileSync(`${out}/hero-italy-map.svg`, svg);
-  return { W, H, overlay, pulses, from: 120 };
+  return { W, H, overlay, pulses, from: 530 }; // the rain starts just above the umbrellas, never over the copy
 }
 
 const result = { hero: hero(), shelter: shelter(), heroMap: heroMap() };

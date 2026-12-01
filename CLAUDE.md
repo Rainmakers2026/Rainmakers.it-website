@@ -11,8 +11,13 @@ Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Verce
 
 - **Forms → Supabase** (source of truth for what the site collects): SECURITY DEFINER functions of
   `supabase/migrations/0010_crm.sql` and later, called with the service key (`lib/crm/db.ts`). Docs: `docs/crm/README.md`.
-- **Supabase → Brevo / Airtable**: prepared, OFF until `CRM_SYNC_BREVO_ENABLED` / `CRM_SYNC_AIRTABLE_ENABLED` = 1
-  (`lib/crm/sync.ts`). Airtable receives only public metrics and manually approved contacts (migration 0012).
+- **Forms / newsletter pipeline** (`lib/pipeline/`, doc: `docs/crm/RAINMAKERS_CRM_INTEGRATIONS_AND_AUTOMATIONS.md`):
+  one Supabase table per form + `newsletter_subscribers` → Airtable staging base `appvqTL4nbC6uzOQ6` (never the master
+  `tblrIdWOLLeGADUuP`) and Brevo lists 9–12 / 6 → welcome templates 6–9 / 5. Independent switches
+  `CRM_SYNC_AIRTABLE_ENABLED`, `CRM_SYNC_BREVO_ENABLED`, `CRM_WELCOME_ENABLED` (ON in Preview only). Outbox = state
+  columns on each row (`supabase/realign/2026-12-01_crm_tracking_columns.sql`), retries via `/api/cron/crm-sync`
+  (Bearer `CRON_SECRET`). Outside Production rows are `is_test` and emails go only to `CRM_TEST_RECIPIENTS`.
+  `lib/crm/sync.ts` and the 0010 `contacts` flow are legacy (no longer called by the routes).
 - **Airtable RAINMAKERS OS → site figures** (read-only, `lib/kpi/rainmakers-os.ts`, PRD §27): organisations mapped and
   based in Italy (Italian Rainforest card and stats). Table `tblrIdWOLLeGADUuP` of base `appvqTL4nbC6uzOQ6`, its view
   `viw9zAfFf5a1L1UzB`; never the staging tables. Shared cache, refresh every `KPI_REFRESH_HOURS` (default 6) with ISR on

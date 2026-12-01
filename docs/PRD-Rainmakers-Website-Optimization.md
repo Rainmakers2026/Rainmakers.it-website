@@ -1599,3 +1599,13 @@ Le regole sono quelle già documentate per la sezione Italian Rainforest di ques
 **Aggiornamento:** cache condivisa lato server (Next.js data cache, tag `rainmakers-os-kpi`), al massimo ogni `KPI_REFRESH_HOURS` ore (default 6); la home è rigenerata in background (ISR, 6 ore). I visitatori non chiamano mai Airtable. Un aggiornamento = ~16 richieste API (100 righe per pagina). In caso di errore restano online gli ultimi dati validi; se non ce ne sono, la fotografia datata di content/shared.ts — mai zeri. Aggiornamento manuale: `POST /api/kpi/refresh` con `Authorization: Bearer <CRON_SECRET>` (`GET` = stato, fonte e data). Nessun nuovo deploy necessario.
 
 **Sicurezza:** token solo lato server (`AIRTABLE_MASTER_PAT_RAINMAKERS` o `AIRTABLE_MASTER_PAT`; mai `NEXT_PUBLIC_`); al frontend arrivano solo i conteggi. Nessuna scrittura su Airtable.
+---
+
+# 28. CRM: FORM → SUPABASE → AIRTABLE STAGING + BREVO (aggiornamento 2026-12-01)
+
+Architettura del team "RAINMAKERS CRM INTEGRATIONS AND AUTOMATIONS OVERVIEW". Dettagli, ID, variabili, automazioni e rollback: `docs/crm/RAINMAKERS_CRM_INTEGRATIONS_AND_AUTOMATIONS.md`.
+
+- Ogni form scrive nella propria tabella Supabase (fonte primaria); la newsletter in `newsletter_subscribers` con doppio opt-in.
+- Da Supabase, in due passi indipendenti: tabella staging Airtable del form (mai il master RAINMAKERS OS; l'ingresso nel master resta un'approvazione manuale in Airtable) e lista Brevo del form, poi una sola welcome email (template del team) al solo richiedente.
+- Stato per riga (outbox), idempotenza, retry con backoff tramite `/api/cron/crm-sync`.
+- Preview: dati marcati di test, email solo agli indirizzi autorizzati. Production: interruttori spenti fino ad approvazione.

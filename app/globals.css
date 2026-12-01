@@ -8917,49 +8917,61 @@ main > section[id],
     margin-top: -6px;
   }
 }
-/* 2026-11-30 — hero: the map of Italy with the rainmakers beside the copy (not a background) */
-.hero--map .hero__layout {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  align-items: center;
-  gap: clamp(24px, 4vw, 72px);
+/* 2026-12-01 — hero: Italy at night seen from space (team banner). The art (1600 × 900, transparent sky) spans the
+   bottom of the hero; the copy sits top left over the sky, left-aligned as in the banner. The hero is tall enough
+   for the copy to clear the people and their umbrellas (their top is ~34% of the art height from the bottom). */
+.hero--map {
+  align-items: flex-start;
+  min-height: max(100svh, calc(600px + 19.5vw));
+  padding: calc(var(--header-h) + clamp(32px, 6vh, 72px)) 0 0;
 }
 .hero--map .hero__inner {
   z-index: 2;
+  text-shadow: 0 2px 18px rgba(5, 12, 30, 0.55);
 }
-.hero__map {
-  position: relative;
-  justify-self: end;
-  width: 100%;
-  max-width: 600px;
+.hero--map .hero__title {
+  max-width: none;
 }
-/* a soft halo behind the frame, so it sits in the page without a hard edge */
-.hero__map::before {
-  content: '';
+.hero__title-sub {
+  display: inline-block;
+  margin-top: 0.18em;
+  font-size: 0.62em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.hero__planet {
   position: absolute;
-  inset: 6% 4%;
-  z-index: -1;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(75, 97, 209, 0.35), transparent);
-  filter: blur(24px);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  pointer-events: none;
 }
-.hero__map-art .rain-art__img {
+.hero__planet-art .rain-art__img {
+  display: block;
   width: 100%;
   height: auto;
 }
+.hero--map .hero__glow {
+  z-index: 1;
+  height: 90px;
+}
 @media (max-width: 900px) {
   .hero--map {
+    flex-direction: column;
     min-height: 0;
-    padding: calc(var(--header-h) + 32px) 0 64px;
+    padding: calc(var(--header-h) + 32px) 0 0;
   }
-  .hero--map .hero__layout {
-    grid-template-columns: 1fr;
-    gap: 28px;
+  .hero--map .hero__inner {
+    width: 100%;
   }
-  .hero__map {
-    justify-self: center;
-    max-width: min(88vw, 460px);
+  /* below the copy, cropped to the people and Italy (x ≈ 230–1480 of 1600), its sky tucked under the copy */
+  .hero__planet {
+    position: relative;
+    width: 128%;
+    margin: -24vw 0 0 -18.4%;
+  }
+  .hero--map .hero__scroll {
+    display: none;
   }
 }

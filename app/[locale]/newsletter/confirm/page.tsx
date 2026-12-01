@@ -6,6 +6,7 @@ import { headerCopy } from '@/lib/client-copy';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { NewsletterConfirm } from '@/components/NewsletterConfirm';
+import { CONFIRM_TOKEN } from '@/lib/crm/links';
 
 /** Personal, token-based page: never indexed, never cached. */
 export const dynamic = 'force-dynamic';
@@ -29,7 +30,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <Header dict={headerCopy(dict)} locale={locale} home={false} />
       <main id="main" className="content-page">
         <div className="container container--narrow content-page__inner">
-          <NewsletterConfirm locale={locale} token={typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null} />
+          <NewsletterConfirm locale={locale} token={typeof token === 'string' && CONFIRM_TOKEN.test(token) ? token : null} />
         </div>
       </main>
       <Footer dict={dict} locale={locale} home={false} />

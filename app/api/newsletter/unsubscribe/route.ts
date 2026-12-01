@@ -1,16 +1,17 @@
+import { runAfter } from '@/lib/pipeline/background';
 import { guard, json, readJson } from '@/lib/api/guard';
 import { verifyUnsubscribe } from '@/lib/crm/links';
-import { dbUnsubscribe } from '@/lib/crm/db';
-import { syncBrevoContactById } from '@/lib/crm/sync';
+import { unsubscribe } from '@/lib/pipeline/newsletter';
+import { processRow } from '@/lib/pipeline/process';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
  * Unsubscribe from "Gocce di Innovazione" (POST from /{locale}/newsletter/unsubscribe, after a click on the button, so
- * that link scanners cannot unsubscribe anyone). The link is signed per contact (lib/crm/links.ts); a wrong or
- * missing signature is refused without touching the database. The preference is recorded in Supabase with a
- * 'withdrawn' consent event and queued for Brevo.
+ * that link scanners cannot unsubscribe anyone). The link is signed per subscriber (lib/crm/links.ts); a wrong or
+ * missing signature is refused without touching the database. Then: removed from the Gocce Brevo list only (other
+ * lists, e.g. Italian Rainforest's, untouched) and the Airtable record updated, in the background.
  */
 export async function POST(request: Request) {
   const blocked = guard(request, 'newsletter-unsubscribe');
@@ -20,11 +21,10 @@ export async function POST(request: Request) {
   const { c, t } = (read.body ?? {}) as { c?: unknown; t?: unknown };
   if (!verifyUnsubscribe(c, t)) return json({ ok: false, state: 'invalid' }, 400);
 
-  const db = await dbUnsubscribe(c, 'email_link');
-  if (!db.ok) return json({ ok: false, state: 'error' }, db.reason === 'not_configured' ? 503 : 500);
-  // Out of the Brevo list right away (best effort; queued and retried daily). Off until CRM_SYNC_BREVO_ENABLED=1.
-  if (db.data.action === 'unsubscribed' && typeof c === 'string') await syncBrevoContactById(c);
-  const state = db.data.action === 'not_found' ? 'invalid' : db.data.action;
+  const db = await unsubscribe(c);
+  if (db.action === 'error') return json({ ok: false, state: 'error' }, 500);
+  if (db.action === 'unsubscribed') runAfter(() => processRow('newsletter_subscribers', c));
+  const state = db.action === 'not_found' ? 'invalid' : db.action;
   return json({ ok: state !== 'invalid', state });
 }
 

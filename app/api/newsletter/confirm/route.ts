@@ -1,13 +1,19 @@
+import { runAfter } from '@/lib/pipeline/background';
 import { guard, json, readJson } from '@/lib/api/guard';
-import { confirmSubscription, isTokenFormat, publicBaseUrl } from '@/lib/brevo/workflows';
+import { publicBaseUrl } from '@/lib/brevo/workflows';
+import { notifyNewsletter } from '@/lib/brevo/notify';
+import { NEWSLETTER_FORM } from '@/lib/crm/forms';
+import { CONFIRM_TOKEN } from '@/lib/crm/links';
+import { confirm } from '@/lib/pipeline/newsletter';
+import { processRow } from '@/lib/pipeline/process';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /**
- * Double opt-in confirmation (POST from the confirmation page's button, never on link load, so that
- * mail-scanner prefetches cannot confirm on the person's behalf). On success: 'subscribed' in Supabase, queued for the
- * Brevo list (sent once the sync is enabled), welcome email once. The answer carries the personal unsubscribe link.
+ * Double opt-in confirmation (POST from the confirmation page's button, never on link load, so that mail-scanner
+ * prefetches cannot confirm on the person's behalf). On success: SUBSCRIBED in Supabase; Airtable (NEWSLETTER SUBSCRIBED
+ * USERS), the Brevo list "Gocce di Innovazione" and the welcome template follow in the background (lib/pipeline).
  */
 export async function POST(request: Request) {
   const blocked = guard(request, 'newsletter-confirm');
@@ -15,10 +21,15 @@ export async function POST(request: Request) {
   const read = await readJson(request, 512);
   if (!read.ok) return read.response;
   const token = (read.body as { token?: unknown })?.token;
-  if (!isTokenFormat(token)) return json({ ok: false, state: 'invalid' }, 400);
+  if (typeof token !== 'string' || !CONFIRM_TOKEN.test(token)) return json({ ok: false, state: 'invalid' }, 400);
 
-  const { state, unsubscribeUrl } = await confirmSubscription(token, publicBaseUrl(request));
+  const { state, row, unsubscribeUrl } = await confirm(token, publicBaseUrl(request));
   if (state === 'error') return json({ ok: false, state }, 500);
+  if (state === 'confirmed' && row) {
+    const id = row.id;
+    runAfter(() => processRow('newsletter_subscribers', id));
+    await notifyNewsletter({ email: row.email, locale: row.locale === 'en' ? 'en' : 'it', source: NEWSLETTER_FORM.id });
+  }
   return json({ ok: state === 'confirmed' || state === 'already_confirmed', state, unsubscribeUrl: unsubscribeUrl ?? null });
 }
 

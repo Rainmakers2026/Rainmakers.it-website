@@ -1,0 +1,1 @@
+﻿Tests of the CRM 0010 flow (contacts / form_submissions / newsletter_subscriptions), replaced on 2026-12-01 by the pipeline on the five tables of the CRM architecture (lib/pipeline, scripts/test-pipeline.ts). Not run by npm test; kept for reference.

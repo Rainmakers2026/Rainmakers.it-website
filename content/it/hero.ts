@@ -11,5 +11,5 @@ export const hero: HeroCopy = {
   primaryCta: 'Inizia con noi',
   scrollLabel: 'Scorri verso il basso',
   visualLabel:
-    'Illustrazione: la mappa luminosa dell’Italia, con le città collegate in una rete e segnate dall’ombrello capovolto di Rainmakers, Milano al centro; intorno, cerchi con lo stesso simbolo; in basso cinque persone tengono grandi ombrelli capovolti e raccolgono la pioggia.',
+    'Illustrazione: la Terra di notte vista dallo spazio, con l’atmosfera luminosa all’orizzonte; l’Europa punteggiata di luci e l’Italia illuminata, piena di ombrelli capovolti al neon, il simbolo di Rainmakers; in primo piano cinque persone tengono grandi ombrelli capovolti e raccolgono la pioggia.',
 };

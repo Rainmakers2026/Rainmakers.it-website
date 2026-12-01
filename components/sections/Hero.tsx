@@ -30,10 +30,10 @@ function highlight(text: string, words: string[]) {
 
 export function Hero({ dict }: { dict: Dictionary }) {
   const h = dict.hero;
-  // 2026-11-30: the map of Italy beside the copy (not a background); the photo / orbit options stay available
+  // 2026-12-01: Italy at night seen from space, lit by rainmakers (team banner); the photo / orbit options stay available
   const map = visuals.heroMap;
   const copy = (
-    <div className={map ? 'hero__inner' : 'container hero__inner'}>
+    <div className="container hero__inner">
       {/* The purpose is the title (2026-10-27): the header "Perché" lands on the claim above it */}
       <p id={SECTION_IDS.purpose} className="hero__eyebrow intro-anim" style={{ animationDelay: '40ms' }}>
         {h.eyebrow}
@@ -43,10 +43,13 @@ export function Hero({ dict }: { dict: Dictionary }) {
         <span className="hero__accent">{h.titleAccent}</span>
         <br />
         {/* "\n" in the copy = a line break (rhymes Nazione / generazione / innovazione, copy review 2026-11-22) */}
-        {h.titleTail.split('\n').map((line, i) => (
+        {h.titleTail.split('\n').map((line, i, all) => (
           <span key={i}>
             {i > 0 ? <br /> : null}
-            <span className="hero__title-plain">{highlight(line, h.titleHighlights)}</span>
+            {/* the last line is smaller, as in the team's banner (2026-12-01) */}
+            <span className={`hero__title-plain${map && all.length > 1 && i === all.length - 1 ? ' hero__title-sub' : ''}`}>
+              {highlight(line, h.titleHighlights)}
+            </span>
           </span>
         ))}
       </h1>
@@ -73,16 +76,13 @@ export function Hero({ dict }: { dict: Dictionary }) {
       <div className="hero__glow" aria-hidden />
       {/* light drizzle over the hero, a little denser than the page-wide one (components/visuals/Drizzle.tsx) */}
       <Drizzle variant="hero" />
+      {copy}
       {map ? (
-        <div className="container hero__layout">
-          {copy}
-          <div className="hero__map intro-anim" style={{ animationDelay: '200ms' }}>
-            <RainArt {...HERO_MAP_ART} alt={h.visualLabel} className="hero__map-art" priority />
-          </div>
+        // the planet at night across the bottom of the hero (behind the copy on desktop, below it on phones)
+        <div className="hero__planet intro-anim" style={{ animationDelay: '200ms' }}>
+          <RainArt {...HERO_MAP_ART} alt={h.visualLabel} className="hero__planet-art" priority />
         </div>
-      ) : (
-        copy
-      )}
+      ) : null}
       <a href={`#${SECTION_IDS.why}`} className="hero__scroll" aria-label={h.scrollLabel}>
         <span aria-hidden />
       </a>
