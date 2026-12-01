@@ -65,6 +65,8 @@ Chi compila un form entra in newsletter solo spuntando la casella separata, e co
 | `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `BREVO_FROM_NAME`, `BREVO_GDI_LIST_ID` | ✓ | ✓ | mittente `team@rainmakers.it` (l'unico verificato in Brevo) |
 | `CRM_SYNC_AIRTABLE_ENABLED`, `CRM_SYNC_BREVO_ENABLED`, `CRM_WELCOME_ENABLED` | 1 | — (spenti) | interruttori indipendenti: `0` ferma subito il passo |
 | `CRM_TEST_RECIPIENTS` | ✓ | — | fuori da Production le email partono solo verso questi indirizzi (le altre: `BLOCKED`) |
+| `CRM_EMAIL_DRY_RUN` | 1 | — | invii simulati: nessuna email esce da Brevo (welcome = `SIMULATED`), il resto della catena gira davvero. Da togliere quando il dominio mittente è autenticato |
+| `BREVO_WEBHOOK_SECRET` | ✓ (2026-12-01) | — | segreto nell'URL del webhook Brevo delle disiscrizioni |
 | `NEWSLETTER_LINK_SECRET`, `CRON_SECRET` | ✓ (valori propri della Preview) | ✓ | |
 
 ## 6. Isolamento Preview / Production
@@ -91,7 +93,15 @@ Preview e Production usano lo **stesso** Supabase, la stessa base Airtable e lo 
 4. Verificare in Airtable le automazioni APPROVAZIONE MANUALE e DELETE AFTER.
 5. Production: variabili `CRM_*` e `AIRTABLE_SYNC_PAT`, webhook Brevo, merge su `main` — solo con approvazione.
 
-## 9. Rollback
+## 9. Passaggio al dominio ufficiale (solo configurazione, nessuna riscrittura)
+
+I link nelle email (conferma, disiscrizione) usano `NEXT_PUBLIC_SITE_URL`, o l'URL della richiesta se assente; ID di tabelle, liste e template sono nel codice e non dipendono dal dominio.
+1. Brevo: autenticare `rainmakers.it` (record DKIM/DMARC/codice Brevo nel DNS) e verificare il mittente.
+2. Vercel Production: `NEXT_PUBLIC_SITE_URL=https://www.rainmakers.it`, `AIRTABLE_SYNC_PAT` (rigenerato), `CRM_SYNC_AIRTABLE_ENABLED=1`, `CRM_SYNC_BREVO_ENABLED=1`, `CRM_WELCOME_ENABLED=1`, `BREVO_WEBHOOK_SECRET`; **non** impostare `CRM_TEST_RECIPIENTS` né `CRM_EMAIL_DRY_RUN`.
+3. Brevo → webhook "unsubscribed" verso `https://www.rainmakers.it/api/webhooks/brevo?secret=…`.
+4. Merge `preview/rainmakers` → `main` (il cron giornaliero `/api/cron/crm-sync` è già in `vercel.json`).
+
+## 10. Rollback
 
 - Spegnere i passi: `CRM_SYNC_AIRTABLE_ENABLED=0`, `CRM_SYNC_BREVO_ENABLED=0`, `CRM_WELCOME_ENABLED=0` (Vercel) e ridistribuire.
 - Colonne: `supabase/realign/2026-12-01_crm_tracking_columns_down.sql` (distruttivo per i soli stati di sync; esportare prima).
