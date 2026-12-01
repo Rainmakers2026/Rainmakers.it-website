@@ -41,10 +41,17 @@ const fail = (status: number, json: Record<string, unknown> | null): BrevoOutcom
 });
 
 /** Create or update the contact and add it to `listId`; returns the Brevo contact id. */
-export async function upsertContactInList(input: { email: string; firstName: string | null; lastName: string | null; listId: number }): Promise<BrevoOutcome<{ contactId: number | null }>> {
+export async function upsertContactInList(input: {
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  listId: number;
+  /** Rainmakers-only attributes (RM_*), sent only when they exist in Brevo (BREVO_RM_ATTRIBUTES=1) */
+  extra?: Record<string, string | boolean | null>;
+}): Promise<BrevoOutcome<{ contactId: number | null }>> {
   if (BREVO_FORBIDDEN_LISTS.has(input.listId)) return { ok: false, error: 'list_not_allowed', retryable: false };
   const attributes = Object.fromEntries(
-    Object.entries({ FIRSTNAME: input.firstName, LASTNAME: input.lastName }).filter(([, v]) => v),
+    Object.entries({ FIRSTNAME: input.firstName, LASTNAME: input.lastName, ...(input.extra ?? {}) }).filter(([k, v]) => (v !== null && v !== '') && (k === 'FIRSTNAME' || k === 'LASTNAME' || k.startsWith('RM_'))),
   );
   const created = await brevo('POST', '/contacts', { email: input.email, attributes, listIds: [input.listId], updateEnabled: true });
   if (!created.ok) return fail(created.status, created.json);
@@ -70,7 +77,11 @@ export async function sendTemplate(input: { templateId: number; email: string; n
     console.info('[email] simulated (CRM_EMAIL_DRY_RUN)', input.tag, `template ${input.templateId}`);
     return { ok: true, messageId: `simulated:${input.tag}`, simulated: true };
   }
+  // Sender: the template's own (team@rainmakers.it today) unless overridden — info@rainmakers.it / "Il team di
+  // Rainmakers" once that address is a verified Brevo sender (BREVO_WELCOME_SENDER_EMAIL / _NAME)
+  const senderEmail = process.env.BREVO_WELCOME_SENDER_EMAIL;
   const r = await brevo('POST', '/smtp/email', {
+    ...(senderEmail ? { sender: { email: senderEmail, name: process.env.BREVO_WELCOME_SENDER_NAME || 'Il team di Rainmakers' } } : {}),
     templateId: input.templateId,
     to: [{ email: input.email, ...(input.name ? { name: input.name } : {}) }],
     subject: input.subject,

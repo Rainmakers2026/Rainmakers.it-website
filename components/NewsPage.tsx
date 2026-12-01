@@ -5,6 +5,7 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { NewsletterSignup } from './NewsletterSignup';
 import { substack } from '@/content/shared';
+import { formatDate, publishedArticles, textFor } from '@/lib/news';
 
 const categories = {
   it: ['Articoli', 'Tech news', 'Eventi', 'Open venture builder'],
@@ -45,6 +46,22 @@ export function NewsPage({ locale }: { locale: Locale }) {
             ))}
           </div>
           <div className="news__grid">
+            {/* Gocce di Innovazione issues published through the editorial workflow (lib/news.ts); none → nothing */}
+            {publishedArticles().map((a) => {
+              const { text, lang } = textFor(a, locale);
+              return (
+                <article className="news-card" id={`news-${a.slug}`} key={a.id} lang={lang}>
+                  <span className="news-tag">{a.category}</span>
+                  <h2>
+                    <a href={`/${locale}/news/${a.slug}`}>{text.title}</a>
+                  </h2>
+                  <p>{text.summary}</p>
+                  <time className="news-card__date" dateTime={a.date}>
+                    {formatDate(a.date, locale)}
+                  </time>
+                </article>
+              );
+            })}
             {/* 2026-11-27 (team request): preview of the Italian Rainforest website launch (15 December 2026) */}
             <article className="news-card news-card--featured" id="news-italian-rainforest">
               <span className="news-tag">{it ? 'Anteprima' : 'Preview'}</span>

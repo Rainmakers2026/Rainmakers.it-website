@@ -1,0 +1,29 @@
+# Rainmakers.it — CRM implementation status (checkpoint)
+
+Persistent checkpoint of the CRM work: read this first after a context reset. Architecture and IDs:
+`docs/crm/RAINMAKERS_CRM_INTEGRATIONS_AND_AUTOMATIONS.md`. Never write secret values here.
+
+_Last update: 2026-12-01_
+
+## Phase log
+
+| # | Phase | State | Notes |
+|---|---|---|---|
+| 1 | Audit | done | Git: local `preview/rainmakers` 3 commits ahead of origin (push needs the user's Git credentials). Supabase: the 5 tables still lack the tracking columns. Vercel: deployments target `rainmakers3/rainmakers.it`; Preview crons are not run by Vercel. |
+| 2 | Credentials and Preview isolation | done (rotation pending) | `AIRTABLE_SYNC_PAT` in `.env.local` / Vercel Preview is the token exposed in a screenshot → replace before final activation. `.env.local` is git-ignored. Preview: `is_test` rows, emails only to `CRM_TEST_RECIPIENTS`, `CRM_EMAIL_DRY_RUN=1`, `INTERNAL_NOTIFICATION_DRY_RUN=1`. |
+| 3 | Website → Supabase | code done, blocked live | Needs `supabase/realign/2026-12-01_crm_tracking_columns.sql` applied (blocked twice by the permission system: the user runs it in the SQL editor). Until then the forms answer 500 and store nothing. |
+| 4 | 5 SMTP triggers | done (simulated) | `lib/notify`. SMTP connect/STARTTLS/auth verified from local and from Vercel Preview. Real test sends wait for the user's approval and a verified sender `info@rainmakers.it`. |
+| 5 | Supabase → Airtable | done in code; live-tested with synthetic records (then deleted) | Field mapping on the real field names; upsert on SUPABASE ID; review/master fields never written. |
+| 6 | Supabase → Brevo | done in code; list 9 live-tested | Writes FIRSTNAME/LASTNAME only. `SUPABASE_ID` / `SOURCE_FORM` attributes exist in the shared account (probably Italian Rainforest): never written. Rainmakers-specific `RM_*` attributes ready behind `BREVO_RM_ATTRIBUTES=1`, to be created in Brevo after approval. |
+| 7 | Welcome emails | done in code (transactional API, one mechanism) | Templates 5–9 active; their sender is `team@rainmakers.it`. `BREVO_WELCOME_SENDER_EMAIL` / `_NAME` override it once `info@rainmakers.it` is verified. Native Brevo automations on lists 6/9–12 must stay off (not listable via API: check the dashboard). |
+| 8 | Gocce di Innovazione | done in code | Double opt-in, signed links, list-only removal, webhook endpoint ready (not registered in Brevo). Brevo global blocklist limitation documented. |
+| 9 | KPI | done, live | Airtable master → 783 / 527, shared cache 6 h, manual refresh verified on Preview. |
+| 10 | Google Docs → NEWS + Brevo | code done, blocked live | Drive folder "SITO RAINMAKERS" not visible to tools@nuvolab.com (0 results). Workflow: `scripts/editorial/gdi-issue.ts`. |
+| 11 | Cloud reliability | done in code | Immediate processing after each request + `/api/cron/crm-sync` (daily Vercel cron in Production). Preview has no scheduler: proposal = Supabase pg_cron + pg_net (needs approval). |
+| 12 | E2E | partial | Local suites green; Preview: pages, KPI, cron auth, webhook auth, SMTP health, triggers (simulated) verified. Full CRM E2E waits for step 3. |
+| 13 | Docs / commit / deploy | see Deployment | |
+
+## Next step
+
+1. User: apply the SQL (phase 3), push the branch, share the Drive folder, verify `info@rainmakers.it` in Brevo.
+2. Then: run the Preview E2E with the 3 authorised test recipients (approval list in the final report), clean up the synthetic records by exact id.

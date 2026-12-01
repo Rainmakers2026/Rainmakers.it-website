@@ -34,12 +34,16 @@ Airtable master RAINMAKERS OS ──► numeriche del sito (lib/kpi, PRD §27)
 - Airtable: upsert sul campo **SUPABASE ID**; i campi di revisione (APPROVAZIONE MANUALE, REVIEW STATUS, REVIEWER, NOTE INTERNE, MASTER …) non vengono mai scritti.
 - CV e pitch: restano nel bucket privato `join-documents`; in Airtable solo il riferimento `supabase://join-documents/<path>`, nessun URL pubblico.
 - Brevo: contatto creato/aggiornato con FIRSTNAME, LASTNAME ed email e **aggiunto** alla lista (altre liste, blocklist e preferenze invariate).
+- Attributi Brevo: sono dell'intero account, condiviso con Italian Rainforest. `SUPABASE_ID`, `SOURCE_FORM`, `PLAYER_TYPE`, `INDUSTRY`, … esistono già (probabilmente IR): il sito **non li scrive mai**, per non sovrascrivere i dati IR di un contatto presente in entrambi i progetti. Attributi propri di Rainmakers, da creare in Brevo (Contatti → Impostazioni → Attributi, tipo testo salvo dove indicato) e poi attivare con `BREVO_RM_ATTRIBUTES=1`: `RM_SUPABASE_ID` (`<tabella>:<uuid>`), `RM_FORM`, `RM_SOURCE`, `RM_LANGUAGE`, `RM_ORGANIZATION`, `RM_NEWSLETTER_CONSENT` (booleano; solo da un'iscrizione Gocce confermata: una richiesta da form non è un consenso).
+- Welcome: inviate dal sito con l'API transazionale (un solo meccanismo). Le liste 6 e 9–12 **non devono avere automazioni native Brevo** sull'ingresso in lista, altrimenti la welcome partirebbe due volte (le automazioni non sono leggibili via API: verificare in Brevo → Automazioni). Mittente dei template 5–9 oggi `team@rainmakers.it` / "Rainmakers.it"; con `BREVO_WELCOME_SENDER_EMAIL=info@rainmakers.it` (e `BREVO_WELCOME_SENDER_NAME`, default "Il team di Rainmakers") il sito lo sovrascrive a ogni invio, quando `info@` sarà un mittente verificato.
 - Campi Airtable creati il 2026-12-01 (mancavano): WORK WITH US → EMAIL; NEWSLETTER SUBSCRIBED USERS → SUPABASE ID, EMAIL, FIRST NAME, LAST NAME.
 
 ## 3. Newsletter Gocce di Innovazione
 
 PENDING (consenso + versione registrati, email di conferma con link firmato, valido 48 h) → **SUBSCRIBED** (doppio opt-in) → Airtable + lista Brevo #6 + welcome #5 (una per ciclo di iscrizione) → UNSUBSCRIBED (link firmato nel sito o webhook Brevo: rimozione dalla sola lista #6).
 Chi compila un form entra in newsletter solo spuntando la casella separata, e comunque solo dopo la conferma.
+
+**Gocce di Innovazione e Rainforest Radar (stesso account Brevo).** Il sito rimuove solo dalla lista 6 e ignora gli eventi delle altre liste. Ma il link di disiscrizione standard delle campagne Brevo mette il contatto nella **blocklist globale** dell'account: chi si disiscrive da Rainforest Radar smette di ricevere anche Gocce (e viceversa). Brevo non isola la blocklist per lista. Soluzione proposta (da configurare in Brevo, non fatta in autonomia): usare nelle campagne di entrambe le newsletter una pagina di "gestione iscrizioni" (modulo di disiscrizione per lista) invece del link di disiscrizione globale. Nessuna preferenza degli iscritti è stata modificata.
 
 ## 4. Codice
 
@@ -53,7 +57,9 @@ Chi compila un form entra in newsletter solo spuntando la casella separata, e co
 | `lib/pipeline/process.ts` | outbox: passi dovuti per riga, job di riconciliazione |
 | `app/api/join`, `app/api/newsletter/*`, `app/api/webhooks/brevo`, `app/api/cron/crm-sync` | route |
 | `supabase/realign/2026-12-01_crm_tracking_columns.sql` (+ `_down.sql`) | colonne di stato aggiunte alle 5 tabelle |
-| `scripts/test-pipeline.ts` | 17 test end-to-end con servizi simulati |
+| `scripts/test-pipeline.ts` | 19 test end-to-end con servizi simulati |
+| `lib/notify/*`, `app/api/notify/health` | notifiche interne SMTP (§10) |
+| `lib/news.ts`, `content/news/articles.json`, `app/[locale]/news/[slug]`, `scripts/editorial/gdi-issue.ts` | NEWS e workflow editoriale (§12) |
 
 ## 5. Variabili d'ambiente (nessun valore qui)
 
@@ -68,6 +74,11 @@ Chi compila un form entra in newsletter solo spuntando la casella separata, e co
 | `CRM_EMAIL_DRY_RUN` | 1 | — | invii simulati: nessuna email esce da Brevo (welcome = `SIMULATED`), il resto della catena gira davvero. Da togliere quando il dominio mittente è autenticato |
 | `BREVO_WEBHOOK_SECRET` | ✓ (2026-12-01) | — | segreto nell'URL del webhook Brevo delle disiscrizioni |
 | `NEWSLETTER_LINK_SECRET`, `CRON_SECRET` | ✓ (valori propri della Preview) | ✓ | |
+| `BREVO_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `INTERNAL_NOTIFICATION_EMAIL` | ✓ | — | notifiche interne (§10) |
+| `INTERNAL_NOTIFICATION_DRY_RUN` | 1 | — | notifiche interne simulate fino all'autorizzazione dei test |
+| `BREVO_RM_ATTRIBUTES` | — | — | `1` dopo aver creato gli attributi `RM_*` in Brevo |
+| `BREVO_WELCOME_SENDER_EMAIL`, `BREVO_WELCOME_SENDER_NAME` | — | — | `info@rainmakers.it` / "Il team di Rainmakers" quando il mittente è verificato |
+| `BREVO_NEWSLETTER_SENDER_EMAIL`, `BREVO_NEWSLETTER_SENDER_NAME`, `NEWS_PUBLIC_SITE_URL` | locale | — | workflow editoriale (§12), letti da `.env.local` |
 
 ## 6. Isolamento Preview / Production
 
@@ -82,6 +93,8 @@ Preview e Production usano lo **stesso** Supabase, la stessa base Airtable e lo 
 |---|---|---|---|
 | Sync Airtable + Brevo + welcome | Vercel (funzione della richiesta, `after`) | invio di un form / conferma / disiscrizione | immediata |
 | Riconciliazione / retry | Vercel Cron → `/api/cron/crm-sync` | pianificato | 1 volta al giorno (piano Hobby), **solo Production**; in Preview si chiama a mano con il `CRON_SECRET` della Preview |
+| Retry in Preview (proposta, da approvare) | Supabase `pg_cron` + `pg_net` → `GET /api/cron/crm-sync` (Bearer nel Vault Supabase) | pianificato | es. ogni 15 min; richiede di abilitare due estensioni sul database condiviso: non fatto senza autorizzazione. Alternativa senza nuove risorse: nessuna (le Actions pianificate di GitHub girano solo sul branch `main`) |
+| NEWS + newsletter mensile | Claude Code / terminale (`npm run news:issue`) | manuale, supervisionato | §12 |
 | Disiscrizioni Brevo → Supabase | webhook Brevo → `/api/webhooks/brevo?secret=…` | evento "unsubscribed" | da creare in Brevo quando esisterà l'URL definitivo |
 | Approvazione manuale → master, pulizia staging 24 h | Airtable (automazioni della base) | campo APPROVAZIONE MANUALE | non leggibili via API: da verificare nell'interfaccia Airtable |
 
@@ -125,7 +138,29 @@ Flusso parallelo e indipendente dal CRM: **form → route API (runtime Node.js) 
 - Nessun recupero automatico: una notifica non accettata dall'SMTP resta solo nei log (la richiesta è comunque nel CRM, se salvata). Un nuovo invio della stessa richiesta può notificare di nuovo.
 - Accettazione SMTP ≠ consegna in casella: la consegna si verifica nei log transazionali Brevo (tag `rm-internal-*`).
 
-## 11. Rollback
+## 11. Numeriche (Airtable master → "Cosa fa Rainmakers")
+
+Sola lettura della tabella master `tblrIdWOLLeGADUuP`, vista `viw9zAfFf5a1L1UzB` (mai le tabelle staging, mai scritture), con token distinto `AIRTABLE_MASTER_PAT(_RAINMAKERS)`. Paginazione completa, aggregati calcolati sul server, al browser solo i conteggi; cache condivisa ogni `KPI_REFRESH_HOURS` (6 h, ~16 richieste per aggiornamento) e ISR; in caso di errore restano gli ultimi valori validi (mai zeri). Aggiornamento manuale `POST /api/kpi/refresh` (Bearer `CRON_SECRET`). Dettagli: PRD §27. Verificato in Preview il 2026-12-01: 783 organizzazioni, 527 in Italia, fonte "airtable".
+
+## 12. Workflow editoriale Gocce di Innovazione → NEWS + Brevo
+
+Manuale e supervisionato (mai un invio mensile automatico), avviato da VS Code / Claude Code. Il Google Doc dell'uscita è letto in sola lettura con il lettore globale (`~/.rainmakers-google`, account tools@nuvolab.com; `list --name "SITO RAINMAKERS"` trova la cartella e i suoi documenti).
+
+1. `npm run news:issue -- prepare --id gdi-2026-12 --doc <URL del Doc>`: crea o aggiorna la bozza in `content/news/articles.json` (titolo, sommario, corpo; tab "IT" e, se c'è, "EN"). Si ferma se il Doc ha suggerimenti non risolti.
+2. Revisione della bozza, poi `… campaign --id gdi-2026-12`: crea o aggiorna la **bozza** della campagna Brevo sulla lista 6 (mai la 7), con link all'articolo e disiscrizione. Niente invio.
+3. `… test-send --id gdi-2026-12 --to <indirizzi autorizzati>`: email di prova della campagna.
+4. `… publish --id gdi-2026-12`, poi commit + deploy: l'articolo compare in /news e in `/[locale]/news/<slug>` (le card esistenti non cambiano).
+5. Solo con approvazione esplicita: `… send --id gdi-2026-12 --i-approve-sending-to-the-list`. Lo stato è salvato: una campagna già inviata non viene mai rinviata.
+
+L'id editoriale (`gdi-AAAA-MM`) è unico: ripetere un passo aggiorna, non duplica. Mittente della campagna: `BREVO_NEWSLETTER_SENDER_EMAIL` (default `BREVO_FROM_EMAIL`) e `BREVO_NEWSLETTER_SENDER_NAME`; link al sito: `NEWS_PUBLIC_SITE_URL` o `NEXT_PUBLIC_SITE_URL`. Test: `npm run test:editorial`.
+
+## 13. Procedure
+
+**Test.** `npm run typecheck && npm run lint && npm test && npm run build` (validation, API, pipeline 19, notifiche 12, editoriale 3, KPI, annotazioni, contenuti). Preview, dopo le colonne Supabase: un invio sintetico per form con un indirizzo di `CRM_TEST_RECIPIENTS`, poi `GET /api/cron/crm-sync` e `GET /api/notify/health` con il `CRON_SECRET` della Preview. Pulizia: solo per id esatti (righe `is_test`, record Airtable "[TEST PREVIEW]" per record id, rimozione degli indirizzi di test dalle liste).
+
+**Deploy Preview.** Da un worktree pulito (mai `.env.local` caricato): `git worktree add --detach <tmp> preview/rainmakers` → copia di `.vercel/project.json` → `vercel deploy --yes` → `git worktree remove`. Mai `--prod`, mai merge su `main` senza approvazione.
+
+## 14. Rollback
 
 - Spegnere i passi: `CRM_SYNC_AIRTABLE_ENABLED=0`, `CRM_SYNC_BREVO_ENABLED=0`, `CRM_WELCOME_ENABLED=0` (Vercel) e ridistribuire.
 - Colonne: `supabase/realign/2026-12-01_crm_tracking_columns_down.sql` (distruttivo per i soli stati di sync; esportare prima).

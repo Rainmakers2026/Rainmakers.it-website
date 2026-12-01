@@ -401,6 +401,35 @@ async function main() {
     }
   });
 
+  await test('19. Brevo attributes: only FIRSTNAME/LASTNAME + RM_* (never Italian Rainforest’s SUPABASE_ID/SOURCE_FORM); welcome sender override', async () => {
+    const before = of('api.brevo.com', '/v3/contacts').length;
+    assert.equal(before, 0);
+    await join.POST(post('/api/join', form(startup())));
+    await settle();
+    let attrs = (of('api.brevo.com', '/v3/contacts')[0].body as { attributes: Record<string, unknown> }).attributes;
+    assert.deepEqual(Object.keys(attrs).sort(), ['FIRSTNAME', 'LASTNAME'], 'RM_* off until created in Brevo');
+    calls.length = 0;
+    process.env.BREVO_RM_ATTRIBUTES = '1';
+    process.env.BREVO_WELCOME_SENDER_EMAIL = 'info@rainmakers.it';
+    try {
+      await join.POST(post('/api/join', form(startup())));
+      await settle();
+      attrs = (of('api.brevo.com', '/v3/contacts')[0].body as { attributes: Record<string, unknown> }).attributes;
+      const row = db.startup_acceleration_requests.at(-1)!;
+      assert.equal(attrs.RM_SUPABASE_ID, `startup_acceleration_requests:${row.id}`);
+      assert.equal(attrs.RM_FORM, 'Accelera la tua startup');
+      assert.equal(attrs.RM_ORGANIZATION, 'Acme');
+      assert.equal(attrs.RM_LANGUAGE, 'it');
+      assert.ok(!('RM_NEWSLETTER_CONSENT' in attrs), 'a form request is not a newsletter consent');
+      for (const k of ['SUPABASE_ID', 'SOURCE_FORM', 'PLAYER_TYPE', 'INDUSTRY']) assert.ok(!(k in attrs), `${k} never written`);
+      const mail = of('api.brevo.com', '/smtp/email').find((c) => (c.body as { templateId?: number }).templateId)!;
+      assert.deepEqual((mail.body as { sender: unknown }).sender, { email: 'info@rainmakers.it', name: 'Il team di Rainmakers' });
+    } finally {
+      delete process.env.BREVO_RM_ATTRIBUTES;
+      delete process.env.BREVO_WELCOME_SENDER_EMAIL;
+    }
+  });
+
   console.error = origError;
   console.log(`\n${n} pipeline tests passed`);
 }

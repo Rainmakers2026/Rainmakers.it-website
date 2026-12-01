@@ -8,6 +8,7 @@ import {
   brevoEnabled,
   mayEmail,
   nextRetry,
+  rmAttributesEnabled,
   welcomeEnabled,
   type PipelineTable,
 } from './config';
@@ -52,6 +53,21 @@ async function airtableStep(table: PipelineTable, row: Row): Promise<string> {
   return r.ok ? 'synced' : `error:${r.error}`;
 }
 
+/** Rainmakers-only Brevo attributes (never Italian Rainforest's SUPABASE_ID / SOURCE_FORM). A form request is not a
+ *  newsletter consent: RM_NEWSLETTER_CONSENT is set only from a confirmed Gocce subscription. */
+function rmAttributes(table: PipelineTable, row: Row): Record<string, string | boolean | null> | undefined {
+  if (!rmAttributesEnabled()) return undefined;
+  const r = row as RequestRow;
+  return {
+    RM_SUPABASE_ID: `${table}:${row.id}`,
+    RM_FORM: isNewsletter(table) ? 'Gocce di Innovazione' : String(r.form_payload?.form_label ?? ''),
+    RM_SOURCE: String((row as { source?: string }).source ?? ''),
+    RM_LANGUAGE: row.locale ?? null,
+    RM_ORGANIZATION: (r.company_name as string | null | undefined) ?? null,
+    ...(isNewsletter(table) ? { RM_NEWSLETTER_CONSENT: (row as SubscriberRow).subscription_status === 'SUBSCRIBED' } : {}),
+  };
+}
+
 async function brevoStep(table: PipelineTable, row: Row): Promise<{ status: string; row: Row }> {
   if (!brevoEnabled()) return { status: 'disabled', row };
   if (!['PENDING', 'ERROR'].includes(row.brevo_sync_status) || row.brevo_sync_attempts >= MAX_ATTEMPTS) return { status: 'done', row };
@@ -59,7 +75,7 @@ async function brevoStep(table: PipelineTable, row: Row): Promise<{ status: stri
   let r: Awaited<ReturnType<typeof upsertContactInList>> | Awaited<ReturnType<typeof removeFromList>>;
   if (isNewsletter(table) && (row as SubscriberRow).subscription_status === 'UNSUBSCRIBED') r = await removeFromList(row.email, listId);
   else if (isNewsletter(table) && (row as SubscriberRow).subscription_status !== 'SUBSCRIBED') return { status: 'waiting', row };
-  else r = await upsertContactInList({ email: row.email, firstName: row.first_name, lastName: row.last_name, listId });
+  else r = await upsertContactInList({ email: row.email, firstName: row.first_name, lastName: row.last_name, listId, extra: rmAttributes(table, row) });
   const attempts = row.brevo_sync_attempts + 1;
   const contactId = r.ok && 'contactId' in r ? r.contactId : row.brevo_contact_id;
   const patch = r.ok

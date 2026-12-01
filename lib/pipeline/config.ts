@@ -66,6 +66,12 @@ const on = (v: string | undefined, dflt: boolean) => (v === undefined || v === '
 export const airtableEnabled = () => on(process.env.CRM_SYNC_AIRTABLE_ENABLED, false) && !!airtableToken();
 export const brevoEnabled = () => on(process.env.CRM_SYNC_BREVO_ENABLED, false) && !!process.env.BREVO_API_KEY;
 export const welcomeEnabled = () => on(process.env.CRM_WELCOME_ENABLED, false) && brevoEnabled();
+/**
+ * Brevo contact attributes are account-wide and shared with Italian Rainforest (SUPABASE_ID, SOURCE_FORM, … already
+ * exist there): the sync writes FIRSTNAME / LASTNAME only, plus Rainmakers' own RM_* attributes once they have been
+ * created in Brevo (RM_ORGANIZATION, RM_LANGUAGE, RM_SOURCE, RM_FORM, RM_SUPABASE_ID, RM_NEWSLETTER_CONSENT).
+ */
+export const rmAttributesEnabled = () => on(process.env.BREVO_RM_ATTRIBUTES, false);
 /** Write token for the staging base (never the read-only KPI token) */
 export const airtableToken = () => process.env.AIRTABLE_SYNC_PAT || '';
 

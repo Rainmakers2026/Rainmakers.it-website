@@ -28,6 +28,13 @@ Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Verce
   on-demand revalidation (NoFallbackError). Unknown locales still 404 through `notFound()`.
 - The four figures of "Cosa fa Rainmakers" (10+, 30+, 40+, 15) are copy: they are not in the database.
 
+- **CRM checkpoint**: `docs/crm/RAINMAKERS_CRM_IMPLEMENTATION_STATUS.md` (phase log, blockers, next step) — read it
+  first and update it after each phase. Brevo contact attributes are shared with Italian Rainforest: write only
+  FIRSTNAME/LASTNAME and `RM_*` (`BREVO_RM_ATTRIBUTES=1`), never `SUPABASE_ID` / `SOURCE_FORM`.
+- **NEWS + Gocce issue**: manual workflow `npm run news:issue -- <prepare|campaign|publish|test-send|send|status> --id gdi-YYYY-MM`
+  (`scripts/editorial/gdi-issue.ts`, articles in `content/news/articles.json`); a list send needs explicit approval.
+- Deploy Preview from a clean worktree (never upload `.env.local`); `git push` needs the user's GitHub login.
+
 ## Rules
 
 - Credentials server-side only (never `NEXT_PUBLIC_`), never in logs or commits; `.env.local` is git-ignored.
