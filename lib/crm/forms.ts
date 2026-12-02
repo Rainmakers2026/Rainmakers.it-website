@@ -43,7 +43,8 @@ export const FORMS: Record<FormKey, FormDefinition> = {
     area: 'open_venture_building',
     player: true,
     organizationRequired: true,
-    playerTypes: ['startup', 'venture_builder'],
+    // 2026-12-02 (team request): only startups, no menu in the form (one type → sent as a hidden field)
+    playerTypes: ['startup'],
     defaultPlayerType: 'startup',
     corporateBlock: false,
     document: 'pitch',

@@ -131,12 +131,26 @@ export function ClientEffects({ locale }: { locale: Locale }) {
     const fitEls = [...document.querySelectorAll<HTMLElement>('[data-fit]')];
     const fit = () => {
       for (const el of fitEls) {
+        const measure = (node: Node) => {
+          const r = document.createRange();
+          r.selectNodeContents(node);
+          return r.getBoundingClientRect().width;
+        };
+        // "prev": one line as wide as the line above it (hero title, last line — 2026-12-02)
+        if (el.dataset.fit === 'prev') {
+          const above = el.parentElement?.previousElementSibling;
+          if (!above) continue;
+          el.style.fontSize = '';
+          const textWidth = measure(el);
+          const goal = measure(above);
+          const max = parseFloat(getComputedStyle(above).fontSize);
+          if (textWidth > 0 && goal > 0) el.style.fontSize = `${Math.min((parseFloat(getComputedStyle(el).fontSize) * goal) / textWidth, max).toFixed(2)}px`;
+          continue;
+        }
         const target = (el.dataset.fit === 'next' ? el.nextElementSibling : el.parentElement) as HTMLElement | null;
         if (!target) continue;
         el.style.fontSize = '';
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        const textWidth = range.getBoundingClientRect().width;
+        const textWidth = measure(el);
         const goal = target.getBoundingClientRect().width;
         if (textWidth > 0 && goal > 0) {
           const size = (parseFloat(getComputedStyle(el).fontSize) * goal) / textWidth;
@@ -145,7 +159,11 @@ export function ClientEffects({ locale }: { locale: Locale }) {
       }
     };
     const fitRo = fitEls.length && 'ResizeObserver' in window ? new ResizeObserver(() => fit()) : null;
-    fitEls.forEach((el) => el.parentElement && fitRo?.observe(el.parentElement));
+    fitEls.forEach((el) => {
+      // an inline parent has no box to observe: for "prev" watch the heading itself
+      const box = el.dataset.fit === 'prev' ? el.closest('h1, h2') : el.parentElement;
+      if (box) fitRo?.observe(box);
+    });
     fit();
     document.fonts?.ready.then(fit).catch(() => {});
 

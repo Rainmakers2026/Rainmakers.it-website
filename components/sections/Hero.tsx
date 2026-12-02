@@ -47,9 +47,14 @@ export function Hero({ dict }: { dict: Dictionary }) {
           <span key={i}>
             {i > 0 ? <br /> : null}
             {/* the last line is smaller, as in the team's banner (2026-12-01) */}
-            <span className={`hero__title-plain${map && all.length > 1 && i === all.length - 1 ? ' hero__title-sub' : ''}`}>
-              {highlight(line, h.titleHighlights)}
-            </span>
+            {map && all.length > 1 && i === all.length - 1 ? (
+              // one line, as wide as the line above (ClientEffects → [data-fit="prev"]), 2026-12-02
+              <span className="hero__title-plain hero__title-sub" data-fit="prev">
+                {highlight(line, h.titleHighlights)}
+              </span>
+            ) : (
+              <span className="hero__title-plain">{highlight(line, h.titleHighlights)}</span>
+            )}
           </span>
         ))}
       </h1>

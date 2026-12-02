@@ -8932,12 +8932,14 @@ main > section[id],
 .hero--map .hero__title {
   max-width: none;
 }
+/* one line, as wide as the line above: the size is set by ClientEffects ([data-fit="prev"]); this is the fallback */
 .hero__title-sub {
   display: inline-block;
   margin-top: 0.18em;
-  font-size: 0.62em;
+  font-size: 0.55em;
   line-height: 1.15;
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 .hero__planet {
   position: absolute;

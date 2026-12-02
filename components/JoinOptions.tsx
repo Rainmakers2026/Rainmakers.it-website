@@ -737,12 +737,17 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
                             span: true,
                             hint: copy.orgHint[option],
                           })}
-                          {select('playerType', `${copy.playerType}${def.organizationRequired ? ' *' : ''}`, PLAYER_TYPE_LABELS, {
-                            required: def.organizationRequired,
-                            only: def.playerTypes,
-                            value: playerType,
-                            onChange: (v) => setPlayerType(v as PlayerType | ''),
-                          })}
+                          {def.playerTypes?.length === 1 ? (
+                            // a single allowed type (Accelera la tua startup): no menu, the value travels as a hidden field
+                            <input type="hidden" name="playerType" value={def.playerTypes[0]} />
+                          ) : (
+                            select('playerType', `${copy.playerType}${def.organizationRequired ? ' *' : ''}`, PLAYER_TYPE_LABELS, {
+                              required: def.organizationRequired,
+                              only: def.playerTypes,
+                              value: playerType,
+                              onChange: (v) => setPlayerType(v as PlayerType | ''),
+                            })
+                          )}
                           {select('industry', copy.industry, INDUSTRY_LABELS, { required: true })}
                           {text('organizationWebsite', copy.website, { type: 'url', max: 300, placeholder: 'https://', span: true })}
                           <label className="field">
