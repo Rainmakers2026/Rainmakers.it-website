@@ -78,6 +78,7 @@ Chi compila un form entra in newsletter solo spuntando la casella separata, e co
 | `INTERNAL_NOTIFICATION_DRY_RUN` | 1 | — | notifiche interne simulate fino all'autorizzazione dei test |
 | `BREVO_RM_ATTRIBUTES` | — | — | `1` dopo aver creato gli attributi `RM_*` in Brevo |
 | `BREVO_WELCOME_SENDER_EMAIL`, `BREVO_WELCOME_SENDER_NAME` | — | — | `info@rainmakers.it` / "Il team di Rainmakers" quando il mittente è verificato |
+| `CRM_MASTER_TRANSFER_ENABLED`, `CRM_MASTER_TARGET_TABLE_ID`, `CRM_MASTER_REAL_TARGET_APPROVED`, `CRM_STAGING_CLEANUP` | — | — | §15: trasferimento spento di default; tabella isolata per i test; pulizia `off` / `dry-run` (default) / `delete` |
 | `BREVO_NEWSLETTER_SENDER_EMAIL`, `BREVO_NEWSLETTER_SENDER_NAME`, `NEWS_PUBLIC_SITE_URL` | locale | — | workflow editoriale (§12), letti da `.env.local` |
 
 ## 6. Isolamento Preview / Production
@@ -96,7 +97,8 @@ Preview e Production usano lo **stesso** Supabase, la stessa base Airtable e lo 
 | Retry in Preview (proposta, da approvare) | Supabase `pg_cron` + `pg_net` → `GET /api/cron/crm-sync` (Bearer nel Vault Supabase) | pianificato | es. ogni 15 min; richiede di abilitare due estensioni sul database condiviso: non fatto senza autorizzazione. Alternativa senza nuove risorse: nessuna (le Actions pianificate di GitHub girano solo sul branch `main`) |
 | NEWS + newsletter mensile | Claude Code / terminale (`npm run news:issue`) | manuale, supervisionato | §12 |
 | Disiscrizioni Brevo → Supabase | webhook Brevo → `/api/webhooks/brevo?secret=…` | evento "unsubscribed" | da creare in Brevo quando esisterà l'URL definitivo |
-| Approvazione manuale → master, pulizia staging 24 h | Airtable (automazioni della base) | campo APPROVAZIONE MANUALE | non leggibili via API: da verificare nell'interfaccia Airtable |
+| Approvazione manuale → master, pulizia staging 24 h | sito: `/api/cron/crm-master` (`lib/pipeline/master.ts`, §15) | APPROVAZIONE MANUALE + MASTER ACTION | ogni ora (pg_cron in Preview), 1/giorno Vercel in Production; trasferimento spento e pulizia in dry-run finché non approvati |
+| Scheduler Preview | Supabase `pg_cron` + `pg_net` (`supabase/realign/2026-12-02_preview_scheduler.sql`) | pianificato | crm-sync ogni 15 min, crm-master ogni ora; richiede estensioni + segreto nel Vault + alias Preview stabile |
 
 ## 8. Passaggi manuali residui
 
@@ -165,3 +167,46 @@ L'id editoriale (`gdi-AAAA-MM`) è unico: ripetere un passo aggiorna, non duplic
 - Spegnere i passi: `CRM_SYNC_AIRTABLE_ENABLED=0`, `CRM_SYNC_BREVO_ENABLED=0`, `CRM_WELCOME_ENABLED=0` (Vercel) e ridistribuire.
 - Colonne: `supabase/realign/2026-12-01_crm_tracking_columns_down.sql` (distruttivo per i soli stati di sync; esportare prima).
 - Record di test: righe `is_test = true` (Supabase), record con FORM "[TEST PREVIEW]" (Airtable), contatti degli indirizzi di test nelle liste 9–12 e 6 (Brevo).
+- Flusso C: `CRM_MASTER_TRANSFER_ENABLED=0`, `CRM_STAGING_CLEANUP=off`; colonne: `2026-12-02_crm_master_transfer_down.sql`.
+
+## 15. Flusso C — approvazione → master RAINMAKERS OS → pulizia staging (2026-12-02)
+
+Le automazioni native Airtable non sono leggibili via API e nessun trasferimento era verificabile: il flusso è ora nel sito
+(`lib/pipeline/master.ts`, `GET /api/cron/crm-master`, Bearer `CRON_SECRET`), unico codice autorizzato a scrivere nel
+master. **Se nella base esistono automazioni Airtable che scrivono nel master, deve restare un solo meccanismo**
+(disattivarle, oppure lasciare spento `CRM_MASTER_TRANSFER_ENABLED`).
+
+Base unica `appvqTL4nbC6uzOQ6` "RAINMAKERS_OS_PUSH DA SUPABASE" (il nome "Rainmakers_OS_STAGING_nuovi_contatti da
+Supabase" era una denominazione precedente della stessa base): contiene master, staging e tabelle Italian Rainforest
+(IRF …). I PAT Airtable valgono per l'intera base: la separazione è data dalle allowlist del codice.
+
+| Passo | Regola |
+|---|---|
+| Ambito | solo INNOVATE YOUR COMPANY, ACCELERATE YOUR STARTUP, JOIN THE GIVEBACK. WORK WITH US e newsletter mai lette né trasferite |
+| Trigger | `APPROVAZIONE MANUALE` spuntata e `MASTER RECORD ID` vuoto |
+| Autorizzazione | `MASTER ACTION` = CREATE o UPDATE; altrimenti `MASTER SYNC STATUS` = NOT READY (nessuna scrittura nel master) |
+| Dati | i 16 campi master compilati dal revisore nel record staging; COMPANY NAME / WEBSITE ricadono su ORGANIZZAZIONE / SITO WEB DICHIARATO; MAIN TYPE validato sulle opzioni del master; mai campi tecnici, note interne, consensi, CV, pitch |
+| Duplicati | stesso dominio del sito o stesso nome normalizzato (senza srl/spa/…). CREATE con corrispondenze → ERROR "possibile duplicato" (usare UPDATE); UPDATE richiede una sola corrispondenza e scrive solo i campi non vuoti |
+| Esito | verifica GET del record master, poi MASTER RECORD ID, MASTER SYNC STATUS = SYNCED, TRANSFERRED AT (ISO), REVIEW STATUS = APPROVED; registro sulla riga Supabase (`master_record_id`, `master_transferred_at`) |
+| Pulizia | solo record approvati, SYNCED, senza errore, TRANSFERRED AT ≥ 24 h, record master esistente, riga Supabase esistente con lo stesso `master_record_id`. Prima `staging_deleted_at` su Supabase, poi DELETE in Airtable; la sync non ricrea più quel record. Default **dry-run** (`CRM_STAGING_CLEANUP=delete` solo dopo approvazione) |
+| Preview | master reale rifiutato salvo `CRM_MASTER_REAL_TARGET_APPROVED=1`; `CRM_MASTER_TARGET_TABLE_ID` = tabella isolata per i test; record "[TEST PREVIEW]" mai nel master reale |
+
+La formula DELETE AFTER di JOIN THE GIVEBACK è coerente con la regola; la pulizia non dipende dalla formula (calcolo nel
+codice). SQL: `supabase/realign/2026-12-02_crm_master_transfer.sql`. Test: `npm run test:master` (9).
+Dry-run reale 2026-12-02 (sola lettura): filtri validi sulle 3 tabelle, 0 record da pulire; 1 record approvato in JOIN THE
+GIVEBACK (`recwfJ2vx61RqACP7`, creato a mano il 26/11, senza MASTER ACTION né COMPANY NAME → diventerebbe NOT READY).
+
+### Schema staging: correzioni manuali (l'API Airtable non può cambiare il tipo di un campo)
+
+| Tabella | Campo | Tipo attuale | Tipo richiesto | Motivo |
+|---|---|---|---|---|
+| 3 player + WORK WITH US | DATA RICHIESTA / DATE | single select (Todo/In progress/…) | data e ora | residuo del modello; oggi il sito non lo scrive |
+| INNOVATE YOUR COMPANY | REVIEW STATUS | checkbox | single select PENDING / IN REVIEW / APPROVED / REJECTED | stati di revisione |
+| INNOVATE YOUR COMPANY | SOURCE | single select "INNOVA LA TUA STARTUP" | aggiungere "INNOVA LA TUA AZIENDA" | etichetta errata |
+| INNOVATE YOUR COMPANY | WEBSITE, DATA PRIVACY, DELETE AFTER | assenti | testo / testo / formula | campo master e regola 24 h |
+| ACCELERATE YOUR STARTUP | DATA PRIVACY | checkbox | testo o data | contiene una data |
+| ACCELERATE YOUR STARTUP | LOGO | data e ora | testo (URL) | campo master testuale |
+| ACCELERATE YOUR STARTUP | DELETE AFTER | assente | formula (come JOIN THE GIVEBACK) | regola 24 h |
+| 3 player | MASTER ACTION, MASTER SYNC STATUS | testo | single select (NONE/CREATE/UPDATE; NOT READY/PENDING/SYNCED/ERROR) | facoltativo: il codice accetta il testo |
+| WORK WITH US | REVISION DATE | checkbox | data | tipo errato |
+| NEWSLETTER RM UNSUBSCRIBED USERS | — | tabella vuota (campi del modello) | storico disiscritti (proposta) | facoltativo: oggi lo storico è in Supabase e in STATUS 2 |

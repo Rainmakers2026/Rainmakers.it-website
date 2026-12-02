@@ -39,6 +39,8 @@ export interface StepReport {
 async function airtableStep(table: PipelineTable, row: Row): Promise<string> {
   if (!airtableEnabled()) return 'disabled';
   if (!['PENDING', 'ERROR'].includes(row.airtable_sync_status) || row.airtable_sync_attempts >= MAX_ATTEMPTS) return 'done';
+  // transferred to the master and removed from staging (lib/pipeline/master.ts): never recreate the staging record
+  if ((row as { staging_deleted_at?: string | null }).staging_deleted_at) return 'done(transferred)';
   if (isNewsletter(table)) {
     const s = row as SubscriberRow;
     // only confirmed subscribers go to Airtable; an unsubscribe updates the record already there

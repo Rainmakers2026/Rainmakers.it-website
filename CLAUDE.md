@@ -18,6 +18,11 @@ Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Verce
   columns on each row (`supabase/realign/2026-12-01_crm_tracking_columns.sql`), retries via `/api/cron/crm-sync`
   (Bearer `CRON_SECRET`). Outside Production rows are `is_test` and emails go only to `CRM_TEST_RECIPIENTS`.
   `lib/crm/sync.ts` and the 0010 `contacts` flow are legacy (no longer called by the routes).
+- **Approval → master → cleanup** (`lib/pipeline/master.ts`, `GET /api/cron/crm-master`): the only code allowed to write
+  to the master; 3 player tables only, APPROVAZIONE MANUALE + MASTER ACTION CREATE/UPDATE, duplicate check, staging
+  deleted ≥ 24 h after a verified transfer. `CRM_MASTER_TRANSFER_ENABLED` off and `CRM_STAGING_CLEANUP=dry-run` by
+  default; outside Production only an isolated `CRM_MASTER_TARGET_TABLE_ID`. Preview scheduler: Supabase pg_cron
+  (`supabase/realign/2026-12-02_preview_scheduler.sql`).
 - **Airtable RAINMAKERS OS → site figures** (read-only, `lib/kpi/rainmakers-os.ts`, PRD §27): organisations mapped and
   based in Italy (Italian Rainforest card and stats). Table `tblrIdWOLLeGADUuP` of base `appvqTL4nbC6uzOQ6`, its view
   `viw9zAfFf5a1L1UzB`; never the staging tables. Shared cache, refresh every `KPI_REFRESH_HOURS` (default 6) with ISR on

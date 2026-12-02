@@ -21,6 +21,8 @@ _Last update: 2026-12-01_
 | 10 | Google Docs → NEWS + Brevo | code done, blocked live | Drive folder "SITO RAINMAKERS" not visible to tools@nuvolab.com (0 results). Workflow: `scripts/editorial/gdi-issue.ts`. |
 | 11 | Cloud reliability | done in code | Immediate processing after each request + `/api/cron/crm-sync` (daily Vercel cron in Production). Preview has no scheduler: proposal = Supabase pg_cron + pg_net (needs approval). |
 | 12 | E2E | partial | Local suites green; Preview: pages, KPI, cron auth, webhook auth, SMTP health, triggers (simulated) verified. Full CRM E2E waits for step 3. |
+| 14 | Flow C: approval → master → 24 h cleanup | done in code; real read-only dry-run | `lib/pipeline/master.ts`, `/api/cron/crm-master`, 9 tests. Transfer OFF, cleanup dry-run by default. Needs `2026-12-02_crm_master_transfer.sql`; real test needs an isolated Airtable table (or approval for one synthetic master record). |
+| 15 | Preview scheduler | SQL ready, blocked | `2026-12-02_preview_scheduler.sql` (pg_cron + pg_net, Vault secret). Blocked: extensions off, MCP read-only, no stable Preview alias for rainmakers.it. |
 | 13 | Docs / commit / deploy | done (push pending) | Commits d62ae76, 91db722, bb10db0, f79726e on local `preview/rainmakers` (4 ahead of origin). Preview READY: https://rainmakers-irmnrha3c-rainmakers3.vercel.app (commit f79726e, public, no login). Checks: typecheck, lint (0 errors), 102 tests, build. |
 
 ## Pending approvals (one cumulative authorisation, see the final report of 2026-12-01)
@@ -28,7 +30,16 @@ _Last update: 2026-12-01_
 - Live E2E on Preview after the SQL: 5 synthetic submissions (one per form) with tools@nuvolab.com; Airtable staging (5 records), Brevo lists 6/9–12 (contact added), 5 welcome emails + 1 double opt-in email to tools@nuvolab.com, 5 internal notifications to info@rainmakers.it; cleanup by exact ids.
 - Create the RM_* contact attributes in Brevo; enable pg_cron + pg_net on Supabase for the Preview retry schedule.
 
-## Next step
+## Audit 2026-12-02 (real state, read-only)
+
+- Supabase: 2026-12-01 tracking columns still NOT applied (forms answer 500); pg_cron / pg_net not installed; MCP read-only.
+- Airtable: one base `appvqTL4nbC6uzOQ6` "RAINMAKERS_OS_PUSH DA SUPABASE" = master + staging + Italian Rainforest tables; both PATs reach the whole base.
+- Brevo: only sender `team@rainmakers.it`; domain rainmakers.it NOT authenticated; lists 6/9–12, templates 5–9 present; no RM_* attribute; no webhook.
+- Vercel: no stable Preview alias for the rainmakers.it project; local branch ahead of origin (push needs the user's login).
+
+## Next step (2026-12-02: superseded list below kept for history)
+
+0. User: SQL 2026-12-01 then 2026-12-02; pg_cron/pg_net + Vault secret; push; Preview alias; Drive share; cumulative test approval.
 
 1. User: apply the SQL (phase 3), push the branch, share the Drive folder, verify `info@rainmakers.it` in Brevo.
 2. Then: run the Preview E2E with the 3 authorised test recipients (approval list in the final report), clean up the synthetic records by exact id.
