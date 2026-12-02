@@ -52,6 +52,11 @@ _Last update: 2026-12-01_
 writes are off / isolated). The KPI guard rejected the result (`implausible_result`): the site shows the snapshot, never
 zeros. Team: Airtable → base → history / snapshots (restore), and check who changed the base after 2026-12-01.
 
+Update 2026-12-02 (later): master restored (records populated again, read-only check). Preview KPI still on
+snapshot until the next cache refresh (`KPI_REFRESH_HOURS`) or a manual `POST /api/kpi/refresh` with the Preview
+`CRON_SECRET`. Re-check after the user's "confermo": SQL 2026-12-01 / 2026-12-02 still NOT applied, pg_cron / pg_net
+still NOT installed → phases B–D still blocked.
+
 ## Next step (2026-12-02: superseded list below kept for history)
 
 0. User: SQL 2026-12-01 then 2026-12-02; pg_cron/pg_net + Vault secret; push; Preview alias; Drive share; cumulative test approval.
