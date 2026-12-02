@@ -37,6 +37,21 @@ _Last update: 2026-12-01_
 - Brevo: only sender `team@rainmakers.it`; domain rainmakers.it NOT authenticated; lists 6/9–12, templates 5–9 present; no RM_* attribute; no webhook.
 - Vercel: no stable Preview alias for the rainmakers.it project; local branch ahead of origin (push needs the user's login).
 
+## Done after the cumulative approval (2026-12-02)
+
+- Brevo: attributes RM_SUPABASE_ID, RM_FORM, RM_SOURCE, RM_LANGUAGE, RM_ORGANIZATION (text), RM_NEWSLETTER_CONSENT (boolean) created; webhook #2717970 "unsubscribed" → Preview alias (probe: other lists ignored).
+- Airtable: isolated table "RM OS TEST" `tblDmnnhRt4jFAbtn` (16 master fields, no data) = `CRM_MASTER_TARGET_TABLE_ID` in Preview.
+- Vercel Preview vars: CRM_EMAIL_DRY_RUN=0, INTERNAL_NOTIFICATION_DRY_RUN=0, CRM_MASTER_TRANSFER_ENABLED=1, CRM_MASTER_TARGET_TABLE_ID, BREVO_RM_ATTRIBUTES=1, NEXT_PUBLIC_SITE_URL=alias.
+- Deploy `dpl_GGtnh4hAqDxVJESvbJfYvzRvyMp1` (commit 331a8e3) READY; stable alias https://rainmakers-preview-rainmakers3.vercel.app. /it /en /it/news 200; cron routes 401 without secret.
+- Real on Preview: /api/cron/crm-master → target "isolated", recwfJ2vx61RqACP7 marked NOT READY, cleanup dry-run; SMTP health: connected, STARTTLS + auth OK, dryRun false.
+
+## INCIDENT 2026-12-02 — master RAINMAKERS OS empty
+
+`tblrIdWOLLeGADUuP`: 2195 records, ALL fields empty (view "ALL" and whole table); same for "ITALIAN RAINFOREST DB/MAP"
+(first 100 records empty). On 2026-12-01 the KPI read 783 / 527. Not caused by the site (KPI token read-only; master
+writes are off / isolated). The KPI guard rejected the result (`implausible_result`): the site shows the snapshot, never
+zeros. Team: Airtable → base → history / snapshots (restore), and check who changed the base after 2026-12-01.
+
 ## Next step (2026-12-02: superseded list below kept for history)
 
 0. User: SQL 2026-12-01 then 2026-12-02; pg_cron/pg_net + Vault secret; push; Preview alias; Drive share; cumulative test approval.
