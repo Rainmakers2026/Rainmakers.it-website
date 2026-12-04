@@ -32,6 +32,7 @@ export function RainArt({
   priority = false,
   markup,
   pulses = [],
+  spin,
   className = '',
 }: {
   src: string;
@@ -47,6 +48,8 @@ export function RainArt({
   markup?: string;
   /** Glowing points (cities) that pulse: viewBox coordinates; hub = bigger, double ring */
   pulses?: { x: number; y: number; hub?: boolean }[];
+  /** Centre of the globe (viewBox units): the pulses roll with its surface (.rain-art__spin, see .hm-globe) */
+  spin?: { x: number; y: number };
   className?: string;
 }) {
   const drops = targets.flatMap((t, i) =>
@@ -85,13 +88,15 @@ export function RainArt({
         />
       )}
       <div className="rain-art__fx" aria-hidden>
-        {pulses.map((p, i) => (
-          <span
-            key={`p-${i}`}
-            className={`rain-pulse${p.hub ? ' rain-pulse--hub' : ''}`}
-            style={{ left: pct(p.x / width), top: pct(p.y / height), '--d': `${-((i * 0.77) % 3.2)}s` } as CSSProperties}
-          />
-        ))}
+        <div className="rain-art__spin" style={spin ? { transformOrigin: `${pct(spin.x / width)} ${pct(spin.y / height)}` } : undefined}>
+          {pulses.map((p, i) => (
+            <span
+              key={`p-${i}`}
+              className={`rain-pulse${p.hub ? ' rain-pulse--hub' : ''}`}
+              style={{ left: pct(p.x / width), top: pct(p.y / height), '--d': `${-((i * 0.77) % 3.2)}s` } as CSSProperties}
+            />
+          ))}
+        </div>
         {drops.map((d) => (
           <span
             key={d.key}
@@ -152,9 +157,9 @@ export const HERO_ART = {
 };
 
 /**
- * Hero map (2026-11-30, team request): Italy as a network of rainmakers in an organic frame, beside the hero copy —
- * public/art/hero-italy-map.svg (1000 × 1000), rendered inline (heroMapMarkup.ts, from scripts/generate-art.cjs).
- * The rain falls from the top of the frame into the five umbrellas; the marked cities pulse.
+ * Hero map: the Earth at night from space (1600 × 900), Italy on the curved surface of the globe with real coastlines
+ * (2026-12-04) — public/art/hero-italy-map.svg, rendered inline (heroMapMarkup.ts, from scripts/generate-art.cjs).
+ * The rain falls into the five umbrellas; the marked cities pulse and roll with the globe (`spin` = its centre).
  */
 export const HERO_MAP_ART = {
   src: '/art/hero-italy-map.svg',
@@ -165,6 +170,7 @@ export const HERO_MAP_ART = {
   dropsPerTarget: 3,
   targets: HERO_MAP_COORDS.targets.map((t) => ({ ...t })),
   pulses: HERO_MAP_COORDS.pulses.map((p) => ({ ...p })),
+  spin: { ...HERO_MAP_COORDS.spin },
 };
 
 /** Coordinates of public/art/shelter-harvest.svg (1000 × 560): rain is collected only on the right. */

@@ -3,6 +3,8 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- plain Node script */
 const fs = require('fs');
 const out = process.argv[2];
+// Real coastlines for the hero globe (Natural Earth, public domain): scripts/extract-hero-geo.cjs
+const GEO = require('./data/hero-geo.json');
 
 // Official Rainmakers mark (logo SVG, path #31): umbrella turned inside out by the wind, rim like water.
 const UMBRELLA =
@@ -429,75 +431,135 @@ function heroMap() {
   const H = 900;
   const parts = [];
   const rad = (d) => (d * Math.PI) / 180;
+  const deg = (r) => (r * 180) / Math.PI;
 
-  // ── the planet: its limb arcs across the hero; Italy lies on the night side, below the horizon, in a gentle
-  //    perspective (flattened vertically, narrower towards the north) so that it stays large and readable ──
-  const R = 3000;
-  const CX = 1150;
-  const LIMB = 400; // y of the top of the limb (low enough for the copy to stay in the sky)
+  // ── the planet (2026-12-04, team request: a realistic Italy lying on the curved surface of the globe) ──
+  // True orthographic projection of a sphere seen from space: real coastlines (Natural Earth, scripts/data/hero-geo.json),
+  // parallels and meridians, Italy foreshortened by the curvature. Its limb arcs across the hero; Italy sits on the near
+  // side below the horizon, whole (Alps → Sicily) inside the art. Everything on the surface is grouped in .hm-globe,
+  // which the page rolls a few degrees around the centre of the sphere while the hero scrolls away (CSS only).
+  const R = 3900;
+  const CX = 1190;
+  const LIMB = 405; // y of the top of the limb (the copy stays in the sky / on the dark night side)
   const CY = LIMB + R;
-  const limbY = (x) => CY - Math.sqrt(Math.max(0, R * R - (x - CX) ** 2));
-  const K = 44; // px per degree of latitude (before flattening)
-  const IX = 1185;
-  const ALPS_Y = 478; // y of lat 47
-  const SQ = 0.78;
-  const P = (lon, lat) => {
-    const y = ALPS_Y + (47 - lat) * K * SQ;
-    const persp = 1 - (lat - 42) * 0.012;
-    const x = IX + (lon - 12.4) * Math.cos(rad(42)) * K * persp;
-    const below = y - limbY(x);
-    return { x, y, visible: below > 10, depth: Math.max(0, Math.min(1, below / 260)) };
+  const ITALY_Y = 700; // where the centre of Italy (12.5°E, 42°N) lands
+  const LON0 = 12.3;
+  const LAT0 = 42 - deg(Math.asin((CY - ITALY_Y) / R)); // centre of the visible disc, far south of Italy
+  const s0 = Math.sin(rad(LAT0));
+  const c0 = Math.cos(rad(LAT0));
+  const proj = (lon, lat) => {
+    const dl = rad(lon - LON0);
+    const sp = Math.sin(rad(lat));
+    const cp = Math.cos(rad(lat));
+    let x = R * cp * Math.sin(dl);
+    let y = R * (c0 * sp - s0 * cp * Math.cos(dl));
+    const cosc = s0 * sp + c0 * cp * Math.cos(dl);
+    if (cosc < 0) {
+      // behind the horizon: pinned on the limb, so filled shapes are clipped along it
+      const k = R / Math.hypot(x, y);
+      x *= k;
+      y *= k;
+    }
+    return { x: CX + x, y: CY - y, cosc };
   };
-  const pathOf = (pts) => `M${pts.map(([lon, lat]) => { const p = P(lon, lat); return `${f(p.x)},${f(p.y)}`; }).join(' L')} Z`;
-  const land = [ITALY.main, ITALY.sicily, ITALY.sardinia].map(pathOf).join(' ');
+  const P = (lon, lat) => {
+    const p = proj(lon, lat);
+    return { ...p, visible: p.cosc > 0.02, depth: Math.max(0, Math.min(1, p.cosc / 0.45)) };
+  };
+  /** Ring of [lon, lat] → SVG path, simplified in screen space (≥ minStep units between kept points) */
+  const ringPath = (ring, minStep, q = f) => {
+    const pts = ring.map(([lon, lat]) => proj(lon, lat));
+    if (!pts.some((p) => p.cosc > 0)) return '';
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    if (Math.max(...xs) < -400 || Math.min(...xs) > W + 400 || Math.min(...ys) > H + 40 || Math.max(...ys) < LIMB - 60) return '';
+    const kept = [pts[0]];
+    for (const p of pts.slice(1)) {
+      const q = kept[kept.length - 1];
+      if (Math.hypot(p.x - q.x, p.y - q.y) >= minStep) kept.push(p);
+    }
+    if (kept.length < 3) return '';
+    return `M${kept.map((p) => `${q(p.x)},${q(p.y)}`).join(' L')} Z`;
+  };
+  /** Open line on the sphere (graticule), broken where it goes behind the horizon */
+  const linePath = (pts) => {
+    let d = '';
+    let pen = false;
+    for (const [lon, lat] of pts) {
+      const p = proj(lon, lat);
+      if (p.cosc <= 0) {
+        pen = false;
+        continue;
+      }
+      d += `${pen ? 'L' : 'M'}${f(p.x)},${f(p.y)} `;
+      pen = true;
+    }
+    return d.trim();
+  };
+
   // faint stars in the sky, above the limb only
   for (let i = 0; i < 70; i++) {
     const x = rand() * W;
-    const y = rand() * 520;
+    const y = rand() * 560;
     const limbY = CY - Math.sqrt(Math.max(0, R * R - (x - CX) ** 2));
     if (y > limbY - 40) continue;
     parts.push(`<circle cx="${f(x)}" cy="${f(y)}" r="${f(0.5 + rand() * 1.1)}" fill="${C.light}" opacity="${f(0.15 + rand() * 0.45)}"/>`);
   }
   // atmosphere: a wide blue glow, then the bright thin rim (gradients, no filters)
   const ring = (r0, stops) => `<circle cx="${CX}" cy="${CY}" r="${r0}" fill="url(#${stops})"/>`;
-  parts.push(ring(R + 260, 'atmoWide'));
-  parts.push(ring(R + 46, 'atmoRim'));
-  // the night side of the planet
+  // brighter on the right, where the sun is about to rise; dimmer on the left, behind the copy
+  parts.push(`<g mask="url(#sunSide)">${ring(R + 260, 'atmoWide')}${ring(R + 46, 'atmoRim')}</g>`);
+  // the night side of the planet (ocean), then a soft airglow just inside the limb
   parts.push(`<circle cx="${CX}" cy="${CY}" r="${R}" fill="url(#earth)"/>`);
-  // parallels: arcs concentric with the limb, closer together towards it (the curvature of the sphere)
-  const grat = [];
-  for (let i = 1; i <= 7; i++) {
-    const r = R - 18 * i * i;
-    grat.push(`<circle cx="${CX}" cy="${CY}" r="${f(r)}"/>`);
-  }
-  parts.push(`<g fill="none" stroke="${C.light}" stroke-opacity=".07" stroke-width="1">${grat.join('')}</g>`);
+  parts.push(ring(R, 'airglow'));
 
-  // Europe and the Mediterranean as city lights (clusters of dots, dimmer with distance from the viewer)
+  const globe = [];
+  // parallels and meridians every 10°, real curvature
+  const grat = [];
+  for (let lat = 10; lat <= 80; lat += 10) {
+    const pts = [];
+    for (let lon = -60; lon <= 90; lon += 1) pts.push([lon, lat]);
+    grat.push(linePath(pts));
+  }
+  for (let lon = -40; lon <= 70; lon += 10) {
+    const pts = [];
+    for (let lat = 0; lat <= 88; lat += 1) pts.push([lon, lat]);
+    grat.push(linePath(pts));
+  }
+  globe.push(`<path d="${grat.filter(Boolean).join(' ')}" fill="none" stroke="${C.light}" stroke-opacity=".08" stroke-width="1"/>`);
+
+  // the land around Italy: Europe, North Africa, the Near East (dark, with a faint coastline)
+  const landD = GEO.land.map((r) => ringPath(r, 2.6, Math.round)).filter(Boolean).join(' ');
+  globe.push(`<path d="${landD}" fill="url(#land)" stroke="${C.light}" stroke-opacity=".09" stroke-width=".7" stroke-linejoin="round"/>`);
+
+  // Europe and the Mediterranean as city lights (clusters of dots, dimmer towards the horizon)
   const lights = [];
   const cluster = (lon, lat, k, n, spread, op) => {
     const c = P(lon, lat);
     if (!c.visible) return;
-    const fade = Math.min(1, c.depth * 1.6);
-    lights.push(`<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${f(14 * k * (0.5 + fade))}" fill="url(#cityGlow)" opacity="${f(op * fade)}"/>`);
+    const fade = Math.min(1, c.depth * 1.3);
+    const sz = 0.55 + 0.45 * c.depth;
+    lights.push(`<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${f(15 * k * sz)}" fill="url(#cityGlow)" opacity="${f(op * fade)}"/>`);
     for (let i = 0; i < n; i++) {
       const a = rand() * Math.PI * 2;
       const d = Math.sqrt(rand()) * spread * k;
       const p = P(lon + (Math.cos(a) * d) / Math.cos(rad(lat)), lat + Math.sin(a) * d);
       if (!p.visible) continue;
-      lights.push(`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f(0.6 + rand() * 1.1 * k)}" fill="${rand() < 0.3 ? C.white : C.light}" opacity="${f((0.35 + rand() * 0.6) * op * fade)}"/>`);
+      lights.push(`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="${f((0.5 + rand() * 1.0 * k) * sz)}" fill="${rand() < 0.3 ? C.white : C.light}" opacity="${f((0.35 + rand() * 0.6) * op * fade)}"/>`);
     }
   };
-  for (const [, lon, lat, k] of EUROPE_LIGHTS) cluster(lon, lat, k, Math.round(6 + 14 * k), 0.55, 0.55);
-  parts.push(`<g>${lights.join('')}</g>`);
+  for (const [, lon, lat, k] of EUROPE_LIGHTS) cluster(lon, lat, k, Math.round(6 + 14 * k), 0.55, 0.5);
+  globe.push(`<g>${lights.join('')}</g>`);
 
-  // Italy: a glowing coastline over a slightly lighter land, densely lit
-  parts.push(`<path d="${land}" fill="none" stroke="${C.peri}" stroke-opacity=".22" stroke-width="16" stroke-linejoin="round"/>`);
-  parts.push(`<path d="${land}" fill="none" stroke="${C.peri}" stroke-opacity=".4" stroke-width="6" stroke-linejoin="round"/>`);
-  parts.push(`<path d="${land}" fill="url(#italyNight)" stroke="#dfe7ff" stroke-opacity=".9" stroke-width="1.6" stroke-linejoin="round"/>`);
+  // Italy: real coastline (10m), a glow along it over a lighter land, densely lit
+  const italyD = GEO.italy.map((r) => ringPath(r, 0.9)).filter(Boolean).join(' ');
+  globe.push(`<path d="${italyD}" fill="none" stroke="${C.peri}" stroke-opacity=".2" stroke-width="14" stroke-linejoin="round"/>`);
+  globe.push(`<path d="${italyD}" fill="none" stroke="${C.peri}" stroke-opacity=".38" stroke-width="5" stroke-linejoin="round"/>`);
+  globe.push(`<path d="${italyD}" fill="url(#italyNight)" stroke="#e4eaff" stroke-opacity=".95" stroke-width="1.3" stroke-linejoin="round"/>`);
   const italy = [...CITIES.map(([n, lon, lat, k]) => ({ n, lon, lat, hub: k === 'hub' })), ...MORE_CITIES.map(([n, lon, lat]) => ({ n, lon, lat })), ...ITALY_MORE_LIGHTS.map(([n, lon, lat]) => ({ n, lon, lat }))];
   lights.length = 0;
-  for (const c of italy) cluster(c.lon, c.lat, c.hub ? 1.3 : 0.7, c.hub ? 30 : 12, 0.32, 1);
-  parts.push(`<g>${lights.join('')}</g>`);
+  for (const c of italy) cluster(c.lon, c.lat, c.hub ? 1.25 : 0.65, c.hub ? 30 : 12, 0.3, 1);
+  globe.push(`<g>${lights.join('')}</g>`);
 
   // the network: each city to its two nearest, faint
   const pts = italy.map((c) => ({ ...c, ...P(c.lon, c.lat) }));
@@ -508,39 +570,43 @@ function heroMap() {
       const key = [a.n, b.n].sort().join('|');
       if (seen.has(key)) continue;
       seen.add(key);
-      edges.push(`<path d="M${f(a.x)},${f(a.y)} L${f(b.x)},${f(b.y)}"/>`);
+      edges.push(`M${f(a.x)},${f(a.y)} L${f(b.x)},${f(b.y)}`);
     }
   }
-  parts.push(`<g fill="none" stroke="${C.light}" stroke-opacity=".22" stroke-width=".9">${edges.join('')}</g>`);
+  globe.push(`<path d="${edges.join(' ')}" fill="none" stroke="${C.light}" stroke-opacity=".2" stroke-width=".8"/>`);
 
-  // neon inside-out umbrellas over the cities: a coloured glow, a soft coloured copy, then the white mark
+  // neon inside-out umbrellas standing on the main cities (sized by the foreshortening), the rest are lights
   const neonCols = [C.peri, C.cyan, '#9fe4f7', C.light, C.indigo];
   const pulses = [];
-  const neon = pts.filter((c) => c.hub || NEON.has(c.n)).sort((a, b) => a.y - b.y);
+  const main = new Set(CITIES.map(([n]) => n));
+  const neon = pts.filter((c) => c.hub || (main.has(c.n) && NEON.has(c.n))).sort((a, b) => a.y - b.y);
   neon.forEach((c, i) => {
-    const w = c.hub ? 44 : 19 + ((i * 7) % 4) * 3;
+    const k = 0.7 + 0.45 * c.depth;
+    const w = (c.hub ? 34 : 17 + ((i * 7) % 4) * 2) * k;
     const col = c.hub ? C.white : neonCols[i % neonCols.length];
-    const rimY = c.y - w * 0.55;
-    parts.push(`<ellipse cx="${f(c.x)}" cy="${f(rimY + w * 0.2)}" rx="${f(w * 1.05)}" ry="${f(w * 0.8)}" fill="url(#neon)" opacity="${c.hub ? 1 : 0.85}"/>`);
-    parts.push(umbrella(c.x, rimY, w * 1.18, { fill: col, glow: false, opacity: 0.45 }).svg);
-    parts.push(umbrella(c.x, rimY, w, { fill: c.hub ? C.white : '#eef2ff', glow: false, opacity: 0.97 }).svg);
-    if (c.hub || i % 3 === 0) pulses.push({ x: f(c.x), y: f(c.y), hub: !!c.hub });
+    const rimY = c.y - w * 0.62;
+    globe.push(`<ellipse cx="${f(c.x)}" cy="${f(c.y)}" rx="${f(w * 0.5)}" ry="${f(w * 0.2)}" fill="url(#neon)" opacity=".9"/>`);
+    globe.push(`<ellipse cx="${f(c.x)}" cy="${f(rimY + w * 0.2)}" rx="${f(w * 1.0)}" ry="${f(w * 0.78)}" fill="url(#neon)" opacity="${c.hub ? 1 : 0.8}"/>`);
+    globe.push(umbrella(c.x, rimY, w * 1.18, { fill: col, glow: false, opacity: 0.45 }).svg);
+    globe.push(umbrella(c.x, rimY, w, { fill: c.hub ? C.white : '#eef2ff', glow: false, opacity: 0.97 }).svg);
+    if (c.hub || i % 2 === 0) pulses.push({ x: f(c.x), y: f(c.y), hub: !!c.hub });
   });
+  parts.push(`<g class="hm-globe" style="transform-box:view-box;transform-origin:${CX}px ${CY}px">${globe.join('\n')}</g>`);
 
   // ── people with inside-out umbrellas at natural size (same proportions as before), collecting the rain ──
   const bottom = H;
-  const scale = 0.7;
-  const uw = 127;
-  const xs = [330, 480, 630, 780, 930];
+  const scale = 0.56;
+  const uw = 102;
+  const xs = [240, 360, 480, 600, 720];
   const crowd = xs.map((handX, i) => {
-    const headY = 742 + Math.abs(i - 2) * 9;
+    const headY = 790 + Math.abs(i - 2) * 7;
     const side = i < 2 ? -1 : 1;
     const x = handX - side * 40 * scale;
     const s = uw / SYM.w;
     const rimY = headY - 10 - (SYM.grip - SYM.rim) * s;
     return { x, headY, side, handX, u: umbrella(handX, rimY, uw, { glow: false }) };
   });
-  parts.push(`<ellipse cx="630" cy="${H}" rx="520" ry="70" fill="url(#floor)"/>`);
+  parts.push(`<ellipse cx="480" cy="${H}" rx="440" ry="60" fill="url(#floor)"/>`);
   const overlay = [];
   for (const c of crowd) {
     parts.push(`<ellipse cx="${f(c.handX)}" cy="${f(c.u.rimY + 8)}" rx="${f(uw * 0.7)}" ry="${f(uw * 0.42)}" fill="url(#halo)"/>`);
@@ -552,18 +618,22 @@ function heroMap() {
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="t d">
 <title id="t">Rainmakers</title>
-<desc id="d">The Earth at night seen from space, with its glowing blue atmosphere: Europe and the Mediterranean are dotted with city lights and Italy, lit up, is covered with neon inside-out umbrellas, the Rainmakers mark; in the foreground five people hold big inside-out umbrellas and collect the rain.</desc>
+<desc id="d">The Earth at night seen from space, with its glowing blue atmosphere: on the curved surface of the globe Europe and the Mediterranean are dotted with city lights, and Italy, lit up from the Alps to Sicily, carries neon inside-out umbrellas, the Rainmakers mark, on its main cities; in the foreground five people hold big inside-out umbrellas and collect the rain.</desc>
 ${defs(`<radialGradient id="earth" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${LIMB}" r="${R * 0.32}"><stop offset="0" stop-color="#132b5e"/><stop offset=".25" stop-color="#0d1f45"/><stop offset=".6" stop-color="#0a1730"/><stop offset="1" stop-color="#071222"/></radialGradient>
   <radialGradient id="atmoRim" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${R + 46}"><stop offset="${f((R - 70) / (R + 46) * 1000) / 1000}" stop-color="${C.peri}" stop-opacity="0"/><stop offset="${f((R - 6) / (R + 46) * 1000) / 1000}" stop-color="#bcd0ff" stop-opacity=".75"/><stop offset="${f(R / (R + 46) * 1000) / 1000}" stop-color="#ffffff" stop-opacity=".95"/><stop offset="${f((R + 10) / (R + 46) * 1000) / 1000}" stop-color="#8fb0ff" stop-opacity=".55"/><stop offset="1" stop-color="${C.indigo}" stop-opacity="0"/></radialGradient>
   <radialGradient id="atmoWide" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${R + 260}"><stop offset="${f((R - 200) / (R + 260) * 1000) / 1000}" stop-color="${C.indigo}" stop-opacity="0"/><stop offset="${f(R / (R + 260) * 1000) / 1000}" stop-color="${C.indigo}" stop-opacity=".55"/><stop offset="1" stop-color="${C.indigo}" stop-opacity="0"/></radialGradient>
   <radialGradient id="cityGlow"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".4" stop-color="#9fb4ff" stop-opacity=".2"/><stop offset="1" stop-color="${C.peri}" stop-opacity="0"/></radialGradient>
   <radialGradient id="neon"><stop offset="0" stop-color="#ffffff" stop-opacity=".45"/><stop offset=".35" stop-color="#7fb8ff" stop-opacity=".28"/><stop offset="1" stop-color="${C.indigo}" stop-opacity="0"/></radialGradient>
-  <linearGradient id="italyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4fb0" stop-opacity=".55"/><stop offset="1" stop-color="#1b3a6c" stop-opacity=".7"/></linearGradient>
+  <linearGradient id="italyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3552b8" stop-opacity=".6"/><stop offset="1" stop-color="#1f3f78" stop-opacity=".75"/></linearGradient>
+  <linearGradient id="land" gradientUnits="userSpaceOnUse" x1="0" y1="${LIMB}" x2="0" y2="${H}"><stop offset="0" stop-color="#16294f" stop-opacity=".55"/><stop offset="1" stop-color="#1a3263" stop-opacity=".85"/></linearGradient>
+  <radialGradient id="airglow" gradientUnits="userSpaceOnUse" cx="${CX}" cy="${CY}" r="${R}"><stop offset="${f((R - 160) / R * 1000) / 1000}" stop-color="${C.peri}" stop-opacity="0"/><stop offset="1" stop-color="${C.peri}" stop-opacity=".22"/></radialGradient>
+  <linearGradient id="sunGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${W}" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".42" stop-color="#fff" stop-opacity=".42"/><stop offset=".72" stop-color="#fff" stop-opacity="1"/></linearGradient>
+  <mask id="sunSide" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="url(#sunGrad)"/></mask>
   <radialGradient id="floor"><stop offset="0" stop-color="${C.peri}" stop-opacity=".28"/><stop offset="1" stop-color="${C.peri}" stop-opacity="0"/></radialGradient>`)}
 ${parts.join('\n')}
 </svg>`;
   fs.writeFileSync(`${out}/hero-italy-map.svg`, svg);
-  return { W, H, overlay, pulses, from: 530 }; // the rain starts just above the umbrellas, never over the copy
+  return { W, H, overlay, pulses, from: 640, spin: { x: CX, y: CY } }; // rain starts just above the umbrellas, never over the copy
 }
 
 const result = { hero: hero(), shelter: shelter(), heroMap: heroMap() };
@@ -585,7 +655,7 @@ if (process.argv[4]) {
   fs.writeFileSync(
     process.argv[4],
     `// Generated by scripts/generate-art.cjs: do not edit by hand.\nexport const HERO_MAP_INNER =\n  ${JSON.stringify(inner)};\n\n` +
-      `export const HERO_MAP_COORDS = ${JSON.stringify({ width: m.W, height: m.H, from: m.from, targets: m.overlay, pulses: m.pulses })} as const;\n`,
+      `export const HERO_MAP_COORDS = ${JSON.stringify({ width: m.W, height: m.H, from: m.from, targets: m.overlay, pulses: m.pulses, spin: m.spin })} as const;\n`,
   );
 }
 

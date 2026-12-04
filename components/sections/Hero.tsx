@@ -30,7 +30,8 @@ function highlight(text: string, words: string[]) {
 
 export function Hero({ dict }: { dict: Dictionary }) {
   const h = dict.hero;
-  // 2026-12-01: Italy at night seen from space, lit by rainmakers (team banner); the photo / orbit options stay available
+  // 2026-12-01: Italy at night seen from space, lit by rainmakers (team banner); 2026-12-04: real coastlines on the curved
+  // globe, which rolls a little while the page scrolls (CSS). The photo / orbit options stay available
   const map = visuals.heroMap;
   const copy = (
     <div className="container hero__inner">

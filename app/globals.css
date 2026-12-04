@@ -8770,6 +8770,10 @@ main > section[id],
 }
 /* one column: the word sits to the right of the box, not over the units below it */
 @media (max-width: 960px) {
+  /* 2026-12-04: on phones the hidden word stuck out of the page and widened it (the hero looked cut on the right) */
+  .org-section {
+    overflow-x: clip;
+  }
   .org__purpose {
     left: calc(100% + 14px);
     top: 50%;
@@ -8920,10 +8924,49 @@ main > section[id],
 /* 2026-12-01 — hero: Italy at night seen from space (team banner). The art (1600 × 900, transparent sky) spans the
    bottom of the hero; the copy sits top left over the sky, left-aligned as in the banner. The hero is tall enough
    for the copy to clear the people and their umbrellas (their top is ~34% of the art height from the bottom). */
+/* 2026-12-04: the whole hero (copy, globe with all of Italy, the five rainmakers) fits one screen; the art is anchored
+   to the bottom and only its empty sky is cropped on wide, short screens. On short screens the copy shrinks with the
+   viewport height so that it stays above the umbrellas. */
 .hero--map {
   align-items: flex-start;
-  min-height: max(100svh, calc(600px + 19.5vw));
-  padding: calc(var(--header-h) + clamp(32px, 6vh, 72px)) 0 0;
+  min-height: 100svh;
+  padding: calc(var(--header-h) + clamp(20px, 5vh, 72px)) 0 0;
+  view-timeline: --rm-hero block;
+}
+.hero--map .hero__title {
+  font-size: min(clamp(2.05rem, 1.15rem + 2.7vw, 3.45rem), 7.2svh);
+  margin-bottom: min(28px, 2.6svh);
+}
+.hero--map .hero__eyebrow {
+  margin-bottom: min(16px, 1.6svh);
+}
+.hero--map .hero__lead {
+  font-size: min(var(--fs-lead), 2.6svh);
+}
+.hero--map .hero__ctas {
+  margin-top: min(36px, 3.6svh);
+}
+/* the globe rolls a few degrees around its centre while the hero scrolls away (scroll-driven CSS: no JS per frame);
+   .hm-globe = the surface in the SVG (transform-origin set inline by scripts/generate-art.cjs), .rain-art__spin = the
+   pulsing cities over it, rolled around the same point */
+.rain-art__spin {
+  position: absolute;
+  inset: 0;
+}
+@keyframes rm-globe-roll {
+  to {
+    transform: rotate(-4deg);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__planet .hm-globe,
+    .hero__planet .rain-art__spin {
+      animation: rm-globe-roll linear both;
+      animation-timeline: --rm-hero;
+      animation-range: exit 0% exit 100%;
+    }
+  }
 }
 .hero--map .hero__inner {
   z-index: 2;
@@ -8967,11 +9010,12 @@ main > section[id],
   .hero--map .hero__inner {
     width: 100%;
   }
-  /* below the copy, cropped to the people and Italy (x ≈ 230–1480 of 1600), its sky tucked under the copy */
+  /* below the copy, cropped to the people and Italy (x ≈ 170–1530 of 1600, 2026-12-04 globe), its sky tucked under
+     the copy */
   .hero__planet {
     position: relative;
-    width: 128%;
-    margin: -24vw 0 0 -18.4%;
+    width: 117.6%;
+    margin: -22vw 0 0 -12.5%;
   }
   .hero--map .hero__scroll {
     display: none;
