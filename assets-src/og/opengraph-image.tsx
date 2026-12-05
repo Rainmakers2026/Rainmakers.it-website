@@ -7,6 +7,11 @@ export const contentType = 'image/png';
 export const alt = 'Rainmakers — Innovation is a state of mind';
 
 /**
+ * 2026-12-05 (team request): the served preview (app/[locale]/opengraph-image.jpg = twitter-image.jpg) is now a capture
+ * of the real home hero (globe + Italy, Italian copy) at 1200×630 in headless Chrome, with the nav links, CTAs and
+ * scroll hint hidden, converted to JPEG (sharp, quality 82, ~63 KB). To refresh it, repeat that capture. The design
+ * below is the previous preview (rainforest photo), kept for reference only.
+ *
  * SOURCE of the link preview (Open Graph / Twitter, PRD §50), redrawn on 2026-11-27 (team request): the same scene as
  * the top of the home page — the rainforest photo of the hero (public/brand/og-hero.jpg: hero-rainforest.webp at
  * 1200×630 with the left shade baked in, since the OG renderer reads neither WebP nor gradients reliably) with its
