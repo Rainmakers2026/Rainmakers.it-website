@@ -4,10 +4,11 @@ export const hero: HeroCopy = {
   eyebrow: 'Il nostro scopo',
   title: 'Salvare la nostra',
   titleAccent: 'Nazione',
-  // a capo sulle rime (commento del documento di copy, 2026-11-22)
-  titleTail: 'in una sola generazione\ncon impatto, imprenditoria e innovazione.',
-  titleHighlights: ['Salvare', 'generazione', 'impatto', 'imprenditoria', 'innovazione'],
-  lead: 'Rainmakers catalizza l’azione di tutti gli abilitatori dell’ecosistema dell’innovazione italiano per far accadere l’innovazione in Italia. Tutti insieme. Qui. Ora.',
+  // a capo sulle rime (commento del documento di copy, 2026-11-22); 2026-12-07: l'ultima frase grande come le altre,
+  // in blu solo Nazione, generazione e innovazione (richiesta del team)
+  titleTail: 'in una sola generazione\ncon impatto, imprenditoria\ne innovazione.',
+  titleHighlights: ['generazione', 'innovazione'],
+  lead: 'Rainmakers catalizza l’azione di tutti gli abilitatori della rainforest italiana per far accadere l’innovazione in Italia. Tutti insieme. In Italia. Ora.',
   primaryCta: 'Inizia con noi',
   scrollLabel: 'Scorri verso il basso',
   visualLabel:

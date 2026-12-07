@@ -7,8 +7,8 @@ import type { FounderCopy } from '../types';
  */
 export const founder: FounderCopy = {
   eyebrow: 'The founder',
-  title: 'Business makes sense when it serves others.',
-  text: 'Building a company means making hard decisions, often alone. Francesco Inguscio founded Rainmakers in 2011 to bring together Italian entrepreneurs and innovators (the rainmakers) and pool their experience, expertise and relationships in the service of all the other Rainmakers and of Italian citizens.',
+  title: 'Business makes sense when it serves the community.',
+  text: 'Building a company means making hard decisions, often alone. Francesco Inguscio founded Rainmakers in 2011 to bring together and support Italian entrepreneurs and innovators (the rainmakers) and pool their experience, expertise and relationships in the service of all the other rainmakers and of Italian citizens.',
   name: 'Francesco Inguscio',
   role: 'Founder of Rainmakers',
   photoAlt: 'Francesco Inguscio, founder of Rainmakers',
@@ -21,7 +21,7 @@ export const founder: FounderCopy = {
   youtubeLabel: 'YouTube channel',
   substackLabel: 'Italian Rainmaker on Substack',
   portfolio: {
-    open: 'View the portfolio',
+    open: 'View the profile',
     title: 'Francesco Inguscio and Rainmakers portfolio',
     close: 'Close',
     prev: 'Previous slide',

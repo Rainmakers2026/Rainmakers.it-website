@@ -9021,3 +9021,32 @@ main > section[id],
     display: none;
   }
 }
+/* ==========================================================================
+   2026-12-07 — team edits
+   ========================================================================== */
+
+/* Hero: the last sentence is now as big as the rest (5 lines, blue only on Nazione / generazione / innovazione), so
+   the title is a little smaller on short screens to keep the whole hero in one screen; a deeper shadow keeps every
+   line readable over the atmosphere of the globe */
+.hero--map .hero__title {
+  font-size: min(clamp(1.9rem, 1.1rem + 2.5vw, 3.3rem), 6.1svh);
+  line-height: 1.06;
+  text-shadow: 0 2px 6px rgba(4, 10, 26, 0.65), 0 6px 28px rgba(4, 10, 26, 0.7);
+}
+.hero--map .hero__lead {
+  text-shadow: 0 1px 4px rgba(4, 10, 26, 0.7), 0 4px 18px rgba(4, 10, 26, 0.6);
+}
+
+/* "Cosa fa Rainmakers" chart: bigger names for the three branches (Giveback, Open Venture Building, Advisory) */
+.org__node strong {
+  font-size: clamp(1.2rem, 1rem + 0.7vw, 1.5rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+/* narrow phones: every title line (e.g. "con impatto, imprenditoria") stays on one line */
+@media (max-width: 440px) {
+  .hero--map .hero__title {
+    font-size: min(7.6vw, 2rem);
+  }
+}

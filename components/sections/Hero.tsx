@@ -44,18 +44,11 @@ export function Hero({ dict }: { dict: Dictionary }) {
         <span className="hero__accent">{h.titleAccent}</span>
         <br />
         {/* "\n" in the copy = a line break (rhymes Nazione / generazione / innovazione, copy review 2026-11-22) */}
-        {h.titleTail.split('\n').map((line, i, all) => (
+        {/* 2026-12-07: every line the same size (the smaller last line was hard to read over the globe) */}
+        {h.titleTail.split('\n').map((line, i) => (
           <span key={i}>
             {i > 0 ? <br /> : null}
-            {/* the last line is smaller, as in the team's banner (2026-12-01) */}
-            {map && all.length > 1 && i === all.length - 1 ? (
-              // one line, as wide as the line above (ClientEffects → [data-fit="prev"]), 2026-12-02
-              <span className="hero__title-plain hero__title-sub" data-fit="prev">
-                {highlight(line, h.titleHighlights)}
-              </span>
-            ) : (
-              <span className="hero__title-plain">{highlight(line, h.titleHighlights)}</span>
-            )}
+            <span className="hero__title-plain">{highlight(line, h.titleHighlights)}</span>
           </span>
         ))}
       </h1>

@@ -7,8 +7,8 @@ import type { FounderCopy } from '../types';
  */
 export const founder: FounderCopy = {
   eyebrow: 'Il fondatore',
-  title: 'L’impresa ha senso quando è al servizio degli altri.',
-  text: 'Costruire un’impresa significa prendere decisioni difficili, spesso da soli. Francesco Inguscio ha fondato Rainmakers nel 2011 per aggregare imprenditori e innovatori italiani (i rainmaker) e mettere a fattor comune le loro esperienze, competenze e relazioni al servizio di tutti gli altri Rainmaker e i cittadini italiani.',
+  title: 'L’impresa ha senso quando è al servizio della comunità.',
+  text: 'Costruire un’impresa significa prendere decisioni difficili, spesso da soli. Francesco Inguscio ha fondato Rainmakers nel 2011 per aggregare e supportare imprenditori e innovatori italiani (i rainmaker) e mettere a fattor comune le loro esperienze, competenze e relazioni al servizio di tutti gli altri rainmaker e i cittadini italiani.',
   name: 'Francesco Inguscio',
   role: 'Fondatore di Rainmakers',
   photoAlt: 'Francesco Inguscio, fondatore di Rainmakers',
@@ -21,7 +21,7 @@ export const founder: FounderCopy = {
   youtubeLabel: 'Canale YouTube',
   substackLabel: 'Italian Rainmaker su Substack',
   portfolio: {
-    open: 'Scopri il portfolio',
+    open: 'Scopri il profilo',
     title: 'Portfolio di Francesco Inguscio e Rainmakers',
     close: 'Chiudi',
     prev: 'Slide precedente',

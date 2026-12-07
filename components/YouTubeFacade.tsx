@@ -97,7 +97,8 @@ export function YouTubeFacade({
   }, [active, autoplayInView]);
 
   const origin = typeof window === 'undefined' ? '' : `&origin=${encodeURIComponent(window.location.origin)}`;
-  const params = autoplayInView ? `autoplay=1&mute=1&rel=0&playsinline=1&enablejsapi=1${origin}` : 'autoplay=1&rel=0';
+  // loop=1 needs playlist=<same id> on single videos (founder TEDx Padova talk in loop, team request 2026-12-07)
+  const params = autoplayInView ? `autoplay=1&mute=1&loop=1&playlist=${videoId}&rel=0&playsinline=1&enablejsapi=1${origin}` : 'autoplay=1&rel=0';
 
   return (
     <div className="yt" ref={box}>

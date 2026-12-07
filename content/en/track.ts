@@ -12,7 +12,7 @@ export const track: TrackCopy = {
   ],
   tribe: {
     title: 'Entrepreneurship – Open Venture Building',
-    intro: 'Startups created, co-founded or accelerated by Rainmakers.',
+    intro: 'A selection of startups created, co-founded or accelerated by Rainmakers.',
     statusLabels: {
       active: 'Portfolio',
       exit: 'Exit',
@@ -23,12 +23,12 @@ export const track: TrackCopy = {
   },
   giveback: {
     title: 'Impact – Giveback',
-    intro: 'Impact initiatives supporting the Italian Rainforest.',
+    intro: 'A selection of impact initiatives supporting the Italian Rainforest.',
     typeLabel: 'Giveback',
   },
   advisory: {
     title: 'Innovation – Advisory',
-    intro: 'Projects supporting the enablers of Italy’s innovation ecosystem.',
+    intro: 'A selection of projects supporting the enablers of Italy’s innovation ecosystem.',
     typeLabels: {
       corporate: 'Corporate',
       investor: 'Investors',

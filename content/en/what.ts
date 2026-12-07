@@ -37,7 +37,7 @@ export const what: WhatCopy = {
             name: 'Informative and educational activities',
             text: 'On building innovative businesses in Italy.',
             brand: 'Informative and educational activities',
-            lead: 'We share, free of charge, what we have learned in 15 years of startups and innovation, so that anyone who wants to build an innovative business in Italy starts out with the right information and skills.',
+            lead: 'We share, free of charge, what we have learned since 2011 about entrepreneurship and innovation, so that anyone who wants to build an innovative business in Italy starts out with the right information and skills.',
             points: [
               'Information on the Italian innovation world: the players, figures and trends of the ecosystem',
               'Training on entrepreneurship and innovation in Italy, for founders and aspiring entrepreneurs',
@@ -101,7 +101,6 @@ export const what: WhatCopy = {
               'Meaningful business: strong impact on the innovation ecosystem and on at least one of the 3 Ps',
               'Startup know-how and know-who as a competitive edge',
             ],
-            examples: ['Chi Odia Paga', 'Dottor Startup', 'Renditalia'],
             cta: { label: 'Send your pitch', path: 'startup' },
           },
         ],
