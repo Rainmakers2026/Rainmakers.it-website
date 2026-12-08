@@ -136,6 +136,37 @@ export function ClientEffects({ locale }: { locale: Locale }) {
           r.selectNodeContents(node);
           return r.getBoundingClientRect().width;
         };
+        // "ladder" (hero title, 2026-12-08): three lines, each a little longer than the one above. The last line keeps
+        // the CSS size (smaller if it would be wider than 52 % of the window (max 780 px) or the heading); the lines above are sized up
+        // to 80 % and 90 % of its width. Below 18 px (phones) the last line wraps instead of shrinking further.
+        if (el.dataset.fit === 'ladder') {
+          const lines = [...el.querySelectorAll<HTMLElement>('.hero__line')];
+          if (lines.length < 2) continue;
+          lines.forEach((l) => {
+            l.style.fontSize = '';
+            l.style.whiteSpace = 'nowrap'; // measured on one line
+          });
+          const base = parseFloat(getComputedStyle(el).fontSize);
+          // on wide screens the title stays in the sky on the left, clear of Italy on the globe
+          const cap = window.innerWidth > 900 ? Math.min(window.innerWidth * 0.52, 780) : Infinity;
+          const avail = Math.min(el.getBoundingClientRect().width, cap);
+          const last = lines[lines.length - 1];
+          const wLast = measure(last);
+          if (!(wLast > 0 && avail > 0)) continue;
+          const sLast = Math.max(18, base * Math.min(1, avail / wLast));
+          const goal = Math.min((wLast * sLast) / base, avail);
+          last.style.fontSize = `${sLast.toFixed(2)}px`;
+          last.style.whiteSpace = (wLast * sLast) / base <= avail + 1 ? 'nowrap' : 'normal';
+          const ratios = lines.length === 3 ? [0.8, 0.9] : [0.88];
+          lines.slice(0, -1).forEach((l, i) => {
+            const w = measure(l);
+            if (w > 0) {
+              l.style.fontSize = `${Math.min((base * ratios[i] * goal) / w, base * 2.4).toFixed(2)}px`;
+              l.style.whiteSpace = 'nowrap';
+            }
+          });
+          continue;
+        }
         // "prev": one line as wide as the line above it (hero title, last line — 2026-12-02)
         if (el.dataset.fit === 'prev') {
           const above = el.parentElement?.previousElementSibling;
@@ -161,7 +192,7 @@ export function ClientEffects({ locale }: { locale: Locale }) {
     const fitRo = fitEls.length && 'ResizeObserver' in window ? new ResizeObserver(() => fit()) : null;
     fitEls.forEach((el) => {
       // an inline parent has no box to observe: for "prev" watch the heading itself
-      const box = el.dataset.fit === 'prev' ? el.closest('h1, h2') : el.parentElement;
+      const box = el.dataset.fit === 'prev' ? el.closest('h1, h2') : el.dataset.fit === 'ladder' ? el : el.parentElement;
       if (box) fitRo?.observe(box);
     });
     fit();

@@ -39,21 +39,31 @@ export function Hero({ dict }: { dict: Dictionary }) {
       <p id={SECTION_IDS.purpose} className="hero__eyebrow intro-anim" style={{ animationDelay: '40ms' }}>
         {h.eyebrow}
       </p>
-      <h1 id="hero-title" className="hero__title intro-anim" style={{ animationDelay: '80ms' }}>
-        <span className="hero__title-plain">{highlight(h.title, h.titleHighlights)}</span>{' '}
-        <span className="hero__accent">{h.titleAccent}</span>
-        <br />
-        {/* "\n" in the copy = a line break (rhymes Nazione / generazione / innovazione, copy review 2026-11-22) */}
-        {/* 2026-12-07: every line the same size (the smaller last line was hard to read over the globe) */}
+      {/* "\n" in the copy = a line break (rhymes Nazione / generazione / innovazione, copy review 2026-11-22).
+          2026-12-08: three lines, each a little longer than the one above — the first two are sized up by
+          ClientEffects ([data-fit="ladder"]); without JavaScript every line has the CSS size */}
+      <h1 id="hero-title" className="hero__title intro-anim" style={{ animationDelay: '80ms' }} data-fit={map ? 'ladder' : undefined}>
+        <span className="hero__line">
+          <span className="hero__title-plain">{highlight(h.title, h.titleHighlights)}</span>{' '}
+          <span className="hero__accent">{h.titleAccent}</span>
+        </span>
         {h.titleTail.split('\n').map((line, i) => (
           <span key={i}>
-            {i > 0 ? <br /> : null}
-            <span className="hero__title-plain">{highlight(line, h.titleHighlights)}</span>
+            <br />
+            <span className="hero__line">
+              <span className="hero__title-plain">{highlight(line, h.titleHighlights)}</span>
+            </span>
           </span>
         ))}
       </h1>
+      {/* "\n" in the lead = a line break (2026-12-08: "…in Italia. / Tutti insieme. / In Italia. / Ora.") */}
       <p className="hero__lead intro-anim" style={{ animationDelay: '180ms' }}>
-        {h.lead}
+        {h.lead.split('\n').map((line, i) => (
+          <span key={i}>
+            {i > 0 ? <br /> : null}
+            {line}
+          </span>
+        ))}
       </p>
       <div className="hero__ctas intro-anim" style={{ animationDelay: '280ms' }}>
         <Cta href={`#${SECTION_IDS.connect}`} track="hero_cta_click" location="hero_primary">

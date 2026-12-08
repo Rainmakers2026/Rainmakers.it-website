@@ -4,9 +4,9 @@ export const hero: HeroCopy = {
   eyebrow: 'Our purpose',
   title: 'Saving our',
   titleAccent: 'country',
-  titleTail: 'in a single generation\nthrough impact, entrepreneurship\nand innovation.',
+  titleTail: 'in a single generation\nthrough impact, entrepreneurship and innovation.',
   titleHighlights: ['generation', 'innovation'],
-  lead: 'Rainmakers catalyses the work of every enabler of the Italian rainforest to make innovation happen in Italy. All together. In Italy. Now.',
+  lead: 'Rainmakers catalyses the work of every enabler of the Italian rainforest to make innovation happen in Italy.\nAll together.\nIn Italy.\nNow.',
   primaryCta: 'Get started',
   scrollLabel: 'Scroll down',
   visualLabel:

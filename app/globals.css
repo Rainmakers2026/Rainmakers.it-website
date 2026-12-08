@@ -9050,3 +9050,63 @@ main > section[id],
     font-size: min(7.6vw, 2rem);
   }
 }
+
+/* Founder portfolio, 2026-12-08 (team request): every logo whole and visible — the Accelerator slide fits without
+   scrolling (the panel below the Tribe has 5 logos per row, like the Tribe, tighter rows) and the badges sit inside
+   their cell; no black discs (Junior Jedi, StartuParty are white logos on the slide background) */
+.pf-logos--tribe {
+  gap: 12px 10px;
+}
+.pf-logos--tribe > li {
+  min-height: 50px;
+}
+.pf-logos--tribe.pf-logos--below > li {
+  flex-basis: calc(20% - 8px);
+}
+.pf-logos--below {
+  margin-top: 12px;
+}
+.pf-tribe__panel {
+  padding: 16px 10px 10px;
+}
+/* badges above the top-right corner of the logo, never over its lettering */
+.pf-logos--tribe .pf-badge {
+  top: -19px;
+  right: -6px;
+}
+.pf-logos--tribe > li {
+  padding-top: 8px;
+}
+@media (max-width: 860px) {
+  .pf-logos--tribe.pf-logos--below > li {
+    flex-basis: calc(33.33% - 7px);
+  }
+}
+/* phones: the popup grid had an implicit "auto" column, so the slides grew to their content's minimum width and the
+   right edge of every slide (text, logos, the "next" arrow) was cut off — one column that fits the dialog */
+.pf {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pf__viewport,
+.pf__nav {
+  min-width: 0;
+}
+.pf__arrow {
+  flex: none;
+}
+.pf__dots {
+  min-width: 0;
+}
+/* phones: the ten dots fit between the two arrows */
+@media (max-width: 480px) {
+  .pf__dots {
+    gap: 0;
+  }
+  .pf__dot {
+    width: 19px;
+  }
+  .pf__dot::before {
+    width: 8px;
+    height: 8px;
+  }
+}

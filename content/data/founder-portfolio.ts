@@ -168,10 +168,10 @@ export const portfolioSlides: PortfolioSlide[] = [
       ],
     ),
     logos: [
-      { name: 'Junior Jedi', src: 'site:juniorjedi.webp', look: 'black' },
+      { name: 'Junior Jedi', src: 'site:juniorjedi.webp' },
       { name: 'Startup Geeks', src: 'site:startupgeeks.webp' },
       { name: 'InnovUp', src: 'pf:innovup' },
-      { name: 'StartuParty', src: 'site:startuparty.webp', look: 'black' },
+      { name: 'StartuParty', src: 'site:startuparty.webp' },
       { name: 'Soldi Gratis', src: 'site:soldigratis.webp' },
       { name: 'Imprenditori anonimi', src: 'site:imprenditorianonimi.webp' },
       { name: 'Italian Rainforest', src: 'site:italianrainforest.webp' },

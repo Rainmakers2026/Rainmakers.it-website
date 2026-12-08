@@ -438,11 +438,11 @@ function heroMap() {
   // parallels and meridians, Italy foreshortened by the curvature. Its limb arcs across the hero; Italy sits on the near
   // side below the horizon, whole (Alps → Sicily) inside the art. Everything on the surface is grouped in .hm-globe,
   // which the page rolls a few degrees around the centre of the sphere while the hero scrolls away (CSS only).
-  const R = 3900;
-  const CX = 1190;
+  const R = 4500; // 2026-12-08: Italy ~15 % larger and more central (team request)
+  const CX = 1070;
   const LIMB = 405; // y of the top of the limb (the copy stays in the sky / on the dark night side)
   const CY = LIMB + R;
-  const ITALY_Y = 700; // where the centre of Italy (12.5°E, 42°N) lands
+  const ITALY_Y = 712; // where the centre of Italy (12.5°E, 42°N) lands
   const LON0 = 12.3;
   const LAT0 = 42 - deg(Math.asin((CY - ITALY_Y) / R)); // centre of the visible disc, far south of Italy
   const s0 = Math.sin(rad(LAT0));
