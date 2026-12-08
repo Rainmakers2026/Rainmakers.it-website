@@ -201,6 +201,9 @@ export const portfolioSlides: PortfolioSlide[] = [
       { name: 'Airlite', src: 'pf:airlite', badge: 'min' },
       { name: 'WAMI — Water with a mission', src: 'pf:wami', badge: 'min' },
       { name: 'Ncode', src: 'site:ncode.webp' },
+      // 2026-12-07 (team request): also shown here as partners, besides their place in the Tribe above
+      { name: 'Design Wanted', src: 'site:designwanted.webp' },
+      { name: 'Fornace', src: 'site:fornacestudio.webp' },
       { name: 'Mapadore', src: 'site:mapadore.webp', badge: 'off' },
       { name: 'Robo for IT', src: 'site:robo4it.webp', badge: 'off' },
       { name: 'bidtotrip', src: 'site:bidtotrip.webp', badge: 'off' },
