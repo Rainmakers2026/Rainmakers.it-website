@@ -3,7 +3,7 @@
 Persistent checkpoint of the CRM work: read this first after a context reset. Architecture and IDs:
 `docs/crm/RAINMAKERS_CRM_INTEGRATIONS_AND_AUTOMATIONS.md`. Never write secret values here.
 
-_Last update: 2026-12-01_
+_Last update: 2026-12-08_
 
 ## Phase log
 
@@ -63,3 +63,15 @@ still NOT installed → phases B–D still blocked.
 
 1. User: apply the SQL (phase 3), push the branch, share the Drive folder, verify `info@rainmakers.it` in Brevo.
 2. Then: run the Preview E2E with the 3 authorised test recipients (approval list in the final report), clean up the synthetic records by exact id.
+
+## Audit 2026-12-08 (final master prompt, slots 1–3 — real state, read-only)
+
+- Supabase: 2026-12-01 tracking columns still NOT applied (no `is_test`, `welcome_*`, `brevo_*` on the 4 request
+  tables) → real submissions fail; `pg_cron` / `pg_net` not installed (`supabase_vault` 0.3.1 present); MCP is
+  `read_only=true`, so Claude cannot apply SQL.
+- Brevo: senders `team@rainmakers.it` (active) and `info@italianrainforest.org` (Italian Rainforest, never used);
+  `info@rainmakers.it` NOT a sender; domain rainmakers.it NOT authenticated.
+- Google: tools@nuvolab.com signed in (Docs + Drive read-only OK); folder "SITO RAINMAKERS" → 0 results (not shared).
+- Preview alias https://rainmakers-preview-rainmakers3.vercel.app (commit 4dbe7ff): /it and /en `data-kpi-source="airtable"`
+  (KPI live from the master); `/api/cron/crm-sync` and `/api/cron/crm-master` → 401 without the secret.
+- Phases B–D of the master prompt stay blocked on the same user actions (SQL, extensions, Drive share, sender).
