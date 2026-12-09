@@ -11,6 +11,15 @@ export const site = {
 } as const;
 
 /**
+ * Permanent team Preview URL (user decision 2026-12-08, docs/preview-url.md): the short Vercel domain attached to the
+ * branch preview/rainmakers. PREVIEW_LEGACY_URL stays because integrations use it (Preview NEXT_PUBLIC_SITE_URL → DOI and
+ * unsubscribe links, Brevo webhook 2717970, Supabase scheduler SQL). Check both with `npm run -s preview:verify -- --all`.
+ * Never a deployment URL with a hash.
+ */
+export const PREVIEW_URL = 'https://rainmakers-preview.vercel.app';
+export const PREVIEW_LEGACY_URL = 'https://rainmakers-preview-rainmakers3.vercel.app';
+
+/**
  * Francesco Inguscio's personal blog, shown under the name "Italian Rainmaker" (PRD §13).
  * URL updated on 2026-10-12: francescoinguscio.substack.com returns 404; italianrainmaker.substack.com
  * is "Il Substack di Italian Rainmaker" (same name as the founder's YouTube channel) — TO CONFIRM with the team.

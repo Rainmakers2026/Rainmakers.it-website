@@ -3,6 +3,12 @@ import type { Dictionary, Locale } from '@/content/types';
 import { brand, facts, founderProfile, rainforest, site, socialProfiles } from '@/content/shared';
 import { ogLocale, otherLocale } from './i18n';
 
+/**
+ * Only the Production deployment may be indexed. Preview (the permanent preview URL included), development and local
+ * builds are noindex: meta robots here, Disallow in robots.txt and the X-Robots-Tag header in next.config.ts.
+ */
+export const isIndexable = process.env.VERCEL_ENV === 'production';
+
 export const localeUrl = (locale: Locale, path = '') => `${site.url}/${locale}${path}`;
 
 /**
@@ -41,6 +47,8 @@ export function buildMetadata(dict: Dictionary, path = '', overrides: Partial<Me
     robots: { index: true, follow: true },
     formatDetection: { telephone: false, email: false, address: false },
     ...overrides,
+    // outside Production nothing is indexable, whatever the page asks
+    ...(isIndexable ? {} : { robots: { index: false, follow: false } }),
   };
 }
 

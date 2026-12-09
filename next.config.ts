@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV !== 'production';
+const buildCommit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.RM_BUILD_COMMIT || '';
 
 // Inline scripts are limited to JSON-LD, the reveal bootstrap and Next's own runtime.
 const csp = [
@@ -25,6 +26,11 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()' },
+  // Preview / development: never indexed (lib/seo.ts isIndexable)
+  ...(process.env.VERCEL_ENV === 'production' ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]),
+  // built commit (Git builds: VERCEL_GIT_COMMIT_SHA; CLI deploys: --build-env RM_BUILD_COMMIT=<sha>), so
+  // scripts/verify-preview.ts can check that the preview serves the expected version. Public repo: not a secret.
+  ...(buildCommit ? [{ key: 'X-Rm-Build', value: buildCommit.slice(0, 12) }] : []),
 ];
 
 const nextConfig: NextConfig = {
