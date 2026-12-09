@@ -6,7 +6,8 @@ import { NEWSLETTER_CONSENT_VERSION } from '@/lib/options';
 import { brevoConfig } from '@/lib/brevo/client';
 import { sendTransactional } from '@/lib/brevo/transactional';
 import { confirmationEmail } from '@/lib/brevo/templates';
-import { isTestEnvironment, mayEmail } from './config';
+import { doiTemplate, isTestEnvironment, mayEmail } from './config';
+import { sendTemplate } from './brevo';
 import { getRow, insertRow, selectRows, updateRow } from './store';
 
 /**
@@ -50,6 +51,18 @@ export interface SubscriberRow {
 
 export type SubscribeState = 'pending' | 'pending_recent' | 'already' | 'email_failed' | 'error';
 
+/** Confirmation page of one locale; the same signed token for every link of one request. */
+export const confirmPageUrl = (baseUrl: string, locale: Locale, token: string) => `${baseUrl}/${locale}/newsletter/confirm?token=${token}`;
+
+/**
+ * Double opt-in email. BREVO_DOI_TEMPLATE_ID=18 → Brevo template 18 with DOIurl (the subscription's language),
+ * DOIurl_IT, DOIurl_EN, FIRSTNAME, LASTNAME; unset → the HTML of lib/brevo/templates.ts. The links open a page that
+ * confirms only on an explicit click (POST), never on load. Same protections as every email: Preview allowlist
+ * (CRM_TEST_RECIPIENTS), CRM_EMAIL_DRY_RUN, Rainmakers templates only. An ambiguous template error (timeout, 5xx, 429)
+ * may hide an accepted email: no automatic HTML fallback then, and a new request is accepted only after 10 minutes.
+ * Only a refusal of the template itself (HTTP 400 / 404: missing, inactive or invalid template) falls back to the HTML
+ * once; authentication / permission errors (401, 403) and any other error never do.
+ */
 async function sendConfirmationEmail(row: SubscriberRow, baseUrl: string): Promise<boolean> {
   const locale: Locale = row.locale === 'en' ? 'en' : 'it';
   const token = confirmToken(row.id, CONFIRM_TTL_HOURS);
@@ -59,13 +72,42 @@ async function sendConfirmationEmail(row: SubscriberRow, baseUrl: string): Promi
     return false;
   }
   if (!brevoConfig()) return false;
-  const url = `${baseUrl}/${locale}/newsletter/confirm?token=${token}`;
-  const sent = await sendTransactional(row.email, confirmationEmail(locale, url, CONFIRM_TTL_HOURS), 'newsletter-confirmation');
+  const urls = { it: confirmPageUrl(baseUrl, 'it', token), en: confirmPageUrl(baseUrl, 'en', token) };
+  const attempt = Number(row.confirmation_attempts ?? 0) + 1;
+
+  let sent: boolean | null = null; // null = template not used / definitely refused → HTML
+  let ambiguous = false;
+  const doi = doiTemplate();
+  if (doi.state === 'invalid') console.error('[newsletter] BREVO_DOI_TEMPLATE_ID refused (Rainmakers DOI template is 18): HTML confirmation used');
+  if (doi.state === 'on') {
+    const r = await sendTemplate({
+      templateId: doi.id,
+      email: row.email,
+      name: [row.first_name, row.last_name].filter(Boolean).join(' ') || null,
+      tag: `rm-doi-${row.id}-${attempt}`,
+      params: { DOIurl: urls[locale], DOIurl_IT: urls.it, DOIurl_EN: urls.en, FIRSTNAME: row.first_name ?? '', LASTNAME: row.last_name ?? '' },
+    });
+    if (r.ok) sent = true;
+    else if (r.retryable) {
+      console.error('[newsletter] DOI template send ambiguous, no fallback', r.error);
+      sent = false;
+      ambiguous = true;
+    } else if (/^http_(400|404)(_|$)/.test(r.error)) console.error('[newsletter] DOI template refused, HTML fallback', r.error);
+    else {
+      // 401/403 (key, permission, IP), template_not_allowed, anything else: the HTML would fail the same way or must not
+      // replace the template — no fallback, the error is logged and the person can ask again
+      console.error('[newsletter] DOI template error, no fallback', r.error);
+      sent = false;
+    }
+  }
+  if (sent === null) sent = (await sendTransactional(row.email, confirmationEmail(locale, urls[locale], CONFIRM_TTL_HOURS), 'newsletter-confirmation')).ok;
+
   await updateRow('newsletter_subscribers', row.id, {
-    confirmation_sent_at: sent.ok ? new Date().toISOString() : row.confirmation_sent_at,
-    confirmation_attempts: Number(row.confirmation_attempts ?? 0) + 1,
+    // ambiguous: maybe delivered — recorded as sent, so a new request within 10 minutes is 'pending_recent', not a duplicate
+    confirmation_sent_at: sent || ambiguous ? new Date().toISOString() : row.confirmation_sent_at,
+    confirmation_attempts: attempt,
   });
-  return sent.ok;
+  return sent;
 }
 
 /** Subscribe request (dedicated form, or the separate box of a request form). */

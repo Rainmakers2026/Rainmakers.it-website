@@ -4,16 +4,21 @@
  *   npx tsx scripts/editorial/gdi-issue.ts prepare  --id gdi-2026-12 --doc <Google Doc URL or id> [--category "Articoli"] [--date 2026-12-15]
  *   npx tsx scripts/editorial/gdi-issue.ts campaign --id gdi-2026-12          # Brevo campaign DRAFT on list 6 (created or updated)
  *   npx tsx scripts/editorial/gdi-issue.ts publish  --id gdi-2026-12          # article visible on /news after commit + deploy
- *   npx tsx scripts/editorial/gdi-issue.ts test-send --id gdi-2026-12 --to a@b.it[,c@d.it]   # Brevo test email to named addresses
+ *   npx tsx scripts/editorial/gdi-issue.ts test-send --id gdi-2026-12 --to a@b.it[,c@d.it] --i-approve-test-send   # test email to named addresses
  *   npx tsx scripts/editorial/gdi-issue.ts send     --id gdi-2026-12 --i-approve-sending-to-the-list
  *   npx tsx scripts/editorial/gdi-issue.ts status   --id gdi-2026-12
  *
- * The Google Doc is read READ-ONLY with the global reader (~/.rainmakers-google, account tools@nuvolab.com). Document
+ * The Google Doc is read READ-ONLY with the global reader (~/.rainmakers-google, account tecnico di lettura). Document
  * convention: first tab (or a tab named "IT") = Italian, optional tab "EN"; the Title / first heading is the title, the
  * first normal paragraph the summary, the rest the body (sub-headings kept). Pending suggestions stop the import: they
  * must be accepted or rejected in the Doc first (or pass --use-original-text).
  * State lives in content/news/articles.json (one entry per editorial id): re-running a step updates, never duplicates;
  * a campaign already sent is never sent again. Credentials come from .env.local and are never printed.
+ *
+ * Brevo key: ONLY the dedicated editorial key BREVO_GDI_API_KEY ("RAINMAKERS - GOCCE DI INNOVAZIONE": Email campaigns
+ * All, Contacts Read, Account Read), kept apart from the website key BREVO_API_KEY (transactional + contacts, no
+ * campaigns). Used only locally from .env.local, never on Vercel. Campaigns go ONLY to list 6 (checked when the draft
+ * is written and again on Brevo right before sending); every real send — test or list — needs an explicit flag.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -24,8 +29,41 @@ import type { NewsArticle, NewsArticleText } from '../../lib/news';
 const ROOT = join(__dirname, '..', '..');
 const STORE = join(ROOT, 'content', 'news', 'articles.json');
 const READER = join(homedir(), '.rainmakers-google', 'google_docs_reader.py');
-const GDI_LIST_ID = 6; // "Lista nuovi iscritti a Gocce di Innovazione" — never Rainforest Radar (7)
-const FORBIDDEN_LISTS = new Set([7, 14]);
+export const GDI_LIST_ID = 6; // "Lista nuovi iscritti a Gocce di Innovazione" — the only list Rainmakers campaigns may target
+export const GDI_KEY_ENV = 'BREVO_GDI_API_KEY';
+
+/** Campaign list: always 6. Any other value of BREVO_GDI_LIST_ID (Rainforest Radar 7, 14, the request lists 9–12…) is refused. */
+export function gdiListId(configured: string | undefined): number {
+  const id = configured === undefined || configured.trim() === '' ? GDI_LIST_ID : Number(configured);
+  if (id !== GDI_LIST_ID) throw new Error(`list ${configured} not allowed: Gocce di Innovazione campaigns go only to list ${GDI_LIST_ID}`);
+  return GDI_LIST_ID;
+}
+
+/** The campaign as Brevo has it right now must target list 6 only (no other list, no segment) before any send. */
+export function assertGdiRecipients(campaign: Record<string, unknown>): void {
+  const r = (campaign.recipients ?? {}) as { lists?: unknown; listIds?: unknown; segments?: unknown; segmentIds?: unknown };
+  const lists = (Array.isArray(r.lists) ? r.lists : Array.isArray(r.listIds) ? r.listIds : []).map(Number);
+  const segments = [r.segments, r.segmentIds].filter((x) => Array.isArray(x) && x.length);
+  if (lists.length !== 1 || lists[0] !== GDI_LIST_ID || segments.length) {
+    throw new Error(`refused: the campaign targets lists [${lists.join(', ')}]${segments.length ? ' and segments' : ''}, not only list ${GDI_LIST_ID}`);
+  }
+}
+
+/** The only sender of the campaigns: the authenticated info@rainmakers.it (not any address of the domain). */
+export const GDI_SENDER_EMAIL = 'info@rainmakers.it';
+export function gdiSender(email: string | undefined, name: string | undefined): { name: string; email: string } {
+  const address = (email ?? '').trim().toLowerCase();
+  if (address !== GDI_SENDER_EMAIL) throw new Error(`campaign sender must be ${GDI_SENDER_EMAIL}`);
+  return { name: name || 'Il team di Rainmakers', email: GDI_SENDER_EMAIL };
+}
+
+/** The editorial key only: refused if missing or identical to the website key (no shared key). */
+export function gdiKey(read: (name: string) => string | undefined): string {
+  const key = read(GDI_KEY_ENV);
+  if (!key) throw new Error(`${GDI_KEY_ENV} missing in .env.local (dedicated key "RAINMAKERS - GOCCE DI INNOVAZIONE")`);
+  if (key === read('BREVO_API_KEY')) throw new Error(`${GDI_KEY_ENV} must be the dedicated editorial key, not the website key BREVO_API_KEY`);
+  return key;
+}
 
 // ── document → article (pure, unit-tested) ──
 interface Para { style?: string; heading_level?: number | null; original_text: string; suggested_text?: string; has_suggestions?: boolean }
@@ -84,8 +122,7 @@ function env(name: string): string | undefined {
   return m ? m[1].trim().replace(/^"|"$/g, '') : undefined;
 }
 async function brevo(method: string, path: string, body?: unknown) {
-  const key = env('BREVO_API_KEY');
-  if (!key) throw new Error('BREVO_API_KEY missing in .env.local');
+  const key = gdiKey(env);
   const res = await fetch(`https://api.brevo.com/v3${path}`, {
     method,
     headers: { 'api-key': key, 'content-type': 'application/json', accept: 'application/json' },
@@ -152,13 +189,12 @@ async function main() {
   if (cmd === 'campaign') {
     if (a.newsletter?.status === 'sent') throw new Error('the campaign of this issue was already sent: nothing to change');
     const site = (env('NEWS_PUBLIC_SITE_URL') ?? env('NEXT_PUBLIC_SITE_URL') ?? 'https://rainmakers.it').replace(/\/$/, '');
-    const listId = Number(env('BREVO_GDI_LIST_ID') ?? GDI_LIST_ID);
-    if (FORBIDDEN_LISTS.has(listId)) throw new Error('list not allowed');
+    const listId = gdiListId(env('BREVO_GDI_LIST_ID'));
     const payload = {
       name: `Gocce di Innovazione – ${id}`,
       subject: a.it.title,
       previewText: a.it.summary.slice(0, 140),
-      sender: { name: env('BREVO_NEWSLETTER_SENDER_NAME') ?? 'Il team di Rainmakers', email: env('BREVO_NEWSLETTER_SENDER_EMAIL') ?? env('BREVO_FROM_EMAIL') },
+      sender: gdiSender(env('BREVO_NEWSLETTER_SENDER_EMAIL') ?? env('BREVO_FROM_EMAIL'), env('BREVO_NEWSLETTER_SENDER_NAME')),
       htmlContent: campaignHtml(a, site),
       recipients: { listIds: [listId] },
       tag: `rm-gdi-${id}`,
@@ -185,6 +221,7 @@ async function main() {
   if (cmd === 'test-send') {
     const to = (arg('to') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     if (!to.length || !a.newsletter?.brevoCampaignId) throw new Error('--to a@b.it required, and a campaign draft (run campaign first)');
+    if (!flag('i-approve-test-send')) throw new Error('refused: a test email is a real email — add --i-approve-test-send after approval');
     await brevo('POST', `/emailCampaigns/${a.newsletter.brevoCampaignId}/sendTest`, { emailTo: to });
     console.log(`test email of campaign ${a.newsletter.brevoCampaignId} sent to ${to.length} named address(es)`);
     return;
@@ -200,6 +237,7 @@ async function main() {
       update({ newsletter: { ...a.newsletter, status: 'sent' } });
       throw new Error(`campaign is "${String(current.status)}": not sent again (state recorded)`);
     }
+    assertGdiRecipients(current); // edited by hand in Brevo? never to another list or segment
     await brevo('POST', `/emailCampaigns/${a.newsletter.brevoCampaignId}/sendNow`);
     update({ newsletter: { ...a.newsletter, status: 'sent', sentAt: new Date().toISOString() } });
     console.log(`campaign ${a.newsletter.brevoCampaignId} sent to the Gocce di Innovazione list`);

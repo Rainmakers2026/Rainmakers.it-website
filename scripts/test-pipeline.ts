@@ -25,6 +25,7 @@ const calls: { url: string; method: string; body: unknown }[] = [];
 let failAirtable = 0;
 let failBrevoContacts = 0;
 let brevoEmailMode: 'ok' | 'fail' | 'lost' = 'ok';
+let brevoDoiMode: 'ok' | 'fail' | 'lost' | 'unauthorized' | 'forbidden' = 'ok';
 const brevoEvents: Record<string, string> = {};
 let uid = 0;
 const newId = () => `00000000-0000-4000-8000-${String(++uid).padStart(12, '0')}`;
@@ -103,6 +104,14 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     }
     if (url.pathname.endsWith('/contacts/remove')) return json({ contacts: { success: body.emails } }, 201);
     if (url.pathname === '/v3/smtp/email') {
+      if (body.templateId === 18) {
+        // double opt-in template: 400 = definite refusal, 504 = ambiguous (maybe accepted)
+        if (brevoDoiMode === 'fail') return json({ code: 'invalid_parameter' }, 400);
+        if (brevoDoiMode === 'lost') return json({ code: 'gateway_timeout' }, 504);
+        if (brevoDoiMode === 'unauthorized') return json({ code: 'unauthorized' }, 401);
+        if (brevoDoiMode === 'forbidden') return json({ code: 'permission_denied' }, 403);
+        return json({ messageId: '<msg-doi@brevo>' }, 201);
+      }
       if (body.templateId) {
         if (brevoEmailMode === 'fail') return json({ code: 'invalid_parameter' }, 400);
         brevoEvents[body.tags[0]] = '<msg-welcome@brevo>';
@@ -152,6 +161,7 @@ async function test(name: string, fn: () => Promise<void> | void) {
   failAirtable = 0;
   failBrevoContacts = 0;
   brevoEmailMode = 'ok';
+  brevoDoiMode = 'ok';
   await fn();
   n++;
   process.stdout.write(`✓ ${name}\n`);
@@ -429,6 +439,182 @@ async function main() {
       delete process.env.BREVO_WELCOME_SENDER_EMAIL;
     }
   });
+
+  // ── Double opt-in with Brevo template 18 (BREVO_DOI_TEMPLATE_ID) ──
+  process.env.CRM_TEST_RECIPIENTS += ', doi-401@example.com, doi-403@example.com, doi-it@example.com, doi-en@example.com, doi-lost@example.com, doi-fail@example.com, doi-bad@example.com, doi-dry@example.com, doi-sw1@example.com, doi-sw2@example.com';
+  type Mail = { templateId?: number; params?: Record<string, string>; htmlContent?: string; subject?: string; to: { email: string }[]; tags: string[] };
+  const mails = () => of('api.brevo.com', '/smtp/email').map((c) => c.body as Mail);
+  const subscribeAs = async (email: string, locale: 'it' | 'en', firstName = 'Ada') =>
+    ({ state: ((await (await newsletter.POST(postJson('/api/newsletter', { email, firstName, lastName: 'Bianchi', interests: [], locale, consent: true, elapsedMs: 5000 }))).json()) as { state: string }).state });
+  const rowOf = (email: string) => db.newsletter_subscribers.find((r) => r.email === email)!;
+  const tokenOf = (url: string) => new URL(url).searchParams.get('token')!;
+  process.env.BREVO_DOI_TEMPLATE_ID = '18';
+
+  await test('20. DOI IT: template 18, DOIurl = IT page, DOIurl_IT / DOIurl_EN with the same token, names; nothing else before confirming', async () => {
+    assert.deepEqual(await subscribeAs('doi-it@example.com', 'it'), { state: 'pending' });
+    const row = rowOf('doi-it@example.com');
+    assert.equal(row.subscription_status, 'PENDING');
+    assert.ok(row.confirmation_sent_at, 'confirmation recorded');
+    const m = mails();
+    assert.equal(m.length, 1, 'one email only');
+    assert.equal(m[0].templateId, 18);
+    assert.ok(!m[0].htmlContent && !m[0].subject, 'template content and subject, not the HTML fallback');
+    assert.equal(m[0].to[0].email, 'doi-it@example.com');
+    const p = m[0].params!;
+    assert.deepEqual(Object.keys(p).sort(), ['DOIurl', 'DOIurl_EN', 'DOIurl_IT', 'FIRSTNAME', 'LASTNAME']);
+    assert.equal(p.DOIurl, p.DOIurl_IT);
+    assert.match(p.DOIurl_IT, /^https:\/\/site\.example\.test\/it\/newsletter\/confirm\?token=/);
+    assert.match(p.DOIurl_EN, /^https:\/\/site\.example\.test\/en\/newsletter\/confirm\?token=/);
+    assert.equal(tokenOf(p.DOIurl_IT), tokenOf(p.DOIurl_EN), 'same signed token for both languages');
+    assert.equal(p.FIRSTNAME, 'Ada');
+    assert.equal(p.LASTNAME, 'Bianchi');
+    await settle();
+    assert.equal(of('api.airtable.com').length, 0, 'no Airtable before confirming');
+    assert.equal(of('api.brevo.com', '/v3/contacts').length, 0, 'not in list 6 before confirming');
+    assert.ok(!mails().some((x) => x.templateId === BREVO_TEMPLATE.newsletter_subscribers), 'no welcome before confirming');
+  });
+
+  await test('21. DOI EN: DOIurl = EN page; IT and EN links both present', async () => {
+    assert.deepEqual(await subscribeAs('doi-en@example.com', 'en', 'John'), { state: 'pending' });
+    const p = mails()[0].params!;
+    assert.equal(p.DOIurl, p.DOIurl_EN);
+    assert.match(p.DOIurl, /\/en\/newsletter\/confirm\?token=/);
+    assert.match(p.DOIurl_IT, /\/it\/newsletter\/confirm\?token=/);
+    assert.equal(p.FIRSTNAME, 'John');
+  });
+
+  await test('22. DOI tokens: GET never confirms; expired / altered refused; POST from the EN button confirms → Airtable, list 6, welcome 5, team notice; repeat → no duplicate', async () => {
+    const row = rowOf('doi-en@example.com');
+    calls.length = 0;
+    await subscribeAs('doi-en@example.com', 'en', 'John'); // within 10 minutes: no new email
+    assert.equal(mails().length, 0, 'pending_recent: no second confirmation');
+    const sent = links.confirmToken(row.id, 48)!;
+    const get = confirmRoute.GET();
+    assert.equal(get.status, 405, 'opening a link (GET) does not confirm');
+    assert.equal(row.subscription_status, 'PENDING');
+    const expired = links.confirmToken(row.id, -1)!;
+    assert.equal((await (await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: expired }))).json()).state, 'expired');
+    const altered = sent.slice(0, -2) + (sent.endsWith('AA') ? 'BB' : 'AA');
+    assert.equal((await (await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: altered }))).json()).state, 'invalid');
+    assert.equal(row.subscription_status, 'PENDING');
+    const r = await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: sent }));
+    assert.equal((await r.json()).state, 'confirmed');
+    await settle();
+    assert.equal(row.subscription_status, 'SUBSCRIBED');
+    assert.equal(row.double_opt_in_confirmed, true);
+    assert.equal(row.airtable_sync_status, 'SYNCED');
+    assert.deepEqual((of('api.brevo.com', '/v3/contacts')[0].body as { listIds: number[] }).listIds, [6]);
+    const welcome = mails().filter((x) => x.templateId === 5);
+    assert.equal(welcome.length, 1, 'welcome 5 once');
+    assert.ok(mails().some((x) => !x.templateId && x.tags[0] === 'newsletter-team'), 'internal notice of the confirmed subscription');
+    calls.length = 0;
+    assert.equal((await (await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: sent }))).json()).state, 'already_confirmed');
+    await settle();
+    assert.equal(mails().length, 0, 'second click: no welcome, no notice');
+    assert.equal(of('api.brevo.com', '/v3/contacts').length, 0);
+  });
+
+  await test('23. DOI ambiguous error (504): no HTML fallback, no duplicate; a new request within 10 min sends nothing', async () => {
+    brevoDoiMode = 'lost';
+    assert.deepEqual(await subscribeAs('doi-lost@example.com', 'it'), { state: 'email_failed' });
+    assert.equal(mails().length, 1, 'only the template attempt');
+    assert.equal(mails()[0].templateId, 18);
+    assert.ok(rowOf('doi-lost@example.com').confirmation_sent_at, 'maybe delivered: recorded');
+    calls.length = 0;
+    brevoDoiMode = 'ok';
+    assert.deepEqual(await subscribeAs('doi-lost@example.com', 'it'), { state: 'pending_recent' });
+    assert.equal(mails().length, 0);
+  });
+
+  await test('24. DOI definite refusal (400): HTML confirmation once, same link; unset variable → HTML', async () => {
+    brevoDoiMode = 'fail';
+    assert.deepEqual(await subscribeAs('doi-fail@example.com', 'en'), { state: 'pending' });
+    const m = mails();
+    assert.equal(m.length, 2);
+    assert.equal(m[0].templateId, 18);
+    assert.ok(!m[1].templateId);
+    assert.match(m[1].htmlContent!, /\/en\/newsletter\/confirm\?token=/);
+    calls.length = 0;
+    delete process.env.BREVO_DOI_TEMPLATE_ID;
+    try {
+      const row = rowOf('doi-fail@example.com');
+      row.confirmation_sent_at = new Date(Date.now() - 11 * 60_000).toISOString();
+      assert.deepEqual(await subscribeAs('doi-fail@example.com', 'en'), { state: 'pending' });
+      assert.equal(mails().length, 1);
+      assert.ok(!mails()[0].templateId, 'no variable: HTML built by the code');
+    } finally {
+      process.env.BREVO_DOI_TEMPLATE_ID = '18';
+    }
+  });
+
+  await test('24b. DOI 401 / 403 (key, permission): no HTML fallback, nothing else sent, error logged', async () => {
+    for (const [mode, email] of [['unauthorized', 'doi-401@example.com'], ['forbidden', 'doi-403@example.com']] as const) {
+      calls.length = 0;
+      brevoDoiMode = mode;
+      assert.deepEqual(await subscribeAs(email, 'it'), { state: 'email_failed' });
+      assert.equal(mails().length, 1, `${mode}: the template attempt only`);
+      assert.equal(mails()[0].templateId, 18);
+      assert.equal(rowOf(email).confirmation_sent_at, null, 'not recorded as sent');
+      assert.ok(logs.some((l) => l.includes('no fallback')));
+    }
+  });
+
+  await test('25. BREVO_DOI_TEMPLATE_ID other than 18 (e.g. Italian Rainforest 10/11) → never sent, HTML used, logged', async () => {
+    const brevo = await import('../lib/pipeline/brevo');
+    for (const id of [2, 10, 11, 99]) assert.deepEqual(await brevo.sendTemplate({ templateId: id, email: 'a@b.it', name: null, tag: 't', params: {} }), { ok: false, error: 'template_not_allowed', retryable: false });
+    calls.length = 0;
+    process.env.BREVO_DOI_TEMPLATE_ID = '11';
+    try {
+      assert.deepEqual(await subscribeAs('doi-bad@example.com', 'it'), { state: 'pending' });
+      assert.equal(mails().length, 1);
+      assert.ok(!mails()[0].templateId);
+      assert.ok(logs.some((l) => l.includes('BREVO_DOI_TEMPLATE_ID refused')));
+    } finally {
+      process.env.BREVO_DOI_TEMPLATE_ID = '18';
+    }
+  });
+
+  await test('26. DOI protections: CRM_EMAIL_DRY_RUN → simulated, nothing sent; Preview: address outside CRM_TEST_RECIPIENTS → nothing sent', async () => {
+    process.env.CRM_EMAIL_DRY_RUN = '1';
+    try {
+      assert.deepEqual(await subscribeAs('doi-dry@example.com', 'it'), { state: 'pending' });
+      assert.equal(mails().length, 0);
+    } finally {
+      delete process.env.CRM_EMAIL_DRY_RUN;
+    }
+    assert.deepEqual(await subscribeAs('stranger@example.org', 'it'), { state: 'email_failed' });
+    assert.equal(mails().length, 0, 'never to an address outside the allowlist');
+  });
+
+  await test('27. kill switches after confirming: Brevo sync off → no list, no welcome (Airtable still); welcome off → list only', async () => {
+    const confirmAs = async (email: string) => {
+      await subscribeAs(email, 'it');
+      const row = rowOf(email);
+      calls.length = 0;
+      await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: links.confirmToken(row.id, 48)! }));
+      await settle();
+      return row;
+    };
+    process.env.CRM_SYNC_BREVO_ENABLED = '0';
+    try {
+      const row = await confirmAs('doi-sw1@example.com');
+      assert.equal(row.subscription_status, 'SUBSCRIBED');
+      assert.equal(row.airtable_sync_status, 'SYNCED');
+      assert.equal(of('api.brevo.com', '/v3/contacts').length, 0);
+      assert.ok(!mails().some((x) => x.templateId === 5));
+    } finally {
+      process.env.CRM_SYNC_BREVO_ENABLED = '1';
+    }
+    process.env.CRM_WELCOME_ENABLED = '0';
+    try {
+      await confirmAs('doi-sw2@example.com');
+      assert.equal(of('api.brevo.com', '/v3/contacts').length, 1);
+      assert.ok(!mails().some((x) => x.templateId === 5));
+    } finally {
+      process.env.CRM_WELCOME_ENABLED = '1';
+    }
+  });
+  delete process.env.BREVO_DOI_TEMPLATE_ID;
 
   console.error = origError;
   console.log(`\n${n} pipeline tests passed`);

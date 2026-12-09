@@ -1,6 +1,6 @@
 import 'server-only';
 import { emailDryRun } from '@/lib/brevo/client';
-import { BREVO_FORBIDDEN_LISTS, BREVO_FORBIDDEN_TEMPLATES } from './config';
+import { BREVO_ALLOWED_TEMPLATES, BREVO_FORBIDDEN_LISTS, BREVO_FORBIDDEN_TEMPLATES } from './config';
 
 /**
  * Supabase → Brevo. Contacts are created or updated and ADDED to one list (other list memberships, blocklist and
@@ -70,15 +70,18 @@ export async function removeFromList(email: string, listId: number): Promise<Bre
   return fail(r.status, r.json);
 }
 
-/** One welcome email from a team template to one address. */
-export async function sendTemplate(input: { templateId: number; email: string; name: string | null; subject: string; tag: string; params: Record<string, string> }): Promise<BrevoOutcome<{ messageId: string; simulated?: boolean }>> {
-  if (BREVO_FORBIDDEN_TEMPLATES.has(input.templateId)) return { ok: false, error: 'template_not_allowed', retryable: false };
+/**
+ * One email from a Rainmakers template (welcome 5–9, double opt-in 18) to one address. Any other template — Italian
+ * Rainforest's 2, 10, 11 above all — is refused before any call. `subject` omitted → the template's own subject.
+ */
+export async function sendTemplate(input: { templateId: number; email: string; name: string | null; subject?: string; tag: string; params: Record<string, string> }): Promise<BrevoOutcome<{ messageId: string; simulated?: boolean }>> {
+  if (BREVO_FORBIDDEN_TEMPLATES.has(input.templateId) || !BREVO_ALLOWED_TEMPLATES.has(input.templateId)) return { ok: false, error: 'template_not_allowed', retryable: false };
   if (emailDryRun()) {
     console.info('[email] simulated (CRM_EMAIL_DRY_RUN)', input.tag, `template ${input.templateId}`);
     return { ok: true, messageId: `simulated:${input.tag}`, simulated: true };
   }
-  // Sender: the template's own (team@rainmakers.it today) unless overridden — info@rainmakers.it / "Il team di
-  // Rainmakers" once that address is a verified Brevo sender (BREVO_WELCOME_SENDER_EMAIL / _NAME)
+  // Sender: the template's own — info@rainmakers.it "Il team di Rainmakers" on every Rainmakers template since
+  // 2026-12-08 (domain authenticated). BREVO_WELCOME_SENDER_EMAIL / _NAME override it only if set (not needed).
   const senderEmail = process.env.BREVO_WELCOME_SENDER_EMAIL;
   const r = await brevo('POST', '/smtp/email', {
     ...(senderEmail ? { sender: { email: senderEmail, name: process.env.BREVO_WELCOME_SENDER_NAME || 'Il team di Rainmakers' } } : {}),

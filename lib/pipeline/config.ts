@@ -48,9 +48,22 @@ export const BREVO_TEMPLATE: Record<PipelineTable, number> = {
   job_applications: 9, // WELCOME EMAIL - WORK WITH US
   newsletter_subscribers: 5, // WELCOME EMAIL - GOCCE DI INNOVAZIONE
 };
+/** Double opt-in of Gocce di Innovazione: transactional template 18 "DOUBLE OPT-IN - GOCCE DI INNOVAZIONE" (bilingual,
+ *  buttons {{ params.DOIurl_IT }} / {{ params.DOIurl_EN }}; not Brevo's native list DOI). Used only when
+ *  BREVO_DOI_TEMPLATE_ID=18; otherwise the confirmation is the HTML built in lib/brevo/templates.ts. */
+export const BREVO_DOI_TEMPLATE = 18;
+/** The only Brevo templates Rainmakers may send: welcome 5–9 and the double opt-in 18 */
+export const BREVO_ALLOWED_TEMPLATES = new Set([...Object.values(BREVO_TEMPLATE), BREVO_DOI_TEMPLATE]);
 /** Italian Rainforest resources: the code refuses to touch them */
 export const BREVO_FORBIDDEN_LISTS = new Set([7, 14]);
-export const BREVO_FORBIDDEN_TEMPLATES = new Set([2, 10]);
+export const BREVO_FORBIDDEN_TEMPLATES = new Set([2, 10, 11]);
+
+/** BREVO_DOI_TEMPLATE_ID: unset → HTML confirmation; 18 → template 18; anything else → refused (logged), HTML. */
+export function doiTemplate(): { state: 'off' } | { state: 'on'; id: number } | { state: 'invalid' } {
+  const v = (process.env.BREVO_DOI_TEMPLATE_ID ?? '').trim();
+  if (!v) return { state: 'off' };
+  return Number(v) === BREVO_DOI_TEMPLATE ? { state: 'on', id: BREVO_DOI_TEMPLATE } : { state: 'invalid' };
+}
 
 /** Subject used when a template has none ("." placeholder in Brevo) */
 export const WELCOME_SUBJECT: Record<PipelineTable, string> = {
