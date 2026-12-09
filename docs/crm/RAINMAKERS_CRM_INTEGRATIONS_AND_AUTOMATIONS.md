@@ -30,18 +30,42 @@ Airtable master RAINMAKERS OS ──► numeriche del sito (lib/kpi, PRD §27)
 | Lavora con noi | `job_applications` | WORK WITH US `tblpvKSsOcEYRclYn` | #12 | #9 |
 | Gocce di Innovazione | `newsletter_subscribers` | NEWSLETTER SUBSCRIBED USERS `tblCMip5XHCfEcv03` | #6 Lista nuovi iscritti a Gocce di Innovazione | #5 |
 
-- Mai scritti dal sito: master RAINMAKERS OS `tblrIdWOLLeGADUuP`; liste Brevo #7 (Rainforest Radar) e #14; template #2 e #10 (Italian Rainforest). Il codice li rifiuta esplicitamente (`lib/pipeline/config.ts`).
+- Mai scritti dal sito: master RAINMAKERS OS `tblrIdWOLLeGADUuP`; liste Brevo #7 (Rainforest Radar) e #14; template #2, #10 e #11 (Italian Rainforest). Il codice li rifiuta esplicitamente e invia **solo** i template Rainmakers 5–9 e 18 (`BREVO_ALLOWED_TEMPLATES`, `lib/pipeline/config.ts`).
 - Airtable: upsert sul campo **SUPABASE ID**; i campi di revisione (APPROVAZIONE MANUALE, REVIEW STATUS, REVIEWER, NOTE INTERNE, MASTER …) non vengono mai scritti.
 - CV e pitch: restano nel bucket privato `join-documents`; in Airtable solo il riferimento `supabase://join-documents/<path>`, nessun URL pubblico.
 - Brevo: contatto creato/aggiornato con FIRSTNAME, LASTNAME ed email e **aggiunto** alla lista (altre liste, blocklist e preferenze invariate).
 - Attributi Brevo: sono dell'intero account, condiviso con Italian Rainforest. `SUPABASE_ID`, `SOURCE_FORM`, `PLAYER_TYPE`, `INDUSTRY`, … esistono già (probabilmente IR): il sito **non li scrive mai**, per non sovrascrivere i dati IR di un contatto presente in entrambi i progetti. Attributi propri di Rainmakers, da creare in Brevo (Contatti → Impostazioni → Attributi, tipo testo salvo dove indicato) e poi attivare con `BREVO_RM_ATTRIBUTES=1`: `RM_SUPABASE_ID` (`<tabella>:<uuid>`), `RM_FORM`, `RM_SOURCE`, `RM_LANGUAGE`, `RM_ORGANIZATION`, `RM_NEWSLETTER_CONSENT` (booleano; solo da un'iscrizione Gocce confermata: una richiesta da form non è un consenso).
-- Welcome: inviate dal sito con l'API transazionale (un solo meccanismo). Le liste 6 e 9–12 **non devono avere automazioni native Brevo** sull'ingresso in lista, altrimenti la welcome partirebbe due volte (le automazioni non sono leggibili via API: verificare in Brevo → Automazioni). Mittente dei template 5–9 oggi `team@rainmakers.it` / "Rainmakers.it"; con `BREVO_WELCOME_SENDER_EMAIL=info@rainmakers.it` (e `BREVO_WELCOME_SENDER_NAME`, default "Il team di Rainmakers") il sito lo sovrascrive a ogni invio, quando `info@` sarà un mittente verificato.
+- Welcome: inviate dal sito con l'API transazionale (un solo meccanismo). Le liste 6 e 9–12 **non devono avere automazioni native Brevo** sull'ingresso in lista, altrimenti la welcome partirebbe due volte (le automazioni non sono leggibili via API: verificare in Brevo → Automazioni). Mittente di tutti i template Rainmakers (5–9, 18): **info@rainmakers.it / "Il team di Rainmakers"** (dominio autenticato, Brevo code + DKIM + DMARC, 2026-12-08); `BREVO_WELCOME_SENDER_EMAIL` / `_NAME` non servono.
 - Campi Airtable creati il 2026-12-01 (mancavano): WORK WITH US → EMAIL; NEWSLETTER SUBSCRIBED USERS → SUPABASE ID, EMAIL, FIRST NAME, LAST NAME.
 
 ## 3. Newsletter Gocce di Innovazione
 
 PENDING (consenso + versione registrati, email di conferma con link firmato, valido 48 h) → **SUBSCRIBED** (doppio opt-in) → Airtable + lista Brevo #6 + welcome #5 (una per ciclo di iscrizione) → UNSUBSCRIBED (link firmato nel sito o webhook Brevo: rimozione dalla sola lista #6).
 Chi compila un form entra in newsletter solo spuntando la casella separata, e comunque solo dopo la conferma.
+
+**Email di conferma (doppio opt-in), dal 2026-12-08:** con `BREVO_DOI_TEMPLATE_ID=18` il sito invia il template transazionale
+**#18 "DOUBLE OPT-IN - GOCCE DI INNOVAZIONE"** (bilingue, non il DOI nativo Brevo legato alle liste) con i parametri
+`DOIurl` (pagina nella lingua dell'iscrizione), `DOIurl_IT`, `DOIurl_EN` (pulsanti IT/EN, stesso token firmato),
+`FIRSTNAME`, `LASTNAME`. Variabile assente → HTML generato dal codice (`lib/brevo/templates.ts`); valore diverso da 18 →
+rifiutato (log) e HTML. I link aprono `/<it|en>/newsletter/confirm`: la conferma avviene solo col clic (POST), mai
+all'apertura (GET). Errore ambiguo del template (timeout, 5xx, 429) → nessun fallback automatico e nessuna nuova email
+per 10 minuti (niente doppioni); rifiuto netto (4xx) → HTML una volta. Valgono `CRM_TEST_RECIPIENTS` (fuori da Production)
+e `CRM_EMAIL_DRY_RUN`; la conferma non dipende da `CRM_SYNC_BREVO_ENABLED` / `CRM_WELCOME_ENABLED`, che governano
+lista #6 e welcome #5 dopo la conferma.
+
+| Template Brevo Rainmakers | ID |
+|---|---|
+| WELCOME EMAIL - GOCCE DI INNOVAZIONE | 5 |
+| WELCOME EMAIL - INNOVATE YOUR COMPANY | 6 |
+| WELCOME EMAIL - ACCELERATE YOUR STARTUP | 7 |
+| WELCOME EMAIL - JOIN THE GIVEBACK | 8 |
+| WELCOME EMAIL - WORK WITH US | 9 |
+| DOUBLE OPT-IN - GOCCE DI INNOVAZIONE | 18 |
+
+Mittenti: email Brevo (template e HTML di ripiego) `info@rainmakers.it` / "Il team di Rainmakers" (`BREVO_FROM_EMAIL`,
+`BREVO_FROM_NAME`); notifiche interne SMTP da `BREVO_SMTP_FROM=info@rainmakers.it` ("Rainmakers Website") a
+`INTERNAL_NOTIFICATION_EMAIL=info@rainmakers.it`; `BREVO_REPLY_TO` vuoto (le risposte vanno al mittente).
+team@rainmakers.it resta un indirizzo del team (inoltro Gmail), non è più un mittente.
 
 **Gocce di Innovazione e Rainforest Radar (stesso account Brevo).** Il sito rimuove solo dalla lista 6 e ignora gli eventi delle altre liste. Ma il link di disiscrizione standard delle campagne Brevo mette il contatto nella **blocklist globale** dell'account: chi si disiscrive da Rainforest Radar smette di ricevere anche Gocce (e viceversa). Brevo non isola la blocklist per lista. Soluzione proposta (da configurare in Brevo, non fatta in autonomia): usare nelle campagne di entrambe le newsletter una pagina di "gestione iscrizioni" (modulo di disiscrizione per lista) invece del link di disiscrizione globale. Nessuna preferenza degli iscritti è stata modificata.
 
@@ -68,7 +92,7 @@ Chi compila un form entra in newsletter solo spuntando la casella separata, e co
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` | ✓ (2026-12-01) | ✓ | stesso progetto `wxdocfsqonmhkmhokfhf` per entrambi |
 | `AIRTABLE_SYNC_PAT` | ✓ | — | scrittura sulla base staging; **esposto in uno screenshot: da rigenerare** |
 | `AIRTABLE_MASTER_PAT` (+ `AIRTABLE_KPI_*`) | ✓ | ✓ | solo lettura KPI (PRD §27) |
-| `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `BREVO_FROM_NAME`, `BREVO_GDI_LIST_ID` | ✓ | ✓ | mittente `team@rainmakers.it` (l'unico verificato in Brevo) |
+| `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `BREVO_FROM_NAME`, `BREVO_GDI_LIST_ID` | ✓ | ✓ | mittente `info@rainmakers.it` / "Il team di Rainmakers" (dal 2026-12-08) |
 | `CRM_SYNC_AIRTABLE_ENABLED`, `CRM_SYNC_BREVO_ENABLED`, `CRM_WELCOME_ENABLED` | 1 | — (spenti) | interruttori indipendenti: `0` ferma subito il passo |
 | `CRM_TEST_RECIPIENTS` | ✓ | — | fuori da Production le email partono solo verso questi indirizzi (le altre: `BLOCKED`) |
 | `CRM_EMAIL_DRY_RUN` | 1 | — | invii simulati: nessuna email esce da Brevo (welcome = `SIMULATED`), il resto della catena gira davvero. Da togliere quando il dominio mittente è autenticato |
@@ -77,7 +101,8 @@ Chi compila un form entra in newsletter solo spuntando la casella separata, e co
 | `BREVO_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`, `INTERNAL_NOTIFICATION_EMAIL` | ✓ | — | notifiche interne (§10) |
 | `INTERNAL_NOTIFICATION_DRY_RUN` | 1 | — | notifiche interne simulate fino all'autorizzazione dei test |
 | `BREVO_RM_ATTRIBUTES` | — | — | `1` dopo aver creato gli attributi `RM_*` in Brevo |
-| `BREVO_WELCOME_SENDER_EMAIL`, `BREVO_WELCOME_SENDER_NAME` | — | — | `info@rainmakers.it` / "Il team di Rainmakers" quando il mittente è verificato |
+| `BREVO_WELCOME_SENDER_EMAIL`, `BREVO_WELCOME_SENDER_NAME` | — | — | non servono: i template usano già info@rainmakers.it |
+| `BREVO_DOI_TEMPLATE_ID` | 18 (da impostare) | — | template del doppio opt-in; assente → HTML del codice |
 | `CRM_MASTER_TRANSFER_ENABLED`, `CRM_MASTER_TARGET_TABLE_ID`, `CRM_MASTER_REAL_TARGET_APPROVED`, `CRM_STAGING_CLEANUP` | — | — | §15: trasferimento spento di default; tabella isolata per i test; pulizia `off` / `dry-run` (default) / `delete` |
 | `BREVO_NEWSLETTER_SENDER_EMAIL`, `BREVO_NEWSLETTER_SENDER_NAME`, `NEWS_PUBLIC_SITE_URL` | locale | — | workflow editoriale (§12), letti da `.env.local` |
 
@@ -146,15 +171,27 @@ Sola lettura della tabella master `tblrIdWOLLeGADUuP`, vista `viw9zAfFf5a1L1UzB`
 
 ## 12. Workflow editoriale Gocce di Innovazione → NEWS + Brevo
 
-Manuale e supervisionato (mai un invio mensile automatico), avviato da VS Code / Claude Code. Il Google Doc dell'uscita è letto in sola lettura con il lettore globale (`~/.rainmakers-google`, account tools@nuvolab.com; `list --name "SITO RAINMAKERS"` trova la cartella e i suoi documenti).
+Manuale e supervisionato (mai un invio mensile automatico), avviato da VS Code / Claude Code. Il Google Doc dell'uscita è letto in sola lettura con il lettore globale (`~/.rainmakers-google`, account tecnico di lettura; `list --name "SITO RAINMAKERS"` trova la cartella e i suoi documenti).
 
 1. `npm run news:issue -- prepare --id gdi-2026-12 --doc <URL del Doc>`: crea o aggiorna la bozza in `content/news/articles.json` (titolo, sommario, corpo; tab "IT" e, se c'è, "EN"). Si ferma se il Doc ha suggerimenti non risolti.
-2. Revisione della bozza, poi `… campaign --id gdi-2026-12`: crea o aggiorna la **bozza** della campagna Brevo sulla lista 6 (mai la 7), con link all'articolo e disiscrizione. Niente invio.
-3. `… test-send --id gdi-2026-12 --to <indirizzi autorizzati>`: email di prova della campagna.
+2. Revisione della bozza, poi `… campaign --id gdi-2026-12`: crea o aggiorna la **bozza** della campagna Brevo sulla lista 6 (solo la 6: qualsiasi altro `BREVO_GDI_LIST_ID` è rifiutato), con link all'articolo e disiscrizione. Niente invio.
+3. Solo con approvazione: `… test-send --id gdi-2026-12 --to <indirizzi autorizzati> --i-approve-test-send`: email di prova della campagna (è un invio reale).
 4. `… publish --id gdi-2026-12`, poi commit + deploy: l'articolo compare in /news e in `/[locale]/news/<slug>` (le card esistenti non cambiano).
-5. Solo con approvazione esplicita: `… send --id gdi-2026-12 --i-approve-sending-to-the-list`. Lo stato è salvato: una campagna già inviata non viene mai rinviata.
+5. Solo con approvazione esplicita: `… send --id gdi-2026-12 --i-approve-sending-to-the-list`. Prima dell'invio la campagna viene riletta su Brevo: se punta a liste diverse dalla 6 o a segmenti, l'invio è rifiutato. Lo stato è salvato: una campagna già inviata non viene mai rinviata.
 
-L'id editoriale (`gdi-AAAA-MM`) è unico: ripetere un passo aggiorna, non duplica. Mittente della campagna: `BREVO_NEWSLETTER_SENDER_EMAIL` (default `BREVO_FROM_EMAIL`) e `BREVO_NEWSLETTER_SENDER_NAME`; link al sito: `NEWS_PUBLIC_SITE_URL` o `NEXT_PUBLIC_SITE_URL`. Test: `npm run test:editorial`.
+**Chiavi Brevo separate (2026-12-08):**
+
+| Chiave Brevo | Variabile | Dove | Permessi | Usata da |
+|---|---|---|---|---|
+| Rainmakers Website Integration | `BREVO_API_KEY` | Vercel (Preview/Production) e `.env.local` | Transactional email All, Contacts All, Account Read, Webhooks Read/write | il sito: conferme DOI (template 18), welcome 5–9, liste 6/9–12, notifiche HTTP |
+| RAINMAKERS - GOCCE DI INNOVAZIONE | `BREVO_GDI_API_KEY` | **solo `.env.local`** (mai su Vercel) | Email campaigns All, Contacts Read, Account Read | solo `npm run news:issue` (campagne) |
+| RAINMAKERS WEBSITE SMTP | `BREVO_SMTP_USER` / `BREVO_SMTP_PASSWORD` | Vercel e `.env.local` | SMTP relay | notifiche interne (§10): `smtp-relay.brevo.com:587`, STARTTLS obbligatorio, da `BREVO_SMTP_FROM=info@rainmakers.it` |
+
+Lo script rifiuta di partire senza `BREVO_GDI_API_KEY` o se coincide con `BREVO_API_KEY`; il sito non legge mai la chiave
+editoriale. Il codice del sito non usa l'API webhook di Brevo (riceve solo il webhook su `/api/webhooks/brevo`): il
+permesso Webhooks della chiave del sito si può ridurre a None (facoltativo, minimo privilegio).
+
+L'id editoriale (`gdi-AAAA-MM`) è unico: ripetere un passo aggiorna, non duplica. Mittente della campagna (solo un indirizzo @rainmakers.it): `BREVO_NEWSLETTER_SENDER_EMAIL` (default `BREVO_FROM_EMAIL` = info@rainmakers.it) e `BREVO_NEWSLETTER_SENDER_NAME` (default "Il team di Rainmakers"); link al sito: `NEWS_PUBLIC_SITE_URL` o `NEXT_PUBLIC_SITE_URL`. Test: `npm run test:editorial`.
 
 ## 13. Procedure
 
@@ -210,3 +247,10 @@ GIVEBACK (`recwfJ2vx61RqACP7`, creato a mano il 26/11, senza MASTER ACTION né C
 | 3 player | MASTER ACTION, MASTER SYNC STATUS | testo | single select (NONE/CREATE/UPDATE; NOT READY/PENDING/SYNCED/ERROR) | facoltativo: il codice accetta il testo |
 | WORK WITH US | REVISION DATE | checkbox | data | tipo errato |
 | NEWSLETTER RM UNSUBSCRIBED USERS | — | tabella vuota (campi del modello) | storico disiscritti (proposta) | facoltativo: oggi lo storico è in Supabase e in STATUS 2 |
+
+## 16. Google Docs → copy del sito (live copy sync, 2026-12-08)
+
+Integrazione separata dal CRM (non tocca Supabase, Airtable, Brevo, SMTP, KPI né il workflow Gocce): documento master
+`1lVs1gMbhq808PD1hpMwzI2GFAgmD3rCK` → GitHub Actions ogni 15 min (`.github/workflows/copy-sync.yml`, interruttore
+`COPY_SYNC_ENABLED`, oggi spento) → PR dedicata con i soli testi in allowlist → approvazione manuale. Documentazione:
+`docs/google-docs-copy-sync.md`; gestione: skill `/rm-copy-sync`.

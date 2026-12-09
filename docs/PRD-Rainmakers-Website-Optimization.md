@@ -1609,3 +1609,14 @@ Architettura del team "RAINMAKERS CRM INTEGRATIONS AND AUTOMATIONS OVERVIEW". De
 - Da Supabase, in due passi indipendenti: tabella staging Airtable del form (mai il master RAINMAKERS OS; l'ingresso nel master resta un'approvazione manuale in Airtable) e lista Brevo del form, poi una sola welcome email (template del team) al solo richiedente.
 - Stato per riga (outbox), idempotenza, retry con backoff tramite `/api/cron/crm-sync`.
 - Preview: dati marcati di test, email solo agli indirizzi autorizzati. Production: interruttori spenti fino ad approvazione.
+
+# 29. COPY DEL SITO DA GOOGLE DOCS — LIVE COPY SYNC (aggiornamento 2026-12-08)
+
+- Fonte ufficiale del copy statico: il documento master su Drive `1lVs1gMbhq808PD1hpMwzI2GFAgmD3rCK` (file .docx),
+  letto in sola lettura (account tecnico di lettura in locale; service account dedicato, solo quel documento, in cloud).
+- Ogni modifica del documento diventa una Pull Request dedicata (prima/dopo per chiave, lingua, Preview, test), mai un
+  merge o una pubblicazione automatici. Solo testo accettato; commenti e suggerimenti non accettati mai pubblicati.
+- Allowlist di file e chiavi: solo i testi dei dizionari IT/EN e dei popup (tribe, advisory, giveback); esclusi
+  layout, componenti, form e consensi, privacy e cookie, KPI e cifre, CRM e integrazioni, Italian Rainforest.
+- Dettagli, sicurezza, costi, approvazione, rollback e attivazione: `docs/google-docs-copy-sync.md`. Stato: implementata
+  e testata in locale, non attiva fino all'approvazione.

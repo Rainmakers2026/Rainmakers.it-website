@@ -15,10 +15,10 @@ _Last update: 2026-12-08_
 | 4 | 5 SMTP triggers | done (simulated) | `lib/notify`. SMTP connect/STARTTLS/auth verified from local and from Vercel Preview. Real test sends wait for the user's approval and a verified sender `info@rainmakers.it`. |
 | 5 | Supabase → Airtable | done in code; live-tested with synthetic records (then deleted) | Field mapping on the real field names; upsert on SUPABASE ID; review/master fields never written. |
 | 6 | Supabase → Brevo | done in code; list 9 live-tested | Writes FIRSTNAME/LASTNAME only. `SUPABASE_ID` / `SOURCE_FORM` attributes exist in the shared account (probably Italian Rainforest): never written. Rainmakers-specific `RM_*` attributes ready behind `BREVO_RM_ATTRIBUTES=1`, to be created in Brevo after approval. |
-| 7 | Welcome emails | done in code (transactional API, one mechanism) | Templates 5–9 active; their sender is `team@rainmakers.it`. `BREVO_WELCOME_SENDER_EMAIL` / `_NAME` override it once `info@rainmakers.it` is verified. Native Brevo automations on lists 6/9–12 must stay off (not listable via API: check the dashboard). |
+| 7 | Welcome emails | done in code (transactional API, one mechanism) | Templates 5–9 active, sender `info@rainmakers.it` / "Il team di Rainmakers" (2026-12-08). Double opt-in: template 18 via `BREVO_DOI_TEMPLATE_ID=18` (2026-12-08, local). Native Brevo automations on lists 6/9–12 must stay off (not listable via API: check the dashboard). |
 | 8 | Gocce di Innovazione | done in code | Double opt-in, signed links, list-only removal, webhook endpoint ready (not registered in Brevo). Brevo global blocklist limitation documented. |
 | 9 | KPI | done, live | Airtable master → 783 / 527, shared cache 6 h, manual refresh verified on Preview. |
-| 10 | Google Docs → NEWS + Brevo | code done, blocked live | Drive folder "SITO RAINMAKERS" not visible to tools@nuvolab.com (0 results). Workflow: `scripts/editorial/gdi-issue.ts`. |
+| 10 | Google Docs → NEWS + Brevo | code done, blocked live | Drive folder "SITO RAINMAKERS" not visible to the account tecnico di lettura (0 results). Workflow: `scripts/editorial/gdi-issue.ts`. |
 | 11 | Cloud reliability | done in code | Immediate processing after each request + `/api/cron/crm-sync` (daily Vercel cron in Production). Preview has no scheduler: proposal = Supabase pg_cron + pg_net (needs approval). |
 | 12 | E2E | partial | Local suites green; Preview: pages, KPI, cron auth, webhook auth, SMTP health, triggers (simulated) verified. Full CRM E2E waits for step 3. |
 | 14 | Flow C: approval → master → 24 h cleanup | done in code; real read-only dry-run | `lib/pipeline/master.ts`, `/api/cron/crm-master`, 9 tests. Transfer OFF, cleanup dry-run by default. Needs `2026-12-02_crm_master_transfer.sql`; real test needs an isolated Airtable table (or approval for one synthetic master record). |
@@ -27,7 +27,7 @@ _Last update: 2026-12-08_
 
 ## Pending approvals (one cumulative authorisation, see the final report of 2026-12-01)
 
-- Live E2E on Preview after the SQL: 5 synthetic submissions (one per form) with tools@nuvolab.com; Airtable staging (5 records), Brevo lists 6/9–12 (contact added), 5 welcome emails + 1 double opt-in email to tools@nuvolab.com, 5 internal notifications to info@rainmakers.it; cleanup by exact ids.
+- Live E2E on Preview after the SQL: 5 synthetic submissions (one per form) with the account tecnico di lettura as test recipient; Airtable staging (5 records), Brevo lists 6/9–12 (contact added), 5 welcome emails + 1 double opt-in email to the same test recipient, 5 internal notifications to info@rainmakers.it; cleanup by exact ids.
 - Create the RM_* contact attributes in Brevo; enable pg_cron + pg_net on Supabase for the Preview retry schedule.
 
 ## Audit 2026-12-02 (real state, read-only)
@@ -71,7 +71,103 @@ still NOT installed → phases B–D still blocked.
   `read_only=true`, so Claude cannot apply SQL.
 - Brevo: senders `team@rainmakers.it` (active) and `info@italianrainforest.org` (Italian Rainforest, never used);
   `info@rainmakers.it` NOT a sender; domain rainmakers.it NOT authenticated.
-- Google: tools@nuvolab.com signed in (Docs + Drive read-only OK); folder "SITO RAINMAKERS" → 0 results (not shared).
+- Google: account tecnico di lettura signed in (Docs + Drive read-only OK); folder "SITO RAINMAKERS" → 0 results (not shared).
 - Preview alias https://rainmakers-preview-rainmakers3.vercel.app (commit 4dbe7ff): /it and /en `data-kpi-source="airtable"`
   (KPI live from the master); `/api/cron/crm-sync` and `/api/cron/crm-master` → 401 without the secret.
 - Phases B–D of the master prompt stay blocked on the same user actions (SQL, extensions, Drive share, sender).
+
+## Supabase pre-check 2026-12-08 (read-only)
+
+`docs/crm/SUPABASE_SQL_PRECHECK_2026-12-08.md`: the three realign SQL files are additive, re-runnable, compatible with
+the remote schema (5 empty tables, RLS on, no policy, no trigger) and with the code. No local backup (nothing to back
+up: 0 rows, 0 objects). The Tobia checklist of 2026-11-26 is superseded for the five forms (do NOT archive the tables);
+`reviews` / `site_annotations` still missing (separate SQL on request). Waiting for the user: step 1 (tracking columns).
+
+## Google Docs live copy sync (2026-12-08) — implemented locally, NOT active
+
+`docs/google-docs-copy-sync.md`, `scripts/copy-sync/`, `.github/workflows/copy-sync.yml` (switch off; Workload Identity
+Federation, SA key only as fallback), skill `/rm-copy-sync`, 20 tests (`npm run test:copy-sync`). Old master audit
+(144 pending suggestions, 8 comments, 305 differences) archived outside the public repository. Format A chosen: the team
+pasted the keyed "ID | Italiano | English" tables into the master doc (same ID, still .docx, Drive version 257);
+validated read-only: 12 sections, 31 tables, 605 rows, 1 210 texts, 0 differences, 0 suggestions/comments → official
+master. Public copy-sync PRs accepted by the user. Technical account email removed from public files. Typecheck, lint,
+tests, build OK. Not authorised yet: real sync, cloud scheduler, remote secrets, commit/push, deploy. Next: Google
+Cloud project + service account + WIF (step by step), then GitHub variables, baseline, test run.
+
+## Brevo double opt-in template 18 + sender info@ (2026-12-08) — local, tests only
+
+Done manually by the user in Brevo: domain rainmakers.it authenticated (Brevo code, DKIM, DMARC); sender changed from
+team@ to info@rainmakers.it "Il team di Rainmakers"; templates 5–9 checked; transactional template 18 "DOUBLE OPT-IN -
+GOCCE DI INNOVAZIONE" (buttons `{{ params.DOIurl_IT }}` / `{{ params.DOIurl_EN }}`). Code (local, not deployed):
+`BREVO_DOI_TEMPLATE_ID=18` → template 18 with DOIurl/DOIurl_IT/DOIurl_EN/FIRSTNAME/LASTNAME, HTML fallback, no fallback
+after an ambiguous error; Rainmakers templates allowlist 5–9 + 18, IR 2/10/11 refused. `.env.local` BREVO_FROM_EMAIL →
+info@. Tests: `test:pipeline` 27/27 (8 new DOI cases). Next: Vercel Preview vars (BREVO_DOI_TEMPLATE_ID=18,
+BREVO_FROM_EMAIL, BREVO_FROM_NAME), deploy (approval), then real IT/EN tests to an allowlisted address (approval).
+
+## Brevo keys split + lists check (2026-12-08) — local
+
+User (Brevo): lists 6, 9, 10, 11, 12 verified (0 contacts each); website key "Rainmakers Website Integration"
+(Transactional All, Contacts All, Account Read, Webhooks R/W); new key "RAINMAKERS - GOCCE DI INNOVAZIONE" (Email
+campaigns All, Contacts Read, Account Read); SMTP key "RAINMAKERS WEBSITE SMTP" (smtp-relay.brevo.com:587, from
+info@rainmakers.it). Code: `scripts/editorial/gdi-issue.ts` now uses only `BREVO_GDI_API_KEY` (refused if missing or equal
+to `BREVO_API_KEY`), list 6 only (re-checked on Brevo before sending, segments refused), @rainmakers.it sender only,
+test sends need `--i-approve-test-send`. `test:editorial` 5/5. SMTP config consistent (port 587, requireTLS, TLS 1.2+).
+Next: user pastes the key into `.env.local` (empty `BREVO_GDI_API_KEY=` line prepared), then a read-only check.
+
+## Final read-only audit (2026-12-08, evening) — local fixes only
+
+- Vercel Preview: BREVO_FROM_EMAIL/NAME, BREVO_SMTP_FROM, INTERNAL_NOTIFICATION_EMAIL, CRM_EMAIL_DRY_RUN,
+  INTERNAL_NOTIFICATION_DRY_RUN, CRM_TEST_RECIPIENTS, BREVO_GDI_LIST_ID updated 2026-12-08 16:01–16:07 (values
+  "sensitive": not readable). **BREVO_DOI_TEMPLATE_ID missing in every environment** (until added: HTML confirmation).
+- Editorial key BREVO_GDI_API_KEY (local only): account 200, list 6 200 (0 subscribers), campaigns read 200, contacts
+  read 200; transactional / templates / webhooks 403 (as declared); differs from BREVO_API_KEY; website key → campaigns
+  403. Not in git (history, tree), logs or transcripts. Campaign sender now info@rainmakers.it only.
+- Webhook 2717970: marketing, event unsubscribed, URL Preview `/api/webhooks/brevo?secret=` (32 chars), POST without
+  secret → 401; Italian Rainforest has its own webhook (2718348, its own host), untouched.
+- DOI fallback: HTML only after a template refusal (HTTP 400/404); 401/403/other → no fallback; 5xx/429/timeout →
+  ambiguous, no fallback. `test:pipeline` 28/28.
+- Every send path checks its dry run (transactional, template, SMTP). Campaigns: explicit flags only.
+- Preview currently indexable (deployed build); noindex fixed locally, live from the next deploy.
+- Recheck 2026-12-08 after 16:18: BREVO_DOI_TEMPLATE_ID present, Preview only, no branch scope (created 16:16, updated
+  16:18; it did not exist at the previous audit), absent from Production. 29 Preview variables, all expected ones
+  present; no branch-scoped variables. Vercel Git link still points to `Rainmakers2026/Rainmakers.it` (repo id
+  1407040901, 404 on the public GitHub API: deleted, renamed elsewhere or private without access); the real repository
+  `Rainmakers2026/Rainmakers.it-website` has `preview/rainmakers` → that is why Vercel "does not find" the branch.
+  Fix = reconnect the Git repository (docs/preview-url.md, needs approval). Branch scope is not needed for env vars.
+
+## Vercel ↔ GitHub reconnected + permanent Preview URL decision (2026-12-08, late)
+
+User (Vercel): old repo disconnected, `Rainmakers2026/Rainmakers.it-website` connected, Ignored Build Step "Only build
+pre-production", Production domains unchanged, BREVO_DOI_TEMPLATE_ID Preview only. Decision: permanent Preview URL =
+https://rainmakers-preview-rainmakers3.vercel.app/it (no shorter name). Read-only check: link OK (repo id 1407333087,
+`preview/rainmakers` at ab330c9); **Production Branch = `feat/website-optimization`, not `main`** (to fix by hand);
+no Git deployment yet, no new Production deployment; 29 Preview variables; domain `rainmakers-preview.vercel.app`
+attached to `preview/rainmakers` serving an old deployment (2026-11-26); the permanent URL is a manual alias → to make it
+follow the branch, add it as a project domain with Git branch `preview/rainmakers` (approval). From now on a push to
+`preview/rainmakers` deploys Preview automatically. Docs: `docs/preview-url.md`, CLAUDE.md.
+
+### Technical checklist (consolidated)
+
+| Item | State | Who |
+|---|---|---|
+| DOI template 18, sender info@, key split, list 6 only, webhook, dry runs | done locally, tested | — |
+| Noindex outside Production | done locally; live Preview still indexable until deploy | commit/deploy approval |
+| Vercel Preview variables (29) | done | — |
+| Vercel Production Branch → `main` | to do | user (dashboard) |
+| Permanent URL as branch domain; short domain kept or removed | to do | user approval + dashboard |
+| 4 separate commits + push = Preview deploy + `preview:verify` | to do | user approval (GitHub login) |
+| SQL: tracking columns, master transfer, pg_cron/pg_net + Vault + scheduler, reviews/site_annotations | blocked | Tobia |
+| Real E2E tests: 5 forms + DOI IT/EN + unsubscribe (dry runs off temporarily) | blocked by SQL | user approval after Tobia |
+| Rotate AIRTABLE_SYNC_PAT (exposed); assess Preview CRON_SECRET | to do | user |
+| Google Cloud + WIF for copy sync (cloud automation stays suspended) | to do | user, step by step |
+| Optional: website Brevo key Webhooks permission → None | optional | user |
+
+## Permanent Preview URL = short domain (2026-12-08, latest decision)
+
+User: permanent URL https://rainmakers-preview.vercel.app/it (domain attached to `preview/rainmakers`, like Italian
+Rainforest); legacy alias https://rainmakers-preview-rainmakers3.vercel.app kept (integrations). Read-only: project ID
+matches; panel shows Production Branch `main`, API returns `feat/website-optimization`, `main` does not exist on GitHub
+(default branch `feat/website-optimization`) → discrepancy documented, no practical effect while builds skip
+non-Preview. Short domain serves 2026-11-26, legacy alias 2026-12-08 10:09; the legacy alias does not follow the branch
+→ proposal: add it as a second branch domain (approval). `preview:verify -- --all` prepared (both URLs, same
+deployment, commit). Supersedes the "legacy URL as permanent" entry above.
