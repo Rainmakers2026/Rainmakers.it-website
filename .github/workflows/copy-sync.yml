@@ -1,0 +1,113 @@
+# Rainmakers — Google Docs live copy sync (docs/google-docs-copy-sync.md)
+# Every 15 minutes: has the master document changed? → read it (read-only service account) → compare with the approved
+# snapshot → write ONLY allowlisted copy strings → tests → one dedicated Pull Request (+ Vercel Preview if configured).
+# Nothing is merged or published automatically. Disabled until the repository variable COPY_SYNC_ENABLED = true.
+name: Copy sync (Google Docs → sito)
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write # Workload Identity Federation (GitHub OIDC → Google), no stored key
+
+concurrency:
+  group: copy-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: vars.COPY_SYNC_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE: ${{ vars.COPY_SYNC_BASE_BRANCH || 'preview/rainmakers' }}
+      BRANCH: copy-sync/auto
+      # fallback only, if Workload Identity Federation is not configured
+      COPY_SYNC_GOOGLE_SA_KEY: ${{ secrets.COPY_SYNC_GOOGLE_SA_KEY }}
+      HAS_VERCEL: ${{ secrets.COPY_SYNC_VERCEL_TOKEN != '' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ramo di lavoro (PR aperta riusata, mai force push)
+        run: |
+          git config user.name "rainmakers-copy-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+            git merge --no-edit "origin/$BASE"
+          else
+            git checkout -B "$BRANCH" "origin/$BASE"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Google (Workload Identity Federation, token di 1 ora, nessuna chiave)
+        id: gauth
+        if: vars.GCP_WORKLOAD_IDENTITY_PROVIDER != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.COPY_SYNC_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly,https://www.googleapis.com/auth/documents.readonly
+          create_credentials_file: false
+
+      - name: Il documento è cambiato?
+        id: check
+        env:
+          COPY_SYNC_GOOGLE_ACCESS_TOKEN: ${{ steps.gauth.outputs.access_token }}
+        run: npx -y tsx@4.19.2 scripts/copy-sync/sync.ts check-remote
+
+      - name: Applica le modifiche approvabili
+        id: apply
+        if: steps.check.outputs.changed == 'true'
+        env:
+          COPY_SYNC_GOOGLE_ACCESS_TOKEN: ${{ steps.gauth.outputs.access_token }}
+        run: npx -y tsx@4.19.2 scripts/copy-sync/sync.ts apply --remote --pr-body "$RUNNER_TEMP/pr.md"
+
+      - name: Test
+        id: tests
+        if: steps.apply.outputs.applied != '' && steps.apply.outputs.applied != '0'
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm test
+
+      - name: Commit e Pull Request
+        id: pr
+        if: steps.apply.outputs.applied != '' && steps.apply.outputs.applied != '0'
+        run: |
+          git add content
+          git commit -m "Copy: aggiornamento dal documento master (${{ steps.apply.outputs.sync_id }})"
+          git push origin "$BRANCH"
+          {
+            cat "$RUNNER_TEMP/pr.md"
+            echo
+            echo "Test: typecheck, lint e test superati (run ${{ github.run_id }})."
+          } > "$RUNNER_TEMP/body.md"
+          if gh pr view "$BRANCH" --json state -q .state 2>/dev/null | grep -q OPEN; then
+            gh pr comment "$BRANCH" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base "$BASE" --head "$BRANCH" --title "Copy: aggiornamento dal documento master" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+      # unique Preview URL for the PR (the permanent preview alias keeps showing only approved copy)
+      - name: Preview Vercel (solo se configurata, mai Production)
+        if: steps.pr.outcome == 'success' && env.HAS_VERCEL == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.COPY_SYNC_VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+        run: |
+          url=$(npx -y vercel@latest deploy --yes --token "$VERCEL_TOKEN" | tail -1)
+          gh pr comment "$BRANCH" --body "Preview: $url"
