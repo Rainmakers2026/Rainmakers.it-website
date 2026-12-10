@@ -24,7 +24,11 @@ Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Verce
   default; outside Production only an isolated `CRM_MASTER_TARGET_TABLE_ID`. Preview scheduler: Supabase pg_cron
   (`supabase/realign/2026-12-02_preview_scheduler.sql`).
 - **Airtable RAINMAKERS OS → site figures** (read-only, `lib/kpi/rainmakers-os.ts`, PRD §27): organisations mapped and
-  based in Italy (Italian Rainforest card and stats). Table `tblrIdWOLLeGADUuP` of base `appvqTL4nbC6uzOQ6`, its view
+  based in Italy (Italian Rainforest card and stats). Perimeter = the Italian Rainforest public projection
+  (`lib/kpi/taxonomy.ts`, mirror of its taxonomy and publication rules: 21 public types; STARTUP(S), TO VERIFY / ABROAD,
+  unknown types and INACTIVE out; duplicates once) — change both projects together; `npm run -s kpi:audit` (read-only)
+  reports new MAIN TYPE / STATUS / REGION values. Map embed + Italian Rainforest URLs: `docs/italian-rainforest-map.md`
+  (`NEXT_PUBLIC_RAINFOREST_URL`, Preview by default). Table `tblrIdWOLLeGADUuP` of base `appvqTL4nbC6uzOQ6`, its view
   `viw9zAfFf5a1L1UzB`; never the staging tables. Shared cache, refresh every `KPI_REFRESH_HOURS` (default 6) with ISR on
   the home page; on errors the last valid figures (or the dated snapshot in `content/shared.ts`) stay — never zeros.
   Manual refresh: `POST /api/kpi/refresh` with `Authorization: Bearer $CRON_SECRET` (reads Airtable first, drops the

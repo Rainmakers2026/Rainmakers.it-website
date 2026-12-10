@@ -418,7 +418,7 @@ export const advisory: AdvisoryProject[] = [
     project: 'Open Innovation Edu',
     type: 'corporate',
     typeLabel: T.corporate,
-    website: 'https://talentgarden.org',
+    website: 'https://talentgarden.com', // 2026-12-10: talentgarden.org redirects to talentgarden.com (official domain, as in Italian Rainforest)
     location: 'Milano',
     year: 2023,
     summary: s('Percorso formativo sull’open innovation e classe pilota per un cliente corporate.', 'Open innovation training path and a pilot class for a corporate client.'),
