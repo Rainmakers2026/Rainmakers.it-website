@@ -5194,6 +5194,72 @@ html:not(.js) .netmap__spoke {
   width: 16px;
   height: 16px;
 }
+
+/* Italian Rainforest popup: wider, with the embedded map (components/visuals/RainforestMap.tsx) */
+.logo-dialog--wide {
+  width: min(1080px, calc(100vw - 32px));
+}
+.logo-dialog--wide .logo-dialog__summary {
+  max-width: 52ch;
+}
+.rf-map {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+  min-width: 0;
+}
+.rf-map__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+}
+.rf-map__frame {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  /* reserves the space before the frame loads: no layout shift */
+  min-height: 640px;
+}
+.rf-map__iframe {
+  display: block;
+  width: 100%;
+  height: 640px;
+  border: 0;
+  border-radius: 12px;
+}
+.rf-map__open {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: #c9d6fb;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rf-map__open:hover,
+.rf-map__open:focus-visible {
+  color: #fff;
+}
+.rf-map__open svg {
+  width: 15px;
+  height: 15px;
+}
+/* phones: the Italian Rainforest toolbar takes about half of a 640 px frame → 760 px keeps the map usable */
+@media (max-width: 767px) {
+  .rf-map__frame {
+    min-height: 760px;
+  }
+  .rf-map__iframe {
+    height: 760px;
+  }
+  .logo-dialog--wide .logo-dialog__panel {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
   .logo-dialog[open] {
     animation: rm-dialog 0.35s var(--ease);

@@ -6,6 +6,7 @@ import type { TrackCopy } from '@/content/types';
 import { isPlaceholder } from '@/content/governance';
 import { track, type AnalyticsEvent } from '@/lib/analytics';
 import { ArrowRight, ArrowUpRight, Check, Close, Minus, IconChart, IconDocument, IconPie, IconTeam } from '../icons';
+import { RainforestMap, type RainforestEmbed } from '../visuals/RainforestMap';
 
 /**
  * Logo cards (Figma review 2026-10-15, "Le imprese che crescono con noi" mockup): glass cards with the white
@@ -48,6 +49,8 @@ export interface LogoCardItem {
   summary: string;
   sections: CardSection[];
   url?: string;
+  /** Italian Rainforest only: the embedded map, shown in a wider popup (mounted only while the popup is open) */
+  embed?: RainforestEmbed;
 }
 
 interface Props {
@@ -148,7 +151,7 @@ export function LogoGrid({ kind, items, labels, cards, externalLabel, placeholde
         </button>
       ) : null}
 
-      <dialog id={`${uid}-dialog`} ref={dialogRef} className="logo-dialog" aria-labelledby={`${uid}-title`} onClose={() => setOpenId(null)} onClick={onDialogClick}>
+      <dialog id={`${uid}-dialog`} ref={dialogRef} className={`logo-dialog${active?.embed ? ' logo-dialog--wide' : ''}`} aria-labelledby={`${uid}-title`} onClose={() => setOpenId(null)} onClick={onDialogClick}>
         {active ? (
           <div className="logo-dialog__panel">
             <button type="button" className="logo-dialog__close" onClick={close} aria-label={cards.close}>
@@ -194,6 +197,8 @@ export function LogoGrid({ kind, items, labels, cards, externalLabel, placeholde
                 </section>
               );
             })}
+
+            {active.embed ? <RainforestMap embed={active.embed} /> : null}
 
             {active.url ? (
               <a className="logo-dialog__visit" href={active.url} target="_blank" rel="noopener">

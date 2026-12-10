@@ -3,6 +3,7 @@ import { SECTION_IDS } from '@/content/types';
 import { tribe } from '@/content/data/tribe';
 import { advisory, advisoryListedInCopy, type AdvisoryProject } from '@/content/data/advisory';
 import { giveback } from '@/content/data/giveback';
+import { rainforest } from '@/content/shared';
 import { isPlaceholder } from '@/content/governance';
 import { advisoryLogoFiles, givebackLogoFiles, logoBox, tribeLogoFiles, whiteLogo } from '@/content/data/logos';
 import { fillTokens, formatNumber } from '@/lib/i18n';
@@ -165,7 +166,20 @@ function givebackItems(dict: Dictionary, locale: Locale, kpi?: EcosystemKpi): Lo
     // logo-only cards have no copy; initiatives awaiting their copy show "Da completare" instead of the raw placeholder
     summary: !g.summary ? '' : isPlaceholder(g.summary[locale]) ? dict.ui.placeholderBadge : fillTokens(g.summary[locale], live),
     sections: g.description ? [{ icon: 'document', title: t.cards.project, text: [g.description[locale]] }] : [],
-    url: g.website ?? undefined,
+    // Italian Rainforest: its site (content/shared.ts, Preview until the official domain is verified) and the map
+    url: g.slug === 'italian-rainforest' ? rainforest.urlFor(locale) : (g.website ?? undefined),
+    ...(g.slug === 'italian-rainforest'
+      ? {
+          embed: {
+            src: rainforest.embedUrl(locale),
+            title: dict.rainforest.map.frameTitle,
+            heading: dict.rainforest.map.heading,
+            openLabel: dict.rainforest.map.open,
+            openHref: rainforest.sectionUrl(locale, 'map'),
+            externalLabel: dict.ui.a11y.external,
+          },
+        }
+      : {}),
   }));
 }
 

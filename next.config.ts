@@ -3,6 +3,16 @@ import type { NextConfig } from 'next';
 const isDev = process.env.NODE_ENV !== 'production';
 const buildCommit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.RM_BUILD_COMMIT || '';
 
+// Italian Rainforest map embed (content/shared.ts → rainforest.embedUrl): only its Preview, its official domain and the
+// origin set in NEXT_PUBLIC_RAINFOREST_URL may be framed.
+const rainforestFrames = new Set(['https://italianrainforest-preview.vercel.app', 'https://www.italianrainforest.org']);
+try {
+  const u = new URL(process.env.NEXT_PUBLIC_RAINFOREST_URL ?? '');
+  if (u.protocol === 'https:') rainforestFrames.add(u.origin);
+} catch {
+  // not set: the defaults above
+}
+
 // Inline scripts are limited to JSON-LD, the reveal bootstrap and Next's own runtime.
 const csp = [
   "default-src 'self'",
@@ -12,7 +22,8 @@ const csp = [
   "font-src 'self'",
   "connect-src 'self' https://vitals.vercel-insights.com",
   // YouTube player is loaded only after a click, in privacy-enhanced mode (components/YouTubeFacade.tsx)
-  "frame-src https://www.youtube-nocookie.com",
+  // Italian Rainforest map: loaded only when its popup is opened (components/visuals/RainforestMap.tsx)
+  `frame-src https://www.youtube-nocookie.com ${[...rainforestFrames].join(' ')}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",

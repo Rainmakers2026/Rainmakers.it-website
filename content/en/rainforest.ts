@@ -27,4 +27,9 @@ export const rainforest: RainforestCopy = {
   },
   statsMore: '+ {n} more categories on the map',
   contribute: 'Suggest an update to the database',
+  map: {
+    heading: 'Explore the map',
+    frameTitle: 'Italian Rainforest map',
+    open: 'Open the full map on Italian Rainforest',
+  },
 };

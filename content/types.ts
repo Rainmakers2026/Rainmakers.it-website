@@ -234,10 +234,18 @@ export interface RainforestCopy {
   statsTotalLabel: string;
   statsItalyLabel: string;
   statsSource: string;
+  /** Legacy labels of the pre-2026-12 categories; the 21 official types use their English name (lib/kpi/taxonomy.ts) */
   categories: Record<string, string>;
   /** "+ {n} more categories on the map" under the shortened counter */
   statsMore: string;
   contribute: string;
+  /** Embedded Italian Rainforest map (popup of the Italian Rainforest Giveback card) */
+  map: {
+    heading: string;
+    /** Accessible name of the iframe */
+    frameTitle: string;
+    open: string;
+  };
 }
 
 /** Network map in the Track record header. The `community` key is internal (icon); its label reads "Network". */
