@@ -91,44 +91,73 @@ export const socialProfiles: { name: string; url: string; icon: 'facebook' | 'in
 /** Where founders leave a review (e.g. the Google Business Profile "write a review" link). */
 export const reviewLink = fact(PH.link, 'PLACEHOLDER', undefined, 'Review platform link (e.g. Google Business Profile) to be provided');
 
+/**
+ * Italian Rainforest site: one setting for every link, the embedded map and the CSP (next.config.ts).
+ * NEXT_PUBLIC_RAINFOREST_URL (origin, no path) overrides the default. Default = the working Preview: the official domain
+ * https://www.italianrainforest.org is NOT used until it is connected to the Italian Rainforest project and verified
+ * (audit 2026-12-10: it answers 404 from another server). Then set NEXT_PUBLIC_RAINFOREST_URL to it (Production
+ * checklist, docs/italian-rainforest-map.md). The previous Leaflet app (pre-2026-12) is no longer referenced.
+ */
+export const RAINFOREST_PREVIEW_URL = 'https://italianrainforest-preview.vercel.app';
+export const RAINFOREST_OFFICIAL_URL = 'https://www.italianrainforest.org';
+const rainforestOrigin = (() => {
+  const raw = (process.env.NEXT_PUBLIC_RAINFOREST_URL ?? '').trim();
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' ? u.origin : RAINFOREST_PREVIEW_URL;
+  } catch {
+    return RAINFOREST_PREVIEW_URL;
+  }
+})();
+
 export const rainforest = {
-  url: 'https://italian-innovation-map.vercel.app',
-  urlFor: (locale: 'it' | 'en') => `https://italian-innovation-map.vercel.app/${locale}`,
+  url: rainforestOrigin,
+  urlFor: (locale: 'it' | 'en') => `${rainforestOrigin}/${locale}`,
+  /** Section of the Italian Rainforest home page ("map" or "database") */
+  sectionUrl: (locale: 'it' | 'en', section: 'map' | 'database') => `${rainforestOrigin}/${locale}#${section}`,
+  /** Embeddable map, in the page language (Italian Rainforest /[locale]/embed/map, frame-ancestors *) */
+  embedUrl: (locale: 'it' | 'en') => `${rainforestOrigin}/${locale}/embed/map`,
   /**
    * Section background (PRD §9.3). Path under /public, or null for the brand gradient with glowing nodes.
    * The rainforest photo with the animated rain moved to "Cosa fa Rainmakers" (visuals.whatBackground) on 2026-10-19.
    */
   background: null as string | null,
   /**
-   * Italian Rainforest figures (VERIFIED, dated), computed from the team's database export. Method: ecosystem
-   * organisations only (MAIN TYPE "STARTUP" or empty excluded), INACTIVE rows and duplicate names removed (first row
-   * kept); "italy" = organisations whose REGION is an Italian region. Update `asOf` and the numbers at each release.
-   * 2026-11-25 (2): recomputed from "DB - Rainmakers OS.csv" (1,594 rows; 783 ecosystem organisations after removing
-   * 1 INACTIVE row and 40 duplicate names; 527 with an Italian REGION). Earlier the same day: "DB_Rainmakers_OS_gmaps_completed.csv"
-   * (777 / 512). 2026-11-24: recomputed from "DB - Rainmakers OS (3).csv", which replaces PLAYER TYPE with MAIN TYPE / SECONDARY
-   * TYPE; categories now follow MAIN TYPE only, so each organisation counts once and the categories add up to the total.
+   * Fallback figures, shown ONLY when RAINMAKERS OS cannot be read and no live read succeeded yet (lib/kpi/rainmakers-os.ts:
+   * never zeros). Live figures come from the master on every refresh; these are the last verified read, dated.
+   * Rules: lib/kpi/taxonomy.ts (= Italian Rainforest publication rules: STARTUP(S), TO VERIFY / ABROAD and inactive rows out,
+   * duplicate names once). 2026-12-10: 1790 rows read; 1121 publishable (= the Italian Rainforest map), 1009
+   * based in Italy, 26 abroad, 86 without REGION; 656 STARTUPS, 3 TO VERIFY, 10 INACTIVE left out
+   * (`npm run -s kpi:audit`). Until 2026-12-09 the rules counted STARTUPS (plural) too: the site showed 1,776 / 1,627.
    */
   stats: {
     status: 'VERIFIED' as const,
-    asOf: '2026-11-25',
-    activeOrganisations: 783,
-    italy: 527,
+    asOf: '2026-12-10',
+    activeOrganisations: 1121,
+    italy: 1009,
+    international: 26,
     categories: [
-      { key: 'vc', count: 159 },
-      { key: 'incubators', count: 154 },
-      { key: 'associations', count: 83 },
-      { key: 'media', count: 73 },
-      { key: 'pst', count: 56 },
-      { key: 'studios', count: 53 },
-      { key: 'angels', count: 44 },
-      { key: 'institutions', count: 36 },
-      { key: 'coworking', count: 33 },
-      { key: 'cvc', count: 26 },
-      { key: 'training', count: 25 },
-      { key: 'crowdfunding', count: 18 },
-      { key: 'privateTraining', count: 9 },
-      { key: 'familyOffices', count: 8 },
-      { key: 'banks', count: 6 },
+      { key: "private-incubator", count: 170 },
+      { key: "vc", count: 158 },
+      { key: "events", count: 84 },
+      { key: "training", count: 79 },
+      { key: "associations", count: 78 },
+      { key: "coworking", count: 66 },
+      { key: "institution", count: 63 },
+      { key: "science-parks", count: 52 },
+      { key: "media", count: 49 },
+      { key: "venture-builder", count: 44 },
+      { key: "cvc", count: 39 },
+      { key: "family-office", count: 36 },
+      { key: "regional-finance", count: 35 },
+      { key: "angels", count: 34 },
+      { key: "crowdfunding", count: 34 },
+      { key: "incubator", count: 30 },
+      { key: "university", count: 20 },
+      { key: "venture-clients", count: 17 },
+      { key: "banks", count: 17 },
+      { key: "founders", count: 9 },
+      { key: "mentors", count: 7 },
     ],
   },
 } as const;

@@ -1,6 +1,7 @@
 import type { Locale, RainforestCopy } from '@/content/types';
 import { rainforest } from '@/content/shared';
 import { formatDate, formatNumber } from '@/lib/i18n';
+import { TYPE_BY_KEY } from '@/lib/kpi/taxonomy';
 import { cssVars } from '../ui';
 import { CountUp } from './CountUp';
 
@@ -47,7 +48,8 @@ export function RainforestStats({
       <ul className="rf-bars">
         {shown.map((c, i) => (
           <li key={c.key} className="rf-bar" style={cssVars({ '--w': `${(c.count / max) * 100}%`, '--i': i })}>
-            <span className="rf-bar__label">{dict.categories[c.key]}</span>
+            {/* official English type name (lib/kpi/taxonomy.ts, as on Italian Rainforest); legacy keys keep their copy */}
+            <span className="rf-bar__label">{TYPE_BY_KEY.get(c.key)?.label ?? dict.categories[c.key] ?? c.key}</span>
             <span className="rf-bar__track" aria-hidden>
               <span className="rf-bar__fill" />
             </span>

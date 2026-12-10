@@ -36,27 +36,85 @@ async function main() {
     fields: { [FIELDS.name]: name, [FIELDS.mainType]: type, [FIELDS.region]: region, [FIELDS.status]: status },
   });
   /** 120 valid VC organisations in Lombardia, so that synthetic answers pass the plausibility check */
-  const bulk = (prefix: string, count = 120) => Array.from({ length: count }, (_, i) => row(`${prefix}${i}`, `${prefix} org ${i}`, 'VC', 'LOMBARDIA'));
+  const bulk = (prefix: string, count = 120) => Array.from({ length: count }, (_, i) => row(`${prefix}${i}`, `${prefix} org ${i}`, 'VC FUNDS', 'LOMBARDIA'));
   const page = (records: unknown[], offset?: string) => new Response(JSON.stringify({ records, ...(offset ? { offset } : {}) }), { status: 200 });
 
-  await test('rules: startups, empty names / types and INACTIVE rows left out; duplicates counted once', () => {
+  await test('rules = Italian Rainforest: STARTUP(S), TO VERIFY / ABROAD, unknown types and inactive rows out; duplicates once', () => {
     const r = kpi.computeKpi([
-      row('1', 'Alpha Ventures', 'VC', 'LOMBARDIA'),
-      row('2', '  alpha   ventures ', 'VC', 'LAZIO'), // duplicate (case, spaces): first row kept
+      row('1', 'Alpha Ventures', 'VC FUNDS', 'LOMBARDIA'),
+      row('2', '  ALPHA   ventures ', 'VC FUNDS', 'LAZIO'), // duplicate (case, spaces): first row kept
       row('3', 'Beta', 'STARTUP', 'LOMBARDIA'),
-      row('4', '', 'VC', 'LOMBARDIA'),
-      row('5', 'Gamma', '', 'LOMBARDIA'),
-      row('6', 'Delta Hub', 'INCUBATOR / ACCELERATOR', 'TRENTINO-ALTO ADIGE'),
-      row('7', 'Epsilon', 'MEDIA', 'Valle d’Aosta'),
-      row('8', 'Zeta', 'COWORKING', 'UK'),
-      row('9', 'Eta', 'ASSOCIATIONS', 'PIEMONTE', 'INACTIVE'),
-      row('10', 'Theta', 'NUOVO TIPO', 'SICILIA'),
-    ], '2026-11-30T00:00:00Z');
-    assert.equal(r.activeOrganisations, 5, 'Alpha, Delta, Epsilon, Zeta, Theta');
-    assert.equal(r.italy, 4, 'all but UK');
-    assert.deepEqual(r.categories.map((c) => [c.key, c.count]), [['vc', 1], ['incubators', 1], ['media', 1], ['coworking', 1]]);
-    assert.deepEqual(r.unmappedTypes, ['NUOVO TIPO'], 'unknown MAIN TYPE: counted in the total, reported');
+      row('4', 'Beta Two', 'STARTUPS', 'LOMBARDIA'), // the plural of the current taxonomy (was counted until 2026-12-09)
+      row('5', '', 'VC FUNDS', 'LOMBARDIA'),
+      row('6', 'Gamma', '', 'LOMBARDIA'),
+      row('7', 'Delta Hub', 'PUBLIC INCUBATORS / ACCELERATORS', 'TRENTINO-ALTO ADIGE'),
+      row('8', 'Epsilon', 'MEDIA', 'Valle d’Aosta'),
+      row('9', 'Zeta', 'COWORKING SPACES', 'UNITED KINGDOM'),
+      row('10', 'Eta', 'CATEGORY ASSOCIATIONS', 'PIEMONTE', 'INACTIVE'),
+      row('11', 'Eta Bis', 'CATEGORY ASSOCIATIONS', 'PIEMONTE', 'INATTIVO'),
+      row('12', 'Theta', 'NUOVO TIPO', 'SICILIA'),
+      row('13', 'Iota', 'TO VERIFY', 'LAZIO'),
+      row('14', 'Kappa', 'VENTURE BUILDERS / STARTUP STUDIOS', ''), // contains "STARTUP" but is an enabler
+      row('15', 'Lambda', 'VC FUNDS', 'LOMBARDIA', 'DA VERIFICARE'),
+    ], '2026-12-10T00:00:00Z');
+    assert.equal(r.activeOrganisations, 6, 'Alpha, Delta, Epsilon, Zeta, Kappa, Lambda');
+    assert.equal(r.italy, 4, 'Alpha, Delta, Epsilon, Lambda');
+    assert.equal(r.international, 1, 'Zeta (UNITED KINGDOM)');
+    assert.equal(r.unlocated, 1, 'Kappa (no REGION)');
+    assert.equal(r.italy + (r.international ?? 0) + (r.unlocated ?? 0), r.activeOrganisations);
+    assert.deepEqual(r.categories.map((c) => [c.key, c.count]), [['vc', 2], ['incubator', 1], ['venture-builder', 1], ['media', 1], ['coworking', 1]]);
+    assert.deepEqual(r.excluded, { noName: 1, startups: 2, holding: 1, unknownType: 1, noType: 1, inactive: 2, duplicates: 1 });
+    assert.deepEqual(r.unmappedTypes, ['NUOVO TIPO'], 'unknown MAIN TYPE: left out (like Italian Rainforest), reported');
+    assert.deepEqual(r.unknownStatus, ['DA VERIFICARE'], 'neither active nor inactive: kept, reported');
+    assert.deepEqual(r.regions?.map((c) => c.key).sort(), ['lombardia', 'trentino-alto-adige', 'valle-d-aosta']);
+    assert.deepEqual(r.countries, [{ key: 'UNITED KINGDOM', count: 1 }]);
     assert.equal(r.source, 'airtable');
+  });
+
+  await test('taxonomy: the 21 official public types of RAINMAKERS OS / Italian Rainforest, events included', async () => {
+    const tax = await import('../lib/kpi/taxonomy');
+    assert.deepEqual(tax.PLAYER_TYPES.map((t) => t.label), [
+      'UNIVERSITY COURSES', 'INFORMAL EDUCATION', 'MENTORS GROUPS', 'FOUNDERS GROUPS', 'EVENTS / PRIZES AND AWARDS',
+      'PUBLIC INCUBATORS / ACCELERATORS', 'PRIVATE INCUBATORS / ACCELERATORS', 'VENTURE BUILDERS / STARTUP STUDIOS', 'VENTURE CLIENTS',
+      'VC FUNDS', 'BUSINESS ANGEL NETWORKS', 'RDFIS (REGIONAL DEVELOPMENT FINANCIAL INSTITUTIONS)', 'CORPORATE VENTURE CAPITAL',
+      'EQUITY CROWDFUNDING PLATFORMS', 'FAMILY OFFICES / HOLDINGS', 'STARTUP BANKS',
+      'INSTITUTIONS', 'MEDIA', 'CATEGORY ASSOCIATIONS', 'SCIENCE & TECHNOLOGY PARKS', 'COWORKING SPACES',
+    ]);
+    assert.equal(new Set(tax.PLAYER_TYPES.map((t) => t.key)).size, 21, 'unique keys');
+    // older spellings still recognised; spaces around "/" and case ignored
+    assert.equal(tax.classifyType('venture builder/startup studio').kind, 'public');
+    assert.equal(tax.classifyType('BAN/CLUB DEAL').kind, 'public');
+    assert.equal(tax.classifyType('Startups').kind, 'startup');
+    assert.equal(tax.classifyType('ABROAD').kind, 'holding');
+    // REGION: Italian regions (spellings), Italy without region, countries, placeholders
+    assert.deepEqual(tax.placeOf('EMILIA ROMAGNA'), { kind: 'italy', region: 'emilia-romagna' });
+    assert.deepEqual(tax.placeOf('Trentino-Alto Adige/Südtirol'), { kind: 'italy', region: 'trentino-alto-adige' });
+    assert.deepEqual(tax.placeOf('ITALY'), { kind: 'italy', region: null });
+    assert.deepEqual(tax.placeOf('Repubblica di San Marino'), { kind: 'abroad', country: 'REPUBBLICA DI SAN MARINO' });
+    assert.deepEqual(tax.placeOf('N/A'), { kind: 'unknown' });
+  });
+
+  await test('new rows (Agenda 2027 events) are counted with no code change: type, country and totals', () => {
+    const base = [row('a', 'SMAU', 'EVENTS / PRIZES AND AWARDS', 'LOMBARDIA')];
+    const before = kpi.computeKpi(base);
+    const after = kpi.computeKpi([...base, row('b', '4YFN', 'EVENTS / PRIZES AND AWARDS', 'SPAIN'), row('c', 'smau', 'EVENTS / PRIZES AND AWARDS', 'LOMBARDIA')]);
+    assert.equal(after.activeOrganisations, before.activeOrganisations + 1, 'the duplicate name is not counted twice');
+    assert.equal(after.categories.find((c) => c.key === 'events')?.count, 2);
+    assert.equal(after.international, 1);
+    assert.deepEqual(after.countries, [{ key: 'SPAIN', count: 1 }]);
+  });
+
+  await test('Italian Rainforest URLs: Preview by default, map embed per language, never the old app', async () => {
+    const { rainforest, RAINFOREST_PREVIEW_URL } = await import('../content/shared');
+    assert.equal(rainforest.url, process.env.NEXT_PUBLIC_RAINFOREST_URL ? new URL(process.env.NEXT_PUBLIC_RAINFOREST_URL).origin : RAINFOREST_PREVIEW_URL);
+    assert.equal(rainforest.embedUrl('it'), `${rainforest.url}/it/embed/map`);
+    assert.equal(rainforest.embedUrl('en'), `${rainforest.url}/en/embed/map`);
+    assert.equal(rainforest.sectionUrl('en', 'map'), `${rainforest.url}/en#map`);
+    const { readFileSync, readdirSync, statSync } = await import('node:fs');
+    const walk = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(`${d}/${f}`).isDirectory() ? walk(`${d}/${f}`) : [`${d}/${f}`]));
+    const files = ['app', 'components', 'content', 'lib'].flatMap(walk).filter((f) => /\.(tsx?|css)$/.test(f));
+    const old = files.filter((f) => readFileSync(f, 'utf8').includes('italian-innovation-map'));
+    assert.deepEqual(old, [], 'no reference to the old app italian-innovation-map.vercel.app');
   });
 
   await test('Airtable: master table + view only, 4 fields, empty rows filtered, every page read, read-only', async () => {

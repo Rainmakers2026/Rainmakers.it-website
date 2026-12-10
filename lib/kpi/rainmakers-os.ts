@@ -1,26 +1,31 @@
 import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { rainforest } from '@/content/shared';
+import { ACTIVE_STATUS, INACTIVE_STATUS, PLAYER_TYPES, classifyType, nameKey, placeOf } from './taxonomy';
 
 /**
- * Ecosystem figures of the site, computed from the master database RAINMAKERS OS on Airtable (2026-11-30).
+ * Ecosystem figures of the site, computed from the master database RAINMAKERS OS on Airtable (2026-11-30; rules aligned
+ * with Italian Rainforest on 2026-12-10).
  *
  * Source (read-only): base "Rainmakers_OS_STAGING_nuovi_contatti da Supabase" → table "RAINMAKERS OS" → its view.
  * Only that table is read: the staging tables (INNOVATE YOUR COMPANY, ACCELERATE YOUR STARTUP, JOIN THE GIVEBACK,
  * WORK WITH US) hold contacts not approved yet and are never queried.
  *
- * Rules (the ones documented in content/shared.ts → rainforest.stats since 2026-11-24, unchanged):
- *   • ecosystem organisations only: rows with a COMPANY NAME and a MAIN TYPE other than "STARTUP";
- *   • INACTIVE rows (status column, currently named "Pasted field 8") left out;
- *   • duplicate names counted once (case and spaces ignored, first row in view order kept);
- *   • "italy" = organisations whose REGION is one of the 20 Italian regions;
- *   • categories follow MAIN TYPE, so each organisation counts once and the categories add up to the total.
+ * Perimeter = the public projection Italian Rainforest shows (lib/kpi/taxonomy.ts, same rules as its data layer):
+ *   • a COMPANY NAME and a MAIN TYPE among the 21 public types (STARTUP / STARTUPS, TO VERIFY / ABROAD and values not in
+ *     the taxonomy are left out — the last ones are reported as anomalies);
+ *   • STATUS INACTIVE / INATTIVO / NON ATTIVO / CLOSED left out;
+ *   • duplicate names counted once (Italian Rainforest name key, first row in view order kept).
+ * Figures: total, based in Italy (REGION = one of the 20 regions, or Italy), international (REGION = a country), without
+ * location (REGION empty), one count per type (they add up to the total), per region and per country. Nothing is
+ * hard-coded: new rows (for example the events of the Agenda 2027 under EVENTS / PRIZES AND AWARDS) are counted as soon
+ * as they are in the view with a public type.
  *
  * Refresh: one shared server cache (Next.js data cache, tag "rainmakers-os-kpi"), refreshed at most every
  * KPI_REFRESH_HOURS (default 6). Visitors never call Airtable; a refresh reads every page of the view once
- * (~16 requests at 100 rows per page). On any error the last valid figures stay online; if there are none yet, the
+ * (~18 requests at 100 rows per page). On any error the last valid figures stay online; if there are none yet, the
  * dated snapshot of content/shared.ts is shown — never zeros. Manual refresh: POST /api/kpi/refresh (CRON_SECRET).
- * The token stays on the server; only the counts reach the page.
+ * The token stays on the server; only the counts reach the page. Taxonomy / data checks: `npm run kpi:audit`.
  */
 
 export const KPI_TAG = 'rainmakers-os-kpi';
@@ -30,86 +35,120 @@ const DEFAULTS = { base: 'appvqTL4nbC6uzOQ6', table: 'tblrIdWOLLeGADUuP', view: 
 export const FIELDS = {
   name: 'fldlLQlb8UvS1nz3f', // COMPANY NAME
   mainType: 'fldttsE7zsXOawAk4', // MAIN TYPE
-  region: 'fldTj44oQ1wDmHOnn', // REGION
-  status: 'fldO4kT2U9TouEXy3', // "Pasted field 8": ACTIVE / INACTIVE / …
+  region: 'fldTj44oQ1wDmHOnn', // REGION (an Italian region, or the country of an organisation based abroad)
+  status: 'fldO4kT2U9TouEXy3', // STATUS: ACTIVE / INACTIVE
 } as const;
 
-/** MAIN TYPE → category key used by the site copy (content/it|en/rainforest.ts → categories) */
-const CATEGORY: Record<string, string> = {
-  VC: 'vc',
-  'INCUBATOR / ACCELERATOR': 'incubators',
-  ASSOCIATIONS: 'associations',
-  MEDIA: 'media',
-  PST: 'pst',
-  'VENTURE BUILDER/STARTUP STUDIO': 'studios',
-  'BAN/CLUB DEAL': 'angels',
-  INSTITUTIONS: 'institutions',
-  COWORKING: 'coworking',
-  CVC: 'cvc',
-  'CORSI DI FORMAZIONE': 'training',
-  'CROWDFUNDING PLATFORM': 'crowdfunding',
-  'PERCORSI FORMATIVI PRIVATI': 'privateTraining',
-  'FAMILY OFFICE': 'familyOffices',
-  'BANCHE PER STARTUP': 'banks',
-};
-
-const REGIONS = new Set([
-  'ABRUZZO', 'BASILICATA', 'CALABRIA', 'CAMPANIA', 'EMILIA ROMAGNA', 'FRIULI VENEZIA GIULIA', 'LAZIO', 'LIGURIA',
-  'LOMBARDIA', 'MARCHE', 'MOLISE', 'PIEMONTE', 'PUGLIA', 'SARDEGNA', 'SICILIA', 'TOSCANA', 'TRENTINO ALTO ADIGE',
-  'UMBRIA', 'VALLE D AOSTA', 'VENETO',
-]);
+export interface KpiCount {
+  key: string;
+  count: number;
+}
 
 export interface EcosystemKpi {
+  /** Publishable organisations (the Italian Rainforest perimeter) */
   activeOrganisations: number;
+  /** Based in Italy */
   italy: number;
-  categories: { key: string; count: number }[];
+  /** Based abroad (REGION holds a country); absent in snapshots older than 2026-12-10 */
+  international?: number;
+  /** REGION empty or not recognised */
+  unlocated?: number;
+  /** One count per public type (Italian Rainforest key), largest first */
+  categories: KpiCount[];
+  /** Italian regions (Italian Rainforest region slug), largest first */
+  regions?: KpiCount[];
+  /** Countries of the organisations based abroad, largest first */
+  countries?: KpiCount[];
   /** ISO date-time of the successful read (snapshot: its verification date) */
   asOf: string;
   source: 'airtable' | 'snapshot';
   recordsRead?: number;
-  /** MAIN TYPE values not mapped to a category (counted in the total, listed for the team) */
+  /** Rows left out, by reason (team report, never shown on the page) */
+  excluded?: { noName: number; startups: number; holding: number; unknownType: number; noType: number; inactive: number; duplicates: number };
+  /** MAIN TYPE values not in the taxonomy: left out of the perimeter, listed for the team */
   unmappedTypes?: string[];
+  /** STATUS values that are neither active nor inactive (kept in the perimeter, as in Italian Rainforest) */
+  unknownStatus?: string[];
 }
 
 type Row = { id: string; fields: Record<string, unknown> };
 
 const text = (v: unknown) => (typeof v === 'string' ? v : Array.isArray(v) ? v.join(', ') : v == null ? '' : String(v)).trim();
-const normRegion = (v: unknown) =>
-  text(v).normalize('NFKD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[-'’/]/g, ' ').replace(/\s+/g, ' ').trim();
-export const isItalianRegion = (v: unknown) => {
-  const r = normRegion(v);
-  return REGIONS.has(r) || /^(TRENTINO|FRIULI|EMILIA|VALLE D)/.test(r);
-};
+/** Kept for callers of the previous API */
+export const isItalianRegion = (v: unknown) => placeOf(text(v)).kind === 'italy';
+
+const sorted = (m: Map<string, number>, order: string[] = []) =>
+  [...m.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || order.indexOf(a.key) - order.indexOf(b.key) || a.key.localeCompare(b.key));
+const bump = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
 
 /** Pure computation (tested in scripts/test-kpi.ts) */
 export function computeKpi(rows: Row[], asOf = new Date().toISOString()): EcosystemKpi {
   const seen = new Set<string>();
-  const counts = new Map<string, number>();
+  const types = new Map<string, number>();
+  const regions = new Map<string, number>();
+  const countries = new Map<string, number>();
   const unmapped = new Set<string>();
+  const unknownStatus = new Set<string>();
+  const excluded = { noName: 0, startups: 0, holding: 0, unknownType: 0, noType: 0, inactive: 0, duplicates: 0 };
   let total = 0;
   let italy = 0;
+  let international = 0;
+  let unlocated = 0;
   for (const r of rows) {
-    const name = text(r.fields[FIELDS.name]).replace(/\s+/g, ' ').toLowerCase();
-    const type = text(r.fields[FIELDS.mainType]).toUpperCase();
-    if (!name || !type || type === 'STARTUP') continue;
-    if (text(r.fields[FIELDS.status]).toUpperCase().startsWith('INACTIVE')) continue;
-    if (seen.has(name)) continue;
-    seen.add(name);
+    const name = text(r.fields[FIELDS.name]);
+    if (!name) {
+      excluded.noName++;
+      continue;
+    }
+    const rawType = text(r.fields[FIELDS.mainType]);
+    const cls = classifyType(rawType);
+    if (cls.kind !== 'public') {
+      if (cls.kind === 'startup') excluded.startups++;
+      else if (cls.kind === 'holding') excluded.holding++;
+      else if (cls.kind === 'empty') excluded.noType++;
+      else {
+        excluded.unknownType++;
+        unmapped.add(rawType.toUpperCase());
+      }
+      continue;
+    }
+    const status = text(r.fields[FIELDS.status]).toUpperCase();
+    if (INACTIVE_STATUS.test(status)) {
+      excluded.inactive++;
+      continue;
+    }
+    if (status && !ACTIVE_STATUS.test(status)) unknownStatus.add(status);
+    const key = nameKey(name);
+    if (!key || seen.has(key)) {
+      excluded.duplicates++;
+      continue;
+    }
+    seen.add(key);
     total++;
-    if (isItalianRegion(r.fields[FIELDS.region])) italy++;
-    const key = CATEGORY[type];
-    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
-    else unmapped.add(type);
+    bump(types, cls.type.key);
+    const place = placeOf(text(r.fields[FIELDS.region]));
+    if (place.kind === 'italy') {
+      italy++;
+      if (place.region) bump(regions, place.region);
+    } else if (place.kind === 'abroad') {
+      international++;
+      bump(countries, place.country);
+    } else unlocated++;
   }
-  const order: string[] = rainforest.stats.categories.map((c) => c.key);
   return {
     activeOrganisations: total,
     italy,
-    categories: [...counts.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || order.indexOf(a.key) - order.indexOf(b.key)),
+    international,
+    unlocated,
+    categories: sorted(types, PLAYER_TYPES.map((t) => t.key)),
+    regions: sorted(regions),
+    countries: sorted(countries),
     asOf,
     source: 'airtable',
     recordsRead: rows.length,
-    ...(unmapped.size ? { unmappedTypes: [...unmapped] } : {}),
+    excluded,
+    ...(unmapped.size ? { unmappedTypes: [...unmapped].sort() } : {}),
+    ...(unknownStatus.size ? { unknownStatus: [...unknownStatus].sort() } : {}),
   };
 }
 
@@ -173,7 +212,7 @@ export const refreshSeconds = () => {
   return Math.round((Number.isFinite(h) && h >= 1 && h <= 168 ? h : 6) * 3600);
 };
 
-const cachedKpi = unstable_cache(loadKpiFromAirtable, ['rainmakers-os-kpi', 'v1'], { revalidate: refreshSeconds(), tags: [KPI_TAG] });
+const cachedKpi = unstable_cache(loadKpiFromAirtable, ['rainmakers-os-kpi', 'v2'] /* v2 (2026-12-10): Italian Rainforest perimeter; old cached figures (1,776) dropped */, { revalidate: refreshSeconds(), tags: [KPI_TAG] });
 
 /** Last successful read seen by this server instance (fallback before the dated snapshot). */
 let lastGood: EcosystemKpi | null = null;
