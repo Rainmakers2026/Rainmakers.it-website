@@ -56,11 +56,12 @@ export const facts = {
   foundingYear: fact(2011, 'VERIFIED', 'rainmakers.it/en — “We are Rainmakers. Since 2011.”'),
   /** "Based in Milan" — rainmakers.it (EN), "How we work". */
   city: fact('Milano', 'VERIFIED', 'rainmakers.it/en — “Based in Milan”'),
-  /** Head office, confirmed by the team on 2026-11-17: footer (Contacts) and schema.org PostalAddress. */
+  /** Head office: footer (Contacts) and schema.org PostalAddress. Updated by the team on 2026-12-14
+   *  (previously Via Giosuè Carducci 8, 20123 Milano, confirmed 2026-11-17). */
   headquarters: fact(
-    { street: 'Via Giosuè Carducci, 8', postalCode: '20123', city: 'Milano', province: 'MI', country: 'IT' },
+    { street: 'Via Emilio Motta, 17', postalCode: '20144', city: 'Milano', province: 'MI', country: 'IT' },
     'VERIFIED',
-    'Team, 2026-11-17',
+    'Team, 2026-12-14',
   ),
   /** Legal entity and VAT appear on nuvolab.com (2021). Not shown until confirmed (PRD §48).
    *  2026-11-30: the company details of the footer are confirmed by the team (see `company` below); this entry (with
