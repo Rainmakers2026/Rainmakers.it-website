@@ -185,3 +185,16 @@ deployment, commit). Supersedes the "legacy URL as permanent" entry above.
   plan: `docs/release/PRODUCTION_RELEASE_PLAN_2026-12-16.md`.
 - Legacy Preview alias moved to the latest validated Preview deployment (authorised); rollback command in docs/preview-url.md.
 - Next step: Tobia runs B2; Charlotte sets the SMTP Production variables; then E2E on the Preview (approval for real emails).
+
+## Production preparation, phase 2 (2026-12-16, evening)
+
+- Review form switch (`lib/feature-switches.ts`, `NEXT_PUBLIC_REVIEWS_FORM`, default off everywhere): no review
+  button/popover; `POST /api/review` → 404 `reviews_disabled` (no 500, nothing stored). Carousel unchanged.
+- Gocce confirmation page: the welcome email is mentioned only when one is queued (`welcomeEmail` in the confirm API).
+- Preview variable `NEXT_PUBLIC_RAINFOREST_EMBED=off` (Preview only): no Italian Rainforest map / request on the Preview.
+  Not switched back on automatically: wait for the confirmed Italian Rainforest go-live.
+- Vercel Firewall: one custom rule, forms-only POST rate limit 10/60 s per IP, LOG mode (webhooks, crons, health, KPI,
+  annotations excluded).
+- SMTP Production: `.env.local` credentials authenticate (no email sent); transfer script
+  `scripts/vercel/set-smtp-production.mjs` (values never printed) waits for Charlotte's confirmation of the key.
+- B2 still with Tobia (handover + completion criteria). Next: B2 + SMTP, then E2E on the Preview (approval for emails).

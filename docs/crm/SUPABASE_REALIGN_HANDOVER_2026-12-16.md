@@ -109,6 +109,17 @@ select count(*) from pg_policies where schemaname = 'public';       -- unchanged
 Then Dashboard → Advisors → Security: no new error. Then tell Claude/the team: the read-only REST check
 (`is_test` and `idempotency_key` readable on the five tables) and the end-to-end plan (docs/release, E2E section) follow.
 
+## 5b. Completion criteria (all must hold)
+
+- [ ] Project ref checked = `wxdocfsqonmhkmhokfhf` (before and after).
+- [ ] Backup taken (dashboard timestamp noted and/or `schema.sql` + `data.sql` + SHA256SUMS) and restore checked (or the
+      documented reason why not: 0 rows).
+- [ ] File 1 then file 2 ran without error; file 3 and every other script NOT run.
+- [ ] §5 queries: 20 / 21 tracking columns, the 6 new indexes, ≥ 10 checks, RLS on for the five tables, policies unchanged.
+- [ ] Row counts identical to step 2 (0); no Security Advisor error added.
+- [ ] Tobia sends the team the output of the §5 queries; Claude then re-runs the read-only REST check
+      (`is_test`, `idempotency_key`, `welcome_status` readable on the five tables) before the end-to-end tests.
+
 ## 6. Rollback
 
 - Nothing to roll back if a statement fails: each file is re-runnable; fix and re-run.

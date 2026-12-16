@@ -53,22 +53,44 @@ Cleanup (optional, after the release): `POSTGRES_*`, `NEXT_PUBLIC_SUPABASE_*`, `
 `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` are created by the Vercel–Supabase integration and unused by the code:
 leave them while the integration is connected.
 
-### 1e. Automation
+### 1e. SMTP transfer (one manual confirmation, then automated)
 
-Non-secret values can be added by CLI once approved, e.g.
-`printf 'smtp-relay.brevo.com' | npx vercel env add BREVO_SMTP_HOST production --scope rainmakers3`.
-Secrets: entered by Charlotte in the dashboard (or `npx vercel env add BREVO_SMTP_PASSWORD production --sensitive`
-typed in her own terminal) — never pasted in chat, never in Git. A variable change needs a redeploy.
+Checked 2026-12-16: `.env.local` holds the 4 SMTP values (host `smtp-relay.brevo.com`, port 587, login `…@smtp-brevo.com`,
+from `info@rainmakers.it`); an authentication test (connect + STARTTLS + AUTH, **no email sent**) succeeded. The SMTP
+login is account-wide (Brevo account shared with Italian Rainforest); what makes the credential "Rainmakers" is the
+**SMTP key** — only Charlotte can tell which key `.env.local` holds.
 
-## 2. Firewall (read-only check 2026-12-16)
+One manual step (Charlotte, Brevo → SMTP & API → SMTP, ~5 min), choose one:
+- **A — reuse**: confirm that the key in `.env.local` is "RAINMAKERS WEBSITE SMTP" (same key as Preview).
+- **B — dedicated Production key (recommended for separation / revocation)**: "Generate a new SMTP key" named
+  `RAINMAKERS WEBSITE SMTP - PRODUCTION`, paste it into `.env.local` as `BREVO_SMTP_PASSWORD` (local file only, never in
+  chat or Git), keep the same login.
 
-- Team plan: **Pro**. Project firewall: **no custom configuration** (API `firewall/config/active` → 404 "Config not
-  found"); attack status: no anomalies. Platform DDoS mitigation is always on.
-- The forms have their own protections (same-origin 403, size cap 413, honeypot + minimum fill time, per-instance
-  burst limit 429), checked live on the Preview.
-- Recommended (Charlotte, dashboard, ~10 min, after the release or with it): Firewall → add a **rate-limit rule**
-  `path starts with /api/` + method POST → 20 requests / 60 s per IP → action "Too many requests"; keep "Bot
-  protection" in log mode first. No change made.
+Then (Claude or Charlotte), values never printed, existing Production variables never overwritten:
+```bash
+node scripts/vercel/set-smtp-production.mjs --i-confirm-rainmakers-smtp-key            # dry run (checks only)
+node scripts/vercel/set-smtp-production.mjs --i-confirm-rainmakers-smtp-key --apply    # writes the 4 variables
+```
+HOST/FROM as Config, USER/PASSWORD as Sensitive; effective at the next Production deploy. With option B the Preview
+keeps its own key (Preview and Production revocable separately). Never use an Italian Rainforest key.
+
+## 2. Firewall (rule applied 2026-12-16, LOG mode)
+
+- Team plan **Pro**. Before: no custom configuration (404). Now firewall config v1 with **one custom rule** (authorised):
+  `RM public forms POST - rate limit 10/60s per IP (LOG)` — `method = POST` AND `path is any of` `/api/newsletter`,
+  `/api/newsletter/confirm`, `/api/newsletter/unsubscribe`, `/api/join`, `/api/review`, `/api/lead`, `/api/community`
+  → rate limit, fixed window 60 s, 10 requests, key IP, follow-up action **log** (nothing is blocked).
+- Not matched by design: `/api/webhooks/brevo`, `/api/cron/*`, `/api/kpi/refresh`, `/api/notify/health`,
+  `/api/annotations*`, `/api/review/session/*`, every GET. Applies to Production and Preview deployments.
+- The default OWASP core rule set entries (gen, rce, sqli, xss) appear in the new config in **log** mode (Vercel defaults,
+  nothing blocked); no other rule exists.
+- Cost: rate limiting is usage-based on Pro (Vercel lists ~$0.50 per 1M allowed requests, regional) — negligible at form
+  volumes. Counters are per region.
+- False positives: 10 form POSTs per minute from one IP is far above human use (a person sends 1–3); shared office NAT
+  or a team running tests from one network could reach it — that is why the rule starts in LOG.
+- Next (Charlotte, after ~1 week of logs or right after go-live): Firewall → the rule → follow-up action
+  "Too Many Requests (429)"; check the Firewall log for matches first. Rollback: disable or delete the rule (immediate).
+- The app keeps its own per-instance burst limit (5 / 10 min per IP and form) and same-origin / size / honeypot checks.
 
 ## 3. Brevo template 18 (double opt-in Gocce) — activation procedure (not executed)
 
@@ -82,6 +104,30 @@ typed in her own terminal) — never pasted in chat, never in Git. A variable ch
    (`CRM_TEST_RECIPIENTS`) → template email received, link → "confirmed" page. Rollback: deactivate the template —
    the code falls back to the HTML email on a 400/404.
 Italian Rainforest's templates (2, 10, 11) are not touched.
+
+## 3b. Brevo sync, welcome emails and webhook — later activation (not executed; plan unchanged)
+
+State: Production has `CRM_SYNC_BREVO_ENABLED`, `CRM_WELCOME_ENABLED`, `BREVO_WEBHOOK_SECRET` unset → confirmed Gocce
+subscribers are stored in Supabase (`SUBSCRIBED`, `brevo_sync_status = PENDING`) and are **not** in Brevo list 6 yet;
+no welcome email is sent. Nothing is lost: when the sync is switched on, the `crm-sync` cron picks up every row still
+`PENDING` (`lib/pipeline/process.ts`).
+
+User messages while the sync is off (fixed 2026-12-16): the confirmation page says "Iscrizione confermata. Benvenuto!"
+and mentions the welcome email **only** when the server reports one is actually queued (`welcomeEmail`,
+`CRM_WELCOME_ENABLED` + Brevo on). The signup form text ("ti abbiamo inviato un'email… clicca sul link per confermare")
+stays true: the double opt-in email is sent through the Brevo API regardless of the sync switches.
+
+Activation (each step needs approval), before the first Gocce campaign to list 6:
+1. `BREVO_RM_ATTRIBUTES=1` (Production) — only FIRSTNAME/LASTNAME + RM_* attributes are written (shared account).
+2. `CRM_SYNC_BREVO_ENABLED=1` → redeploy → the next `crm-sync` run (07:00 UTC daily, Vercel cron) adds the backlog to
+   list 6; check the list count = SUBSCRIBED rows.
+3. Decide about the backlog welcome: with `CRM_WELCOME_ENABLED=1` every SUBSCRIBED row still `welcome_status = PENDING`
+   receives the welcome (template 5) — possibly days after subscribing. If not wanted, mark the backlog
+   `welcome_status = 'SKIPPED'` (SQL, approval) before enabling it.
+4. Webhook: `BREVO_WEBHOOK_SECRET` (new random value, Production only) → Brevo → Webhooks → marketing, event
+   `unsubscribed`, URL `https://www.rainmakers.it/api/webhooks/brevo?secret=<value>` (after DNS). Italian Rainforest's
+   webhooks (2718348, 2744109) untouched.
+5. Template 18: §3.
 
 ## 4. Brevo plans (shared account Rainmakers + Italian Rainforest)
 
@@ -99,6 +145,17 @@ Recommendation: stay on Free for the Rainmakers first release (expected volume: 
 daily count in the days after the Italian Rainforest launch; move to **Starter 20k** if the two projects together
 approach ~250 / day or before the first Gocce campaign to list 6 (a campaign to N subscribers consumes N credits).
 No purchase without approval.
+
+## 4b. Site switches (2026-12-16)
+
+| Switch | Variable | Production | Preview | Effect when off |
+|---|---|---|---|---|
+| Italian Rainforest map | `NEXT_PUBLIC_RAINFOREST_EMBED` | not set → **off** | **`off`** (set 2026-12-16, Preview only) | popup without map, no iframe, nothing framed, no request to Italian Rainforest |
+| Review form | `NEXT_PUBLIC_REVIEWS_FORM` | not set → **off** | not set → **off** | no "Lascia una recensione" button / popover (testimonials carousel unchanged); `POST /api/review` → 404 `reviews_disabled`, nothing stored or emailed |
+
+Re-enable: set `on` for the environment, redeploy, run the related check (embed: §9; reviews: only after the `reviews`
+table exists — Supabase handover §7 — and an end-to-end test). Do not switch the Preview embed back on automatically at
+09:00: wait for the confirmed Italian Rainforest go-live.
 
 ## 5. Legal check — YouTube and cookie banner (technical facts for the lawyer)
 
@@ -136,7 +193,7 @@ one team address. Never customer or subscriber addresses.
 | 7 | Gocce EN | same in English | — |
 | 8 | Gocce same email again | no duplicate row (`lower(email)` unique), sensible message | — |
 | 9 | Unsubscribe link | `UNSUBSCRIBED`, `unsubscribed_at` set | — |
-| 10 | Review form | decision §7 of the Supabase handover (today 500 without `reviews`) | — |
+| 10 | Review form (switch off) | no review button; `POST /api/review` → 404 `reviews_disabled`, nothing stored | response JSON |
 | 11 | Crons `/api/cron/crm-sync`, `/api/cron/crm-master` with Bearer `CRON_SECRET` | 200, no-op while the switches are off | JSON |
 | 12 | `/api/notify/health` with Bearer | SMTP configured, no secret in the answer | JSON |
 | 13 | Cleanup | delete the test rows by id (approval), Brevo: no contact added to lists | SQL |
@@ -194,18 +251,19 @@ propagation 5 min – 24 h (TTL dependent).
 | Work | Automated (Claude) | Tobia | Charlotte | Technical wait | Parallel with | Blocker for the 1st release |
 |---|---|---|---|---|---|---|
 | B3 embed switch | done | — | — | — | — | done |
-| Old Preview alias | done | — | — | — | — | — |
+| Old Preview alias | done (manual realign after each deploy, 2 min) | — | — | — | — | — |
+| Firewall rule (log) | done | — | switch to 429 later, 5 min | — | — | no |
+| Preview embed off | done | — | — | — | — | — |
 | B2 Supabase realign | handover done; REST re-check 5 min | 40–50 min | approval 5 min | — | B4 | **yes** |
-| B4 SMTP variables | CLI for non-secrets 5 min | — | 10–15 min (secrets) | — | B2 | **yes** (notifications) |
+| B4 SMTP variables | script ready, 2 min after confirmation | — | 5 min (confirm key A or create key B) | — | B2 | **yes** (notifications) |
 | E2E on Preview | 30 min run + report | — | approve + read 2 test inboxes 15 min | email delivery minutes | — (after B2, B4) | **yes** |
 | Production deploy + smoke | 20 min | — | approval 5 min | build 2 min | — | **yes** |
 | Domains + DNS | 10 min (attach, checks) | — | registrar 15 min | 5 min – 24 h | — | **yes** (to be on rainmakers.it) |
-| Review form decision (§7 handover) | 15 min (code switch) | (≥ 2 h if SQL route) | decision | — | B2 | yes, if the CTA stays visible |
+| Review form switch | done (off) | (≥ 2 h SQL later, to re-enable) | — | — | — | done |
 | Embed activation | 15 min | — | 5 min | redeploy 2 min | — | no (after IR go-live) |
 | Brevo template 18, plan, webhook, Brevo sync | — | — | 20 min | — | — | no |
 | Accessibility (2 alt, 22 labels), sitemap, favicon, CLS | 1.5 h | — | review | — | — | no |
 | Next / postcss / zod upgrade | 45 min + regression | — | approval | — | — | no (after the freeze, before or soon after go-live) |
-| Firewall rate-limit rule | — | — | 10 min | — | — | no |
 | Legal opinion | — | — | brief the lawyer | lawyer's time | — | to decide (autoplay) |
 
 Critical path for the first release: B2 + B4 (in parallel, ~1 h) → E2E (~45 min) → deploy + smoke (~30 min) → DNS
