@@ -157,6 +157,33 @@ async function main() {
   };
   const reviewOk = () => new Response(JSON.stringify({ review_id: 'rv1', duplicate: false }), { status: 200 });
 
+  await test('review switch OFF (default): 404 reviews_disabled before anything else, nothing stored or emailed', async () => {
+    delete process.env.NEXT_PUBLIC_REVIEWS_FORM;
+    delete process.env.RM_REVIEWS_FORM;
+    const before = calls.length;
+    for (const body of [JSON.stringify(review()), '{}', '{bad']) {
+      const r = await reviewRoute.POST(post('/api/review', body));
+      assert.equal(r.status, 404);
+      assert.deepEqual(await r.json(), { ok: false, error: 'reviews_disabled' });
+    }
+    assert.equal(calls.length, before, 'no Supabase / Brevo call');
+    process.env.NEXT_PUBLIC_REVIEWS_FORM = 'off';
+    assert.equal((await reviewRoute.POST(post('/api/review', JSON.stringify(review())))).status, 404);
+    process.env.RM_REVIEWS_FORM = '0'; // build-time value wins over the variable
+    process.env.NEXT_PUBLIC_REVIEWS_FORM = 'on';
+    assert.equal((await reviewRoute.POST(post('/api/review', JSON.stringify(review())))).status, 404);
+    delete process.env.RM_REVIEWS_FORM;
+    process.env.NEXT_PUBLIC_REVIEWS_FORM = 'on'; // the cases below test the form switched on
+    // resolver + UI wiring: off by default, button + popover only when on, carousel always
+    const { resolveReviewsForm } = await import('../lib/feature-switches');
+    assert.deepEqual([undefined, '', 'maybe', 'off', 'on', 'ON', 'true'].map((v) => resolveReviewsForm(v)), [false, false, false, false, true, true, true]);
+    const { readFileSync } = await import('node:fs');
+    const section = readFileSync('components/sections/Reviews.tsx', 'utf8');
+    assert.match(section, /\{formEnabled \? \(\s*<>\s*<div className="reviews__cta reveal">/);
+    assert.ok(section.indexOf('<ReviewsCarousel') < section.indexOf('{formEnabled ?'), 'the carousel is outside the switch');
+    assert.match(readFileSync('next.config.ts', 'utf8'), /RM_REVIEWS_FORM: resolveReviewsForm\(process\.env\.NEXT_PUBLIC_REVIEWS_FORM\)/);
+  });
+
   await test('review: too short / no consent → 422 with field codes, nothing stored', async () => {
     const r = await reviewRoute.POST(post('/api/review', JSON.stringify(review({ review: 'Ottimo', consent: false }))));
     assert.equal(r.status, 422);

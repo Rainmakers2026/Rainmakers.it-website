@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import { resolveRainforest } from './lib/rainforest-config';
+import { resolveReviewsForm } from './lib/feature-switches';
 
 const isDev = process.env.NODE_ENV !== 'production';
 const buildCommit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.RM_BUILD_COMMIT || '';
@@ -52,6 +53,8 @@ const nextConfig: NextConfig = {
   env: {
     RM_RAINFOREST_ORIGIN: rainforest.origin,
     RM_RAINFOREST_EMBED: rainforest.embed ? '1' : '0',
+    // review form switch (lib/feature-switches.ts): off unless NEXT_PUBLIC_REVIEWS_FORM=on
+    RM_REVIEWS_FORM: resolveReviewsForm(process.env.NEXT_PUBLIC_REVIEWS_FORM) ? '1' : '0',
   },
   poweredByHeader: false,
   images: {

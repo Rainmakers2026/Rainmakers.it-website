@@ -4,6 +4,7 @@ import { notifyReview } from '@/lib/brevo/notify';
 import { dbSubmit } from '@/lib/crm/db';
 import { PRIVACY_VERSION, REVIEW_FORM, SOURCE_BRAND } from '@/lib/crm/forms';
 import { guard, isBot, json, readJson } from '@/lib/api/guard';
+import { reviewsFormEnabled } from '@/lib/feature-switches';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,8 @@ const MAX_BODY_BYTES = 16 * 1024;
  * Never published automatically. Success when the database or the team inbox received it.
  */
 export async function POST(req: Request) {
+  // Review form switched off (lib/feature-switches.ts): a clean 404, never a 500 from the missing `reviews` table
+  if (!reviewsFormEnabled()) return json({ ok: false, error: 'reviews_disabled' }, 404);
   const blocked = guard(req, 'review');
   if (blocked) return blocked;
 
