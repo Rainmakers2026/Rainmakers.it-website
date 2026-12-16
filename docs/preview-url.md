@@ -31,7 +31,7 @@ Mai come link principale un URL di deployment (`rainmakers-<hash>-rainmakers3.ve
 | URL | Deployment servito |
 |---|---|
 | rainmakers-preview.vercel.app | `dpl_4Gihnw6…` del **2026-11-26** (vecchio): il dominio si sposterà al primo deployment Git riuscito del branch |
-| rainmakers-preview-rainmakers3.vercel.app | `dpl_dsHZZU9…` del 2026-12-08 10:09 (deploy CLI, commit 4dbe7ff): alias manuale, **non segue il branch** |
+| rainmakers-preview-rainmakers3.vercel.app | alias manuale, **non segue il branch**. 2026-12-16 (autorizzato): spostato da `dpl_dsHZZU9…` (2026-12-08, commit 4dbe7ff, `rainmakers-3upck6vr4-rainmakers3.vercel.app`, senza noindex) all'ultimo deployment Preview validato; ripristino: `npx vercel alias set rainmakers-3upck6vr4-rainmakers3.vercel.app rainmakers-preview-rainmakers3.vercel.app --scope rainmakers3` |
 
 ## Attenzione: l'alias storico non si aggiorna da solo
 

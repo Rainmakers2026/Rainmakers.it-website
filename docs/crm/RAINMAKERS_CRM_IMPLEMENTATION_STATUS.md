@@ -171,3 +171,17 @@ matches; panel shows Production Branch `main`, API returns `feat/website-optimiz
 non-Preview. Short domain serves 2026-11-26, legacy alias 2026-12-08 10:09; the legacy alias does not follow the branch
 → proposal: add it as a second branch domain (approval). `preview:verify -- --all` prepared (both URLs, same
 deployment, commit). Supersedes the "legacy URL as permanent" entry above.
+
+## Production validation + B2/B3/B4 preparation (2026-12-16)
+
+- Read-only validation: Production never received the site (Vercel Production = static deployment of 2026-10-06;
+  rainmakers.it on the old Apache server); Supabase `wxdocf…` lacks the tracking columns (every valid form submission
+  fails, 0 rows everywhere); Production misses the SMTP variables; the map embed would have used the Italian
+  Rainforest Preview. Verdict NO-GO for 2026-12-16 evening.
+- B3 done (commit 119099d, Preview): `lib/rainforest-config.ts` — Production: official links, map embed OFF by default,
+  `NEXT_PUBLIC_RAINFOREST_EMBED=on` after the Italian Rainforest go-live, never a vercel.app URL; Preview unchanged.
+- B2 handover for Tobia: `docs/crm/SUPABASE_REALIGN_HANDOVER_2026-12-16.md` (files 1–2 only, backup, validation, rollback).
+- B4 + firewall + Brevo template 18 / plans + legal checklist + E2E plan + Production Branch + deploy/rollback + time
+  plan: `docs/release/PRODUCTION_RELEASE_PLAN_2026-12-16.md`.
+- Legacy Preview alias moved to the latest validated Preview deployment (authorised); rollback command in docs/preview-url.md.
+- Next step: Tobia runs B2; Charlotte sets the SMTP Production variables; then E2E on the Preview (approval for real emails).
