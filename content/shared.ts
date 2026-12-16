@@ -32,10 +32,12 @@ export const substack = {
 /**
  * Founder section assets (PRD §6).
  * `photo`: path under /public of the official, team-approved photo (square).
- * Current file (2026-11-23): the 2026-11-22 portrait cut out and set on the Rainmakers blue #4b61d1 (team request).
+ * Current file (2026-12-16): portrait with the white upturned umbrella on Rainmakers blue, supplied by the team
+ * (assets-src/founder/francesco-inguscio-2026-umbrella.png, 1254×1254), only re-encoded to 1024×1024 WebP — no crop.
+ * Previous file: francesco-inguscio-2026-blue.webp (2026-11-23).
  */
 export const founderProfile = {
-  photo: '/brand/francesco-inguscio-2026-blue.webp' as string | null,
+  photo: '/brand/francesco-inguscio-2026-umbrella.webp' as string | null,
   linkedinUrl: 'https://www.linkedin.com/in/italianrainmaker',
   /** Channel "Italian Rainmaker" — author of the video below (YouTube oEmbed). */
   youtubeUrl: 'https://www.youtube.com/@InguscioFrancesco1981',
