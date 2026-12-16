@@ -104,9 +104,49 @@ async function main() {
     assert.deepEqual(after.countries, [{ key: 'SPAIN', count: 1 }]);
   });
 
-  await test('Italian Rainforest URLs: Preview by default, map embed per language, never the old app', async () => {
-    const { rainforest, RAINFOREST_PREVIEW_URL } = await import('../content/shared');
-    assert.equal(rainforest.url, process.env.NEXT_PUBLIC_RAINFOREST_URL ? new URL(process.env.NEXT_PUBLIC_RAINFOREST_URL).origin : RAINFOREST_PREVIEW_URL);
+  await test('Italian Rainforest switch (B3): official domain + embed OFF by default in Production, never a vercel.app URL there', async () => {
+    const { resolveRainforest, RAINFOREST_OFFICIAL_URL: OFFICIAL, RAINFOREST_PREVIEW_URL: PREVIEW } = await import('../lib/rainforest-config');
+    const r = (url?: string, embed?: string, vercelEnv?: string) => resolveRainforest({ url, embed, vercelEnv });
+    // Production defaults: official links, no map, nothing framed
+    assert.deepEqual([r(undefined, undefined, 'production').origin, r(undefined, undefined, 'production').embed], [OFFICIAL, false]);
+    // Production after the go-live: switched on by configuration only
+    assert.equal(r(OFFICIAL, 'on', 'production').embed, true);
+    assert.equal(r(undefined, 'ON', 'production').embed, true);
+    assert.equal(r(OFFICIAL + '/it/embed/map', 'true', 'production').origin, OFFICIAL, 'origin only, path dropped');
+    // Production refuses Preview / deployment URLs, for the links and for the frame
+    const pv = r(PREVIEW, 'on', 'production');
+    assert.deepEqual([pv.origin, pv.embed], [OFFICIAL, true]);
+    assert.ok(pv.notes.some((n) => n.includes('vercel.app')));
+    assert.equal(r('https://italian-rainforest-it-website-dty096cmc-rainmakers3.vercel.app', 'on', 'production').origin, OFFICIAL);
+    // Preview / local: the Italian Rainforest Preview with the map, unless switched off
+    assert.deepEqual([r(undefined, undefined, 'preview').origin, r(undefined, undefined, 'preview').embed], [PREVIEW, true]);
+    assert.deepEqual([r(undefined, undefined, undefined).origin, r(undefined, undefined, undefined).embed], [PREVIEW, true]);
+    assert.equal(r(undefined, 'off', 'preview').embed, false);
+    assert.equal(r(OFFICIAL, undefined, 'preview').origin, OFFICIAL);
+    // invalid settings are ignored, with a note
+    assert.equal(r('http://www.italianrainforest.org', undefined, 'production').origin, OFFICIAL);
+    assert.equal(r('not a url', undefined, 'preview').origin, PREVIEW);
+    const bad = r(undefined, 'maybe', 'production');
+    assert.deepEqual([bad.embed, bad.notes.length], [false, 1]);
+  });
+
+  await test('Italian Rainforest switch: the popup renders the map only when enabled, the CSP frames only the embedded origin', async () => {
+    const { readFileSync } = await import('node:fs');
+    const track = readFileSync('components/sections/TrackRecord.tsx', 'utf8');
+    assert.match(track, /g\.slug === 'italian-rainforest' && rainforest\.embedEnabled/, 'embed props only when enabled');
+    const grid = readFileSync('components/explorer/LogoGrid.tsx', 'utf8');
+    assert.match(grid, /active\.embed \? <RainforestMap/, 'no map section without embed props');
+    const cfg = readFileSync('next.config.ts', 'utf8');
+    assert.match(cfg, /rainforest\.embed \? \[rainforest\.origin\] : \[\]/);
+    assert.doesNotMatch(cfg, /italianrainforest-preview\.vercel\.app/, 'no hard-coded Preview origin in the CSP');
+  });
+
+  await test('Italian Rainforest URLs: one origin, map embed per language, never the old app', async () => {
+    const { rainforest } = await import('../content/shared');
+    const { resolveRainforest } = await import('../lib/rainforest-config');
+    const expected = resolveRainforest({ url: process.env.NEXT_PUBLIC_RAINFOREST_URL, embed: process.env.NEXT_PUBLIC_RAINFOREST_EMBED, vercelEnv: process.env.VERCEL_ENV });
+    assert.equal(rainforest.url, expected.origin);
+    assert.equal(rainforest.embedEnabled, expected.embed);
     assert.equal(rainforest.embedUrl('it'), `${rainforest.url}/it/embed/map`);
     assert.equal(rainforest.embedUrl('en'), `${rainforest.url}/en/embed/map`);
     assert.equal(rainforest.sectionUrl('en', 'map'), `${rainforest.url}/en#map`);

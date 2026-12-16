@@ -1,7 +1,7 @@
 import { ArrowUpRight } from '../icons';
 
 export interface RainforestEmbed {
-  /** content/shared.ts → rainforest.embedUrl(locale): Preview until the official domain is verified */
+  /** content/shared.ts → rainforest.embedUrl(locale); rendered only if rainforest.embedEnabled (lib/rainforest-config.ts) */
   src: string;
   /** Accessible name of the frame ("Mappa Italian Rainforest") */
   title: string;

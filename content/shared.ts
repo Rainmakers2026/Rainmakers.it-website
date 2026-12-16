@@ -4,6 +4,7 @@
  */
 import { PH, fact } from './governance';
 import type { ContentStatus } from './governance';
+import { RAINFOREST_OFFICIAL_URL, RAINFOREST_PREVIEW_URL, resolveRainforest } from '../lib/rainforest-config';
 
 export const site = {
   name: 'Rainmakers',
@@ -98,26 +99,26 @@ export const socialProfiles: { name: string; url: string; icon: 'facebook' | 'in
 export const reviewLink = fact(PH.link, 'PLACEHOLDER', undefined, 'Review platform link (e.g. Google Business Profile) to be provided');
 
 /**
- * Italian Rainforest site: one setting for every link, the embedded map and the CSP (next.config.ts).
- * NEXT_PUBLIC_RAINFOREST_URL (origin, no path) overrides the default. Default = the working Preview: the official domain
- * https://www.italianrainforest.org is NOT used until it is connected to the Italian Rainforest project and verified
- * (audit 2026-12-10: it answers 404 from another server). Then set NEXT_PUBLIC_RAINFOREST_URL to it (Production
- * checklist, docs/italian-rainforest-map.md). The previous Leaflet app (pre-2026-12) is no longer referenced.
+ * Italian Rainforest site: one setting for every link, the embedded map and the CSP (next.config.ts). Rules in
+ * lib/rainforest-config.ts (B3, 2026-12-16): origin = NEXT_PUBLIC_RAINFOREST_URL, else the official domain in Production
+ * and the Italian Rainforest Preview elsewhere; map embed OFF by default in Production until the authorised Italian
+ * Rainforest go-live (NEXT_PUBLIC_RAINFOREST_EMBED=on), ON elsewhere. Values resolved at build time by next.config.ts
+ * (RM_RAINFOREST_*); scripts and tests outside Next resolve them here with the same function.
+ * Checklist: docs/italian-rainforest-map.md. The previous Leaflet app (pre-2026-12) is no longer referenced.
  */
-export const RAINFOREST_PREVIEW_URL = 'https://italianrainforest-preview.vercel.app';
-export const RAINFOREST_OFFICIAL_URL = 'https://www.italianrainforest.org';
-const rainforestOrigin = (() => {
-  const raw = (process.env.NEXT_PUBLIC_RAINFOREST_URL ?? '').trim();
-  try {
-    const u = new URL(raw);
-    return u.protocol === 'https:' ? u.origin : RAINFOREST_PREVIEW_URL;
-  } catch {
-    return RAINFOREST_PREVIEW_URL;
-  }
-})();
+export { RAINFOREST_PREVIEW_URL, RAINFOREST_OFFICIAL_URL };
+const rainforestResolved = resolveRainforest({
+  url: process.env.NEXT_PUBLIC_RAINFOREST_URL,
+  embed: process.env.NEXT_PUBLIC_RAINFOREST_EMBED,
+  vercelEnv: process.env.VERCEL_ENV,
+});
+const rainforestOrigin = process.env.RM_RAINFOREST_ORIGIN || rainforestResolved.origin;
+const rainforestEmbed = process.env.RM_RAINFOREST_EMBED ? process.env.RM_RAINFOREST_EMBED === '1' : rainforestResolved.embed;
 
 export const rainforest = {
   url: rainforestOrigin,
+  /** Map embedded in the Italian Rainforest popup (off: the popup shows the project without the map section) */
+  embedEnabled: rainforestEmbed,
   urlFor: (locale: 'it' | 'en') => `${rainforestOrigin}/${locale}`,
   /** Section of the Italian Rainforest home page ("map" or "database") */
   sectionUrl: (locale: 'it' | 'en', section: 'map' | 'database') => `${rainforestOrigin}/${locale}#${section}`,

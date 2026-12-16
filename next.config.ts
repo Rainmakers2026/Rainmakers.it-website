@@ -1,17 +1,19 @@
 import type { NextConfig } from 'next';
+import { resolveRainforest } from './lib/rainforest-config';
 
 const isDev = process.env.NODE_ENV !== 'production';
 const buildCommit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.RM_BUILD_COMMIT || '';
 
-// Italian Rainforest map embed (content/shared.ts → rainforest.embedUrl): only its Preview, its official domain and the
-// origin set in NEXT_PUBLIC_RAINFOREST_URL may be framed.
-const rainforestFrames = new Set(['https://italianrainforest-preview.vercel.app', 'https://www.italianrainforest.org']);
-try {
-  const u = new URL(process.env.NEXT_PUBLIC_RAINFOREST_URL ?? '');
-  if (u.protocol === 'https:') rainforestFrames.add(u.origin);
-} catch {
-  // not set: the defaults above
-}
+// Italian Rainforest (lib/rainforest-config.ts): site origin + map embed switch, resolved once at build time and inlined
+// (env below) so server and client code agree. Only the embedded origin may be framed; nothing when the embed is off
+// (default in Production until the Italian Rainforest go-live: NEXT_PUBLIC_RAINFOREST_EMBED=on turns it on).
+const rainforest = resolveRainforest({
+  url: process.env.NEXT_PUBLIC_RAINFOREST_URL,
+  embed: process.env.NEXT_PUBLIC_RAINFOREST_EMBED,
+  vercelEnv: process.env.VERCEL_ENV,
+});
+for (const note of rainforest.notes) console.warn(`[rainforest] ${note}`);
+const rainforestFrames = rainforest.embed ? [rainforest.origin] : [];
 
 // Inline scripts are limited to JSON-LD, the reveal bootstrap and Next's own runtime.
 const csp = [
@@ -22,8 +24,8 @@ const csp = [
   "font-src 'self'",
   "connect-src 'self' https://vitals.vercel-insights.com",
   // YouTube player is loaded only after a click, in privacy-enhanced mode (components/YouTubeFacade.tsx)
-  // Italian Rainforest map: loaded only when its popup is opened (components/visuals/RainforestMap.tsx)
-  `frame-src https://www.youtube-nocookie.com ${[...rainforestFrames].join(' ')}`,
+  // Italian Rainforest map: loaded only when its popup is opened (components/visuals/RainforestMap.tsx), if enabled
+  `frame-src ${['https://www.youtube-nocookie.com', ...rainforestFrames].join(' ')}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -46,6 +48,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // build-time values read by content/shared.ts (rainforest.url / rainforest.embedEnabled), identical on server and client
+  env: {
+    RM_RAINFOREST_ORIGIN: rainforest.origin,
+    RM_RAINFOREST_EMBED: rainforest.embed ? '1' : '0',
+  },
   poweredByHeader: false,
   images: {
     formats: ['image/avif', 'image/webp'],

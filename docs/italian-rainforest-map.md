@@ -39,16 +39,23 @@ projection. The Rainmakers site shows the Italian Rainforest figures and map, ne
 - CSP (`next.config.ts`): `frame-src` allows only YouTube nocookie, the Italian Rainforest Preview, its official domain and
   the origin set in `NEXT_PUBLIC_RAINFOREST_URL`.
 
-## 3. URLs: one setting
+## 3. URLs and embed switch (B3, 2026-12-16)
 
-`content/shared.ts` → `rainforest` (`url`, `urlFor`, `sectionUrl`, `embedUrl`): every link (card, FAQ, form success,
-JSON-LD Dataset) and the map.
+`content/shared.ts` → `rainforest` (`url`, `urlFor`, `sectionUrl`, `embedUrl`, `embedEnabled`): every link (card, FAQ, form
+success, JSON-LD Dataset) and the map. Rules in `lib/rainforest-config.ts`, resolved at build time by `next.config.ts`
+(also the CSP `frame-src`): **a change of these variables needs a redeploy**.
 
-| Variable | Default | Production |
-|---|---|---|
-| `NEXT_PUBLIC_RAINFOREST_URL` (origin, https) | `https://italianrainforest-preview.vercel.app` | `https://www.italianrainforest.org`, **only after** the checklist below |
+| Variable | Production default | Preview / local default | Values |
+|---|---|---|---|
+| `NEXT_PUBLIC_RAINFOREST_URL` (origin, https) | `https://www.italianrainforest.org` | `https://italianrainforest-preview.vercel.app` | any https origin; in Production a `*.vercel.app` origin is refused |
+| `NEXT_PUBLIC_RAINFOREST_EMBED` | **off** (no map section, nothing framed) | on | `on` / `off` |
 
-The previous Leaflet app is no longer referenced (test in `scripts/test-kpi.ts`).
+- Embed off: the Italian Rainforest popup shows logo, summary, project text and "Visita il sito" — no map block, no
+  iframe, no request to Italian Rainforest; the CSP frames only YouTube.
+- Production never frames or links a vercel.app URL (Preview or deployment URL), even if configured.
+- Activation after the authorised Italian Rainforest go-live: set `NEXT_PUBLIC_RAINFOREST_EMBED=on` for Production
+  (the official origin is already the default), redeploy, smoke-test the popup (section 4, step 2–3).
+- Tests: `npm run test:kpi` ("Italian Rainforest switch" cases).
 
 ## 4. Production checklist (each step needs approval)
 
@@ -56,8 +63,8 @@ The previous Leaflet app is no longer referenced (test in `scripts/test-kpi.ts`)
    points to another server (217.64.195.223, nginx: 403 on `/`, 404 on `/it/embed/map`).
 2. Check: `https://www.italianrainforest.org/it/embed/map` and `/en/embed/map` → 200, `Content-Security-Policy:
    frame-ancestors *`, map, filters, list and detail working; the credit link of the embed answers 200.
-3. Rainmakers: set `NEXT_PUBLIC_RAINFOREST_URL=https://www.italianrainforest.org` for Production (and Preview if wanted),
-   rebuild, check the popup and the links (they must not point to the Preview, which is noindex).
+3. Rainmakers: set `NEXT_PUBLIC_RAINFOREST_EMBED=on` for Production (origin: official domain by default), redeploy,
+   check the popup and the links (Production never points to a vercel.app URL).
 4. Italian Rainforest Production must not be noindex; the Preview stays noindex.
 5. Figures: `npm run -s kpi:audit` clean; the card shows the same total as the Italian Rainforest map.
 6. Privacy / cookie policy: the map is third-party content loaded only on opening the popup; Italian Rainforest sets no
