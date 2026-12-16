@@ -6,7 +6,8 @@ export const hero: HeroCopy = {
   titleAccent: 'Nazione',
   // a capo sulle rime (commento del documento di copy, 2026-11-22); 2026-12-07: l'ultima frase grande come le altre,
   // in blu solo Nazione, generazione e innovazione (richiesta del team)
-  // 2026-12-08: tre righe, ognuna un po' più lunga della precedente (dimensioni in ClientEffects)
+  // 2026-12-16: "mezzo imbuto" — tre righe con corpo decrescente, poi la prima frase del lead su una riga sola,
+  // ogni riga più corta della precedente (dimensioni in ClientEffects, data-fit="ladder")
   titleTail: 'in una sola generazione\ncon impatto, imprenditoria e innovazione.',
   titleHighlights: ['generazione', 'innovazione'],
   lead: 'Rainmakers catalizza l’azione di tutti gli abilitatori della rainforest italiana per far accadere l’innovazione in Italia.\nTutti insieme.\nIn Italia.\nOra.',

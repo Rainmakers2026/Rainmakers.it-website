@@ -40,8 +40,9 @@ export function Hero({ dict }: { dict: Dictionary }) {
         {h.eyebrow}
       </p>
       {/* "\n" in the copy = a line break (rhymes Nazione / generazione / innovazione, copy review 2026-11-22).
-          2026-12-08: three lines, each a little longer than the one above — the first two are sized up by
-          ClientEffects ([data-fit="ladder"]); without JavaScript every line has the CSS size */}
+          2026-12-16: "half funnel" — each line smaller (size and width) than the one above, down to the first
+          sentence of the lead on one line; sized by ClientEffects ([data-fit="ladder"]); without JavaScript every
+          line has the CSS size */}
       <h1 id="hero-title" className="hero__title intro-anim" style={{ animationDelay: '80ms' }} data-fit={map ? 'ladder' : undefined}>
         <span className="hero__line">
           <span className="hero__title-plain">{highlight(h.title, h.titleHighlights)}</span>{' '}
@@ -59,7 +60,7 @@ export function Hero({ dict }: { dict: Dictionary }) {
       {/* "\n" in the lead = a line break (2026-12-08: "…in Italia. / Tutti insieme. / In Italia. / Ora.") */}
       <p className="hero__lead intro-anim" style={{ animationDelay: '180ms' }}>
         {h.lead.split('\n').map((line, i) => (
-          <span key={i}>
+          <span key={i} className={i === 0 ? 'hero__lead-line' : undefined}>
             {i > 0 ? <br /> : null}
             {line}
           </span>

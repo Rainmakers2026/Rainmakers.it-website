@@ -136,35 +136,61 @@ export function ClientEffects({ locale }: { locale: Locale }) {
           r.selectNodeContents(node);
           return r.getBoundingClientRect().width;
         };
-        // "ladder" (hero title, 2026-12-08): three lines, each a little longer than the one above. The last line keeps
-        // the CSS size (smaller if it would be wider than 52 % of the window (max 780 px) or the heading); the lines above are sized up
-        // to 80 % and 90 % of its width. Below 18 px (phones) the last line wraps instead of shrinking further.
+        // "ladder" (hero title, 2026-12-16 — "half funnel", team request): the three title lines get smaller one by one
+        // (font size AND width, each ≤ STEP of the line above), then the first sentence of the lead sits on one line,
+        // narrower again (the short "Tutti insieme. / In Italia. / Ora." follow at the same size). The first line spans
+        // the width of the copy (max 1200 px; the copy sits above the globe's horizon).
+        // Phones: a title line below 16 px wraps instead; a lead below 14 px keeps the CSS size and wraps.
         if (el.dataset.fit === 'ladder') {
           const lines = [...el.querySelectorAll<HTMLElement>('.hero__line')];
           if (lines.length < 2) continue;
+          const leadP = el.parentElement?.querySelector<HTMLElement>('.hero__lead') ?? null;
+          const leadLine = leadP?.querySelector<HTMLElement>('.hero__lead-line') ?? null;
           lines.forEach((l) => {
             l.style.fontSize = '';
             l.style.whiteSpace = 'nowrap'; // measured on one line
           });
+          if (leadP && leadLine) {
+            leadP.style.fontSize = '';
+            leadP.style.maxWidth = 'none';
+            leadLine.style.whiteSpace = 'nowrap';
+          }
+          const STEP = 0.95; // each line at most 95 % as wide as the one above…
+          const FONT_STEP = 0.93; // …and at most 93 % of its font size
           const base = parseFloat(getComputedStyle(el).fontSize);
-          // on wide screens the title stays in the sky on the left, clear of Italy on the globe
-          const cap = window.innerWidth > 900 ? Math.min(window.innerWidth * 0.52, 780) : Infinity;
-          const avail = Math.min(el.getBoundingClientRect().width, cap);
-          const last = lines[lines.length - 1];
-          const wLast = measure(last);
-          if (!(wLast > 0 && avail > 0)) continue;
-          const sLast = Math.max(18, base * Math.min(1, avail / wLast));
-          const goal = Math.min((wLast * sLast) / base, avail);
-          last.style.fontSize = `${sLast.toFixed(2)}px`;
-          last.style.whiteSpace = (wLast * sLast) / base <= avail + 1 ? 'nowrap' : 'normal';
-          const ratios = lines.length === 3 ? [0.8, 0.9] : [0.88];
-          lines.slice(0, -1).forEach((l, i) => {
+          const avail = Math.min(el.getBoundingClientRect().width, 1200);
+          if (!(avail > 0)) continue;
+          let prevW = (avail * 0.97) / STEP; // a small margin: a first line that overflows by a pixel leaves an empty line under it
+          let prevS = (base * 2) / FONT_STEP; // the first line is at most 2× the CSS size (which follows the screen height)
+          let wrapped = false;
+          for (const l of lines) {
             const w = measure(l);
-            if (w > 0) {
-              l.style.fontSize = `${Math.min((base * ratios[i] * goal) / w, base * 2.4).toFixed(2)}px`;
-              l.style.whiteSpace = 'nowrap';
+            if (!(w > 0)) continue;
+            const s = Math.min((base * prevW * STEP) / w, prevS * FONT_STEP);
+            if (s < 16 || wrapped) {
+              // too small for one line (phones): the line wraps, still a step smaller than the one above (min 16 px)
+              const sw = Math.max(16, Math.min(prevS * FONT_STEP, base));
+              l.style.fontSize = `${sw.toFixed(2)}px`;
+              l.style.whiteSpace = 'normal';
+              wrapped = true;
+              prevS = sw;
+              continue;
             }
-          });
+            l.style.fontSize = `${s.toFixed(2)}px`;
+            prevW = (w * s) / base;
+            prevS = s;
+          }
+          if (leadP && leadLine) {
+            const leadBase = parseFloat(getComputedStyle(leadP).fontSize);
+            const w = measure(leadLine);
+            const s = w > 0 && !wrapped ? Math.min((leadBase * prevW * STEP) / w, prevS * FONT_STEP, leadBase * 1.15) : 0;
+            if (s >= 14) {
+              leadP.style.fontSize = `${s.toFixed(2)}px`;
+            } else {
+              leadP.style.maxWidth = '';
+              leadLine.style.whiteSpace = '';
+            }
+          }
           continue;
         }
         // "prev": one line as wide as the line above it (hero title, last line — 2026-12-02)
