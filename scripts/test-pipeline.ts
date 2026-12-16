@@ -320,6 +320,7 @@ async function main() {
     const r = await confirmRoute.POST(postJson('/api/newsletter/confirm', { token }));
     const j = await r.json();
     assert.equal(j.state, 'confirmed');
+    assert.equal(j.welcomeEmail, true, 'welcome on: the page may announce the welcome email');
     assert.ok(String(j.unsubscribeUrl).includes(`c=${row.id}`));
     await settle();
     assert.equal(row.subscription_status, 'SUBSCRIBED');
@@ -330,7 +331,8 @@ async function main() {
     assert.equal(welcome.length, 1);
     calls.length = 0;
     const again = await confirmRoute.POST(postJson('/api/newsletter/confirm', { token }));
-    assert.equal((await again.json()).state, 'already_confirmed');
+    const againJson = await again.json();
+    assert.deepEqual([againJson.state, againJson.welcomeEmail], ['already_confirmed', false]);
     await settle();
     assert.equal(of('api.brevo.com', '/smtp/email').length, 0, 'double click: no second welcome');
   });
@@ -587,11 +589,12 @@ async function main() {
   });
 
   await test('27. kill switches after confirming: Brevo sync off → no list, no welcome (Airtable still); welcome off → list only', async () => {
+    let lastConfirm: { state?: string; welcomeEmail?: boolean } = {};
     const confirmAs = async (email: string) => {
       await subscribeAs(email, 'it');
       const row = rowOf(email);
       calls.length = 0;
-      await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: links.confirmToken(row.id, 48)! }));
+      lastConfirm = await (await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: links.confirmToken(row.id, 48)! }))).json();
       await settle();
       return row;
     };
@@ -599,6 +602,7 @@ async function main() {
     try {
       const row = await confirmAs('doi-sw1@example.com');
       assert.equal(row.subscription_status, 'SUBSCRIBED');
+      assert.deepEqual([lastConfirm.state, lastConfirm.welcomeEmail], ['confirmed', false], 'Brevo off: the page must not announce a welcome email');
       assert.equal(row.airtable_sync_status, 'SYNCED');
       assert.equal(of('api.brevo.com', '/v3/contacts').length, 0);
       assert.ok(!mails().some((x) => x.templateId === 5));
@@ -608,6 +612,7 @@ async function main() {
     process.env.CRM_WELCOME_ENABLED = '0';
     try {
       await confirmAs('doi-sw2@example.com');
+      assert.deepEqual([lastConfirm.state, lastConfirm.welcomeEmail], ['confirmed', false], 'welcome off: no welcome email announced');
       assert.equal(of('api.brevo.com', '/v3/contacts').length, 1);
       assert.ok(!mails().some((x) => x.templateId === 5));
     } finally {

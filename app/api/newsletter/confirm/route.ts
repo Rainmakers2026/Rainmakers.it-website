@@ -6,6 +6,7 @@ import { NEWSLETTER_FORM } from '@/lib/crm/forms';
 import { CONFIRM_TOKEN } from '@/lib/crm/links';
 import { confirm } from '@/lib/pipeline/newsletter';
 import { processRow } from '@/lib/pipeline/process';
+import { welcomeEnabled } from '@/lib/pipeline/config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -30,7 +31,13 @@ export async function POST(request: Request) {
     runAfter(() => processRow('newsletter_subscribers', id));
     await notifyNewsletter({ email: row.email, locale: row.locale === 'en' ? 'en' : 'it', source: NEWSLETTER_FORM.id });
   }
-  return json({ ok: state === 'confirmed' || state === 'already_confirmed', state, unsubscribeUrl: unsubscribeUrl ?? null });
+  // welcomeEmail: the page mentions a welcome email only when one is actually queued (CRM_WELCOME_ENABLED + Brevo on)
+  return json({
+    ok: state === 'confirmed' || state === 'already_confirmed',
+    state,
+    unsubscribeUrl: unsubscribeUrl ?? null,
+    welcomeEmail: state === 'confirmed' && welcomeEnabled(),
+  });
 }
 
 export function GET() {
