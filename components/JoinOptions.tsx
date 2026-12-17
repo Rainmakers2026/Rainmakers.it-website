@@ -29,6 +29,7 @@ import { currentPage, visitUtm } from '@/lib/crm/client-source';
 import { ACCEPTED_UPLOAD, MAX_UPLOAD_BYTES, checkUploadMeta } from '@/lib/uploads';
 import { track } from '@/lib/analytics';
 import { START_HASH } from '@/lib/nav';
+import { FORMS_FALLBACK_EMAIL, formsEnabled, formsMailto } from '@/lib/feature-switches';
 import { ArrowRight, Check, Close, IconBriefcase, IconBuilding, IconGive, IconRocket } from './icons';
 
 type Option = 'company' | 'project' | 'giveback' | 'cv' | 'invest';
@@ -78,6 +79,8 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
   /** One key per opened form: a double click or retry is stored once (form_submissions.idempotency_key). */
   const idempotencyKey = useRef('');
   const it = locale === 'it';
+  // forms switched off (Production before the Supabase realign): each card is an e-mail link, no popup
+  const formsOn = formsEnabled();
   const countries = useMemo(() => countryOptions(locale), [locale]);
   const copy = it
     ? {
@@ -480,6 +483,7 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
   // arrival and on each click
   useEffect(() => {
     const fromHash = () => {
+      if (!formsOn) return;
       const hash = window.location.hash.slice(1);
       const option = HASH_OPTION[hash];
       if (option) open(option, document.getElementById(hash)?.querySelector('button') ?? null);
@@ -651,20 +655,41 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
       <ul className="start-cards">
         {cards.map(({ key, Icon, title, text: cardText, cta }, i) => (
           <li key={key} id={START_HASH[OPTION_PATH[key]]} className="reveal" style={{ '--i': i } as CSSProperties}>
-            <button className={`start-card start-card--${key}`} type="button" aria-haspopup="dialog" onClick={(event) => open(key, event.currentTarget)}>
-              <span className="start-card__icon" aria-hidden>
-                <Icon />
-              </span>
-              <strong className="start-card__title">{title}</strong>
-              <span className="start-card__text">{cardText}</span>
-              <span className="start-card__cta">
-                {cta}
-                <ArrowRight aria-hidden />
-              </span>
-            </button>
+            {formsOn ? (
+              <button className={`start-card start-card--${key}`} type="button" aria-haspopup="dialog" onClick={(event) => open(key, event.currentTarget)}>
+                <span className="start-card__icon" aria-hidden>
+                  <Icon />
+                </span>
+                <strong className="start-card__title">{title}</strong>
+                <span className="start-card__text">{cardText}</span>
+                <span className="start-card__cta">
+                  {cta}
+                  <ArrowRight aria-hidden />
+                </span>
+              </button>
+            ) : (
+              <a className={`start-card start-card--${key}`} href={formsMailto(`Rainmakers — ${title}`)} style={{ textDecoration: 'none', color: 'inherit' }}>
+                <span className="start-card__icon" aria-hidden>
+                  <Icon />
+                </span>
+                <strong className="start-card__title">{title}</strong>
+                <span className="start-card__text">{cardText}</span>
+                <span className="start-card__cta">
+                  {it ? 'Scrivici' : 'Write to us'}
+                  <ArrowRight aria-hidden />
+                </span>
+              </a>
+            )}
           </li>
         ))}
       </ul>
+      {formsOn ? null : (
+        <p className="start-cards__fallback" style={{ textAlign: 'center', marginTop: '1.25rem' }}>
+          {it ? 'Per iniziare scrivici a ' : 'To get started, write to '}
+          <a href={formsMailto(it ? 'Rainmakers — richiesta' : 'Rainmakers — request')}>{FORMS_FALLBACK_EMAIL}</a>
+          {it ? ': ti rispondiamo noi.' : ': we will get back to you.'}
+        </p>
+      )}
       {option && def ? (
         <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && close()}>
           <section ref={dialog} className="site-modal site-modal--wide join-modal" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} tabIndex={-1}>

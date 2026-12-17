@@ -668,6 +668,29 @@ async function main() {
     assert.equal(row.airtable_sync_status, 'SYNCED');
   });
 
+  await test('31. forms switch: off by default in Production → 503 forms_unavailable with the e-mail contact, nothing stored or sent', async () => {
+    const before = Object.values(db).reduce((n, rows) => n + rows.length, 0);
+    process.env.VERCEL_ENV = 'production';
+    try {
+      const rs = [
+        await join.POST(post('/api/join', form(startup()))),
+        await newsletter.POST(postJson('/api/newsletter', { email: 'tester@example.com', firstName: 'Ada', lastName: 'B', interests: [], locale: 'it', consent: true, elapsedMs: 5000 })),
+        await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: 'x' })),
+        await unsubRoute.POST(postJson('/api/newsletter/unsubscribe', { token: 'x' })),
+      ];
+      for (const r of rs) assert.deepEqual([r.status, (await r.json()).error], [503, 'forms_unavailable']);
+      process.env.NEXT_PUBLIC_FORMS = 'on';
+      assert.equal((await join.POST(post('/api/join', form(startup())))).status, 200, 'NEXT_PUBLIC_FORMS=on re-enables');
+      await settle();
+    } finally {
+      delete process.env.VERCEL_ENV;
+      delete process.env.NEXT_PUBLIC_FORMS;
+    }
+    assert.equal(Object.values(db).reduce((n, rows) => n + rows.length, 0), before + 1, 'only the re-enabled submission is stored');
+    const { resolveForms } = await import('../lib/feature-switches');
+    assert.deepEqual([resolveForms(undefined, 'production'), resolveForms(undefined, 'preview'), resolveForms('on', 'production'), resolveForms('off', 'preview')], [false, true, true, false]);
+  });
+
   await test('30. Gocce: simultaneous requests for the same address → one row, one confirmation email, never a 500', async () => {
     const addr = 'race@example.com';
     process.env.CRM_TEST_RECIPIENTS += `, ${addr}`;

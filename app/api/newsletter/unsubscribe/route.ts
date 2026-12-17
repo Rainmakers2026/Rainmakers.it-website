@@ -3,6 +3,7 @@ import { guard, json, readJson } from '@/lib/api/guard';
 import { verifyUnsubscribe } from '@/lib/crm/links';
 import { unsubscribe } from '@/lib/pipeline/newsletter';
 import { processRow } from '@/lib/pipeline/process';
+import { FORMS_FALLBACK_EMAIL, formsEnabled } from '@/lib/feature-switches';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,8 @@ export const dynamic = 'force-dynamic';
  * lists, e.g. Italian Rainforest's, untouched) and the Airtable record updated, in the background.
  */
 export async function POST(request: Request) {
+  // forms switched off (urgent go-live before the Supabase realign): honest 503 with the e-mail contact
+  if (!formsEnabled()) return json({ ok: false, error: 'forms_unavailable', contact: FORMS_FALLBACK_EMAIL }, 503);
   const blocked = guard(request, 'newsletter-unsubscribe');
   if (blocked) return blocked;
   const read = await readJson(request, 512);

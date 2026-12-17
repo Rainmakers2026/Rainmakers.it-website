@@ -12,6 +12,7 @@ import { insertRequest } from '@/lib/pipeline/requests';
 import { processRow } from '@/lib/pipeline/process';
 import { subscribe } from '@/lib/pipeline/newsletter';
 import { guard, isBot, json } from '@/lib/api/guard';
+import { FORMS_FALLBACK_EMAIL, formsEnabled } from '@/lib/feature-switches';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -43,6 +44,8 @@ function sourcePage(req: Request, fromForm: string | undefined): string | undefi
  * Technical fields (form id and type, area, brand, privacy version) come from lib/crm/forms.ts, never from the browser.
  */
 export async function POST(req: Request) {
+  // forms switched off (urgent go-live before the Supabase realign): honest 503 with the e-mail contact
+  if (!formsEnabled()) return json({ ok: false, error: 'forms_unavailable', contact: FORMS_FALLBACK_EMAIL }, 503);
   const blocked = guard(req, 'join');
   if (blocked) return blocked;
 

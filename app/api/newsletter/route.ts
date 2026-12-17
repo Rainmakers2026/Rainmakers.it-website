@@ -3,6 +3,7 @@ import { guard, isBot, json, readJson } from '@/lib/api/guard';
 import { publicBaseUrl } from '@/lib/brevo/workflows';
 import { subscribe } from '@/lib/pipeline/newsletter';
 import { notifyNewsletterRequest } from '@/lib/notify/internal';
+import { FORMS_FALLBACK_EMAIL, formsEnabled } from '@/lib/feature-switches';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,8 @@ const MAX_BODY_BYTES = 4096;
  * → confirmation email. Nobody is added to a Brevo list here (the Brevo sync is prepared, not active).
  */
 export async function POST(request: Request) {
+  // forms switched off (urgent go-live before the Supabase realign): honest 503 with the e-mail contact
+  if (!formsEnabled()) return json({ ok: false, error: 'forms_unavailable', contact: FORMS_FALLBACK_EMAIL }, 503);
   const blocked = guard(request, 'newsletter');
   if (blocked) return blocked;
 

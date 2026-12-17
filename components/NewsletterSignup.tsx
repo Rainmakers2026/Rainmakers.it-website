@@ -5,6 +5,7 @@ import type { Locale } from '@/content/types';
 import { track } from '@/lib/analytics';
 import { currentPage, visitUtm } from '@/lib/crm/client-source';
 import { Check, Close } from './icons';
+import { FORMS_FALLBACK_EMAIL, formsEnabled, formsMailto } from '@/lib/feature-switches';
 
 /** Server outcomes of POST /api/newsletter (lib/brevo/workflows.ts → SubscribeState). */
 type Outcome = 'pending' | 'pending_recent' | 'already' | 'email_failed' | 'invalid' | 'rate_limited' | 'error';
@@ -159,6 +160,28 @@ export function NewsletterSignup({
   // Final states replace the form; recoverable ones keep it (with the email still filled in)
   const done = status === 'pending' || status === 'pending_recent' || status === 'already';
   const problem = status === 'email_failed' || status === 'invalid' || status === 'rate_limited' || status === 'error';
+
+  // forms switched off (Production before the Supabase realign): an e-mail link instead of the form, nothing lost
+  if (!formsEnabled()) {
+    const it = locale === 'it';
+    const href = formsMailto(it ? 'Iscrizione a Gocce di Innovazione' : 'Gocce di Innovazione subscription');
+    if (!inline) {
+      return (
+        <a className={`link-button newsletter-trigger ${className}`} href={href}>
+          {copy.trigger}
+        </a>
+      );
+    }
+    return (
+      <div className={`nl-inline ${className}`}>
+        <p>
+          {it ? 'Per ricevere Gocce di Innovazione scrivici a ' : 'To receive Gocce di Innovazione, write to '}
+          <a href={href}>{FORMS_FALLBACK_EMAIL}</a>
+          {it ? ': ti iscriviamo noi.' : ': we will subscribe you.'}
+        </p>
+      </div>
+    );
+  }
 
   if (inline) {
     return (
