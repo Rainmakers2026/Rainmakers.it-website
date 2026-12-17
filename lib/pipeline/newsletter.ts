@@ -131,16 +131,30 @@ export async function subscribe(input: { email: string; firstName: string | null
     return 'pending_recent';
   }
   if (row) {
-    // explicit new request (pending again, or after an unsubscribe): new consent, new confirmation
+    // explicit new request (pending again, or after an unsubscribe): new consent, new confirmation.
+    // Atomic claim: the update only applies if the row is still as read (same status, same confirmation_sent_at) and
+    // stamps confirmation_sent_at, so of two simultaneous requests only one sends; the other answers pending_recent.
+    const previousSentAt = row.confirmation_sent_at;
+    const unchanged = `&subscription_status=eq.${row.subscription_status}&confirmation_sent_at=${previousSentAt ? `eq.${encodeURIComponent(previousSentAt)}` : 'is.null'}`;
     const u = await updateRow<SubscriberRow>('newsletter_subscribers', row.id, {
       ...consent,
       first_name: input.firstName ?? row.first_name,
       last_name: input.lastName ?? row.last_name,
       locale: input.locale,
       subscription_status: 'PENDING',
-    });
-    if (!u.ok || !u.data[0]) return 'error';
-    row = u.data[0];
+      confirmation_sent_at: new Date().toISOString(),
+    }, unchanged);
+    if (!u.ok) return 'error';
+    if (!u.data[0]) return 'pending_recent'; // a simultaneous request claimed it and is sending the confirmation
+    const claimedAt = u.data[0].confirmation_sent_at;
+    // a failed send restores the previous value (sendConfirmationEmail writes row.confirmation_sent_at back)
+    const sent = await sendConfirmationEmail({ ...u.data[0], confirmation_sent_at: previousSentAt }, input.baseUrl);
+    if (!sent) {
+      // a send that stopped before Brevo (allowlist, configuration) wrote nothing: release the claim so the person is
+      // not locked out for 10 minutes; an ambiguous send has already replaced the stamp and is left as it is
+      await updateRow('newsletter_subscribers', row.id, { confirmation_sent_at: previousSentAt }, `&confirmation_sent_at=eq.${encodeURIComponent(String(claimedAt))}`);
+    }
+    return sent ? 'pending' : 'email_failed';
   } else {
     const test = isTestEnvironment();
     const ins = await insertRow<SubscriberRow>('newsletter_subscribers', {
@@ -154,6 +168,13 @@ export async function subscribe(input: { email: string; firstName: string | null
       subscription_status: 'PENDING',
       is_test: test,
     });
+    if (!ins.ok && (ins.status === 409 || ins.code === '23505')) {
+      // simultaneous first request for the same address (unique lower(email)): the other one stored it and sends the
+      // confirmation — answer as a recent request, never a 500 and never a second row or email
+      const again = await selectRows<SubscriberRow>('newsletter_subscribers', `email=eq.${encodeURIComponent(email)}&select=subscription_status&limit=1`);
+      const status = again.ok ? again.data[0]?.subscription_status : undefined;
+      return status === 'SUBSCRIBED' || status === 'BLOCKED' ? 'already' : 'pending_recent';
+    }
     if (!ins.ok || !ins.data[0]) {
       console.error('[newsletter] insert failed', ins.ok ? 'empty' : `${ins.status} ${ins.code ?? ''}`);
       return 'error';

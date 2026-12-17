@@ -39,6 +39,7 @@ function filterRows(rows: Row[], params: URLSearchParams) {
       const val = rest.join('.');
       if (op === 'eq' && String(r[k]) !== val) return false;
       if (op === 'in' && !val.slice(1, -1).split(',').includes(String(r[k]))) return false;
+      if (op === 'is' && val === 'null' && r[k] != null) return false;
     }
     return true;
   });
@@ -665,6 +666,43 @@ async function main() {
     // back in its own environment the row is retried normally
     await cronRun();
     assert.equal(row.airtable_sync_status, 'SYNCED');
+  });
+
+  await test('30. Gocce: simultaneous requests for the same address → one row, one confirmation email, never a 500', async () => {
+    const addr = 'race@example.com';
+    process.env.CRM_TEST_RECIPIENTS += `, ${addr}`;
+    const fire = (n: number, email = addr) =>
+      Promise.all(Array.from({ length: n }, () => newsletter.POST(postJson('/api/newsletter', { email, firstName: 'Ada', lastName: 'Bianchi', interests: [], locale: 'it', consent: true, elapsedMs: 5000 }))));
+    const toAddr = () => of('api.brevo.com', '/smtp/email').filter((c) => (c.body as { to: { email: string }[] }).to[0].email === addr).length;
+    // first-ever request, 4 at once (double click + two tabs): the unique email index refuses the extra inserts
+    let rs = await fire(4);
+    let states = await Promise.all(rs.map(async (r) => [r.status, ((await r.json()) as { state: string }).state].join(' ')));
+    assert.ok(rs.every((r) => r.status === 200), `no 500 / 503: ${states.join(', ')}`);
+    assert.equal(states.filter((x) => x === '200 pending').length, 1, 'exactly one request sends the confirmation');
+    assert.equal(db.newsletter_subscribers.filter((r) => r.email === addr).length, 1, 'one row');
+    assert.equal(toAddr(), 1, 'one confirmation email');
+    // same address, mixed case, while that confirmation is recent → nothing new
+    calls.length = 0;
+    rs = await fire(2, 'RACE@Example.com');
+    assert.ok(rs.every((r) => r.status === 200));
+    assert.equal(toAddr(), 0);
+    // existing row (unsubscribed, old confirmation): 3 new requests at once → one claim, one email
+    Object.assign(db.newsletter_subscribers.find((r) => r.email === addr)!, { subscription_status: 'UNSUBSCRIBED', confirmation_sent_at: new Date(Date.now() - 86_400_000).toISOString() });
+    calls.length = 0;
+    rs = await fire(3);
+    states = await Promise.all(rs.map(async (r) => [r.status, ((await r.json()) as { state: string }).state].join(' ')));
+    assert.ok(rs.every((r) => r.status === 200), states.join(', '));
+    assert.equal(states.filter((x) => x === '200 pending').length, 1, `one claim: ${states.join(', ')}`);
+    assert.equal(toAddr(), 1, 'one confirmation email');
+    const row = db.newsletter_subscribers.find((r) => r.email === addr)!;
+    assert.equal(row.subscription_status, 'PENDING');
+    assert.equal(db.newsletter_subscribers.filter((r) => r.email === addr).length, 1);
+    // a send stopped before Brevo (Preview: address outside the allowlist) releases the claim: no 10-minute lock
+    const out = 'race-out@example.com';
+    db.newsletter_subscribers.push({ ...row, id: newId(), email: out, subscription_status: 'UNSUBSCRIBED', confirmation_sent_at: null });
+    rs = await fire(1, out);
+    assert.equal(((await rs[0].json()) as { state: string }).state, 'email_failed');
+    assert.equal(db.newsletter_subscribers.find((r) => r.email === out)!.confirmation_sent_at, null, 'claim released');
   });
 
   console.error = origError;
