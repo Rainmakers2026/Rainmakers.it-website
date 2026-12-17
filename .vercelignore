@@ -1,12 +1,13 @@
+# Root-anchored ("/x/"): an unanchored "supabase/" also drops lib/supabase/ and breaks the build.
 # Not needed to build or run the site: kept in Git, never uploaded to Vercel (CLI deploys).
 # Git-connected builds still clone the repo, but none of these paths is served: only app/, public/ and the bundle are.
 # Keep scripts/ (vercel.json ignoreCommand runs scripts/vercel/ignore-build.sh).
-docs/
-supabase/
-content-archive/
-assets-src/
-CLAUDE.md
-.mcp.json
+/docs/
+/supabase/
+/content-archive/
+/assets-src/
+/CLAUDE.md
+/.mcp.json
 .env*
 !.env.example
-tsconfig.tsbuildinfo
+/tsconfig.tsbuildinfo
