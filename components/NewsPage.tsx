@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Locale } from '@/content/types';
 import { getDictionary } from '@/lib/i18n';
 import { headerCopy } from '@/lib/client-copy';
@@ -6,6 +7,7 @@ import { Footer } from './Footer';
 import { NewsletterSignup } from './NewsletterSignup';
 import { substack } from '@/content/shared';
 import { formatDate, publishedArticles, textFor } from '@/lib/news';
+import { wpArchiveEnabled } from '@/lib/feature-switches';
 
 const categories = {
   it: ['Articoli', 'Tech news', 'Eventi', 'Open venture builder'],
@@ -98,6 +100,12 @@ export function NewsPage({ locale }: { locale: Locale }) {
               <span className="sr-only"> {dict.ui.a11y.external}</span>
             </a>
           </p>
+          {/* historical WordPress articles: Italian only, Preview only until approved (NEXT_PUBLIC_WP_ARCHIVE) */}
+          {it && wpArchiveEnabled() && (
+            <p className="news__archive-link">
+              <Link href="/it/news/archivio">Archivio articoli 2016–2021</Link>
+            </p>
+          )}
         </div>
       </main>
       <Footer dict={dict} locale={locale} home={false} />

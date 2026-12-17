@@ -25,6 +25,7 @@
     "test:copy-sync": "tsx scripts/test-copy-sync.ts",
     "copy:sync": "tsx scripts/copy-sync/sync.ts",
     "preview:verify": "tsx scripts/verify-preview.ts",
+    "archive:build": "tsx scripts/archive/build-wp-archive.ts",
     "kpi:audit": "tsx --conditions=react-server scripts/kpi-audit.ts",
     "supabase:verify": "node scripts/supabase/verify-realign.mjs"
   },

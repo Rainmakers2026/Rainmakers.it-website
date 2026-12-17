@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 import { resolveRainforest } from './lib/rainforest-config';
-import { resolveForms, resolveReviewsForm } from './lib/feature-switches';
-import { LEGACY_REDIRECTS } from './lib/legacy-redirects';
+import { resolveForms, resolveReviewsForm, resolveWpArchive } from './lib/feature-switches';
+import { legacyRedirects } from './lib/legacy-redirects';
 
 const isDev = process.env.NODE_ENV !== 'production';
 const buildCommit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.RM_BUILD_COMMIT || '';
@@ -16,6 +16,8 @@ const rainforest = resolveRainforest({
 });
 for (const note of rainforest.notes) console.warn(`[rainforest] ${note}`);
 const rainforestFrames = rainforest.embed ? [rainforest.origin] : [];
+// WordPress archive pages + their 301s (lib/feature-switches.ts): resolved once, used by env and redirects() below
+const wpArchive = resolveWpArchive(process.env.NEXT_PUBLIC_WP_ARCHIVE, process.env.VERCEL_ENV);
 
 // Inline scripts are limited to JSON-LD, the reveal bootstrap and Next's own runtime.
 const csp = [
@@ -58,6 +60,8 @@ const nextConfig: NextConfig = {
     RM_REVIEWS_FORM: resolveReviewsForm(process.env.NEXT_PUBLIC_REVIEWS_FORM) ? '1' : '0',
     // request forms + Gocce signup (lib/feature-switches.ts): off in Production unless NEXT_PUBLIC_FORMS=on
     RM_FORMS: resolveForms(process.env.NEXT_PUBLIC_FORMS, process.env.VERCEL_ENV) ? '1' : '0',
+    // WordPress archive /it/news/archivio (lib/feature-switches.ts): off in Production unless NEXT_PUBLIC_WP_ARCHIVE=on
+    RM_WP_ARCHIVE: wpArchive ? '1' : '0',
   },
   poweredByHeader: false,
   // trailing slashes are removed by middleware.ts (one 308), so the old WordPress URLs (/privacy-policy/) reach their
@@ -71,9 +75,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
-  // old WordPress URLs (before the 2026-12-17 go-live) → new pages, 301 (lib/legacy-redirects.ts)
+  // old WordPress URLs (before the 2026-12-17 go-live) → new pages, 301 (lib/legacy-redirects.ts); with the archive
+  // switch on, the republished posts get their own 301 to /it/news/archivio/<slug> before the generic rules
   async redirects() {
-    return LEGACY_REDIRECTS;
+    return legacyRedirects(wpArchive);
   },
 };
 

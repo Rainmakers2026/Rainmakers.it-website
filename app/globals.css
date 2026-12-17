@@ -2262,6 +2262,108 @@ html:not(.js) .netmap__spoke {
   .news__founder-link {
     margin-top: 32px;
   }
+  /* WordPress archive (/it/news/archivio, Preview only until approved) */
+  .news__archive-link {
+    margin-top: 16px;
+    font-size: var(--fs-small);
+  }
+  .news__archive-link a {
+    color: var(--text-muted);
+  }
+  .archive-year {
+    margin-top: 40px;
+  }
+  .archive-year__title {
+    margin-bottom: 18px;
+    font-size: 1.5rem;
+  }
+  .archive-page .news-card {
+    min-height: 0;
+  }
+  .archive-page .news-card h3 {
+    font-size: 1.125rem;
+    overflow-wrap: anywhere;
+  }
+  .archive-article {
+    max-width: calc(760px + 2 * var(--gutter));
+  }
+  .archive-article__title {
+    overflow-wrap: anywhere;
+  }
+  .archive-article__meta {
+    margin: 18px 0 0;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .archive-article__note {
+    margin: 20px 0 28px;
+    padding: 12px 16px;
+    border-left: 3px solid var(--c-periwinkle);
+    border-radius: var(--radius-sm);
+    background: rgba(123, 146, 232, 0.1);
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .archive-article__cover {
+    margin: 0 0 32px;
+  }
+  .archive-article__cover img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius);
+  }
+  .archive-article__body {
+    overflow-wrap: anywhere;
+  }
+  .archive-article__body h2,
+  .archive-article__body h3,
+  .archive-article__body h4 {
+    margin: 1.6em 0 0.6em;
+  }
+  .archive-article__body h2 {
+    font-size: 1.5rem;
+  }
+  .archive-article__body h3 {
+    font-size: 1.25rem;
+  }
+  .archive-article__body h4 {
+    font-size: 1.0625rem;
+  }
+  .archive-article__body ul,
+  .archive-article__body ol {
+    margin: 0 0 1em;
+    padding-left: 1.4em;
+  }
+  .archive-article__body ul {
+    list-style: disc;
+  }
+  .archive-article__body ol {
+    list-style: decimal;
+  }
+  .archive-article__body li {
+    margin-bottom: 0.4em;
+  }
+  .archive-article__body blockquote {
+    margin: 1.2em 0;
+    padding: 4px 0 4px 18px;
+    border-left: 3px solid var(--line-strong);
+    color: var(--text-muted);
+  }
+  .archive-article__body figure {
+    margin: 1.5em 0;
+  }
+  .archive-article__body img {
+    height: auto;
+    border-radius: var(--radius-sm);
+  }
+  .archive-article__body figcaption {
+    margin-top: 8px;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+  }
+  .archive-article__body sup {
+    line-height: 0;
+  }
   .modal-open {
     overflow: hidden;
   }

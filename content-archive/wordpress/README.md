@@ -3,6 +3,12 @@
 **Non pubblico.** Escluso dal deploy (`.vercelignore`) e non letto dal codice del sito. Serve a decidere in futuro se e
 come ripubblicare gli articoli storici (archivio news con URL dedicati al posto del redirect generico).
 
+**Preparazione (2026-12-17):** `npm run -s archive:build` (`scripts/archive/build-wp-archive.ts`, `-- --check-links` per
+verificare i link esterni) genera da questa cartella `content/archive/wp-posts.ts`, `content/archive/wp-redirects.ts`,
+`public/archive/wp/*.webp` e `PREPARATION_REPORT.md`. Le pagine `/it/news/archivio` e i 301 dedicati esistono solo con
+`NEXT_PUBLIC_WP_ARCHIVE` attivo (default: Preview sì, Production no), sempre `noindex`, fuori sitemap, in attesa
+dell'approvazione editoriale.
+
 - Fonte: REST API del vecchio WordPress (`/wp-json/wp/v2/posts`, `media`, `categories`, `tags`) sul server Apache
   46.105.248.129, ancora attivo per il rollback; lettura sola, export del 2026-12-17.
 - Conteggio: **32 articoli** (REST `X-WP-Total: 32` = 32 URL datati della sitemap Yoast `post-sitemap.xml`),

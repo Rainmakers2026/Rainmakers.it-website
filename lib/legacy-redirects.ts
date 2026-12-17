@@ -4,7 +4,10 @@
  * the WordPress feeds and paginations. The new site has no article archive yet, so the old posts (Italian) land on the
  * News page; give a post its own destination here if it is republished under /it/news/<slug>.
  * Used by next.config.ts → redirects(). Status 301 on purpose (Next's `permanent: true` would answer 308).
+ * WordPress archive (NEXT_PUBLIC_WP_ARCHIVE, Preview only until approval): see archiveRedirects() below.
  */
+import { WP_ARCHIVE_REDIRECTS } from '../content/archive/wp-redirects';
+
 export interface LegacyRedirect {
   source: string;
   destination: string;
@@ -41,3 +44,16 @@ export const LEGACY_REDIRECTS: LegacyRedirect[] = [
   r('/category-sitemap.xml', '/sitemap.xml'),
   r('/wp-sitemap.xml', '/sitemap.xml'),
 ];
+
+/** archive page of a republished WordPress post (app/[locale]/news/archivio/[slug]) */
+export const archivePath = (slug: string) => `/it/news/archivio/${slug}`;
+
+/**
+ * One 301 per republished post (content/archive/wp-redirects.ts, generated): /YYYY/MM/DD/<slug> → its archive page; the
+ * MIGRATION_PLAN duplicate points at its twin, the retired post is not listed (it keeps the generic rule). Exact paths,
+ * so they must come before the generic dated-post rule; the trailing-slash form is reduced by middleware.ts first.
+ */
+export const archiveRedirects = (): LegacyRedirect[] => WP_ARCHIVE_REDIRECTS.map(({ source, slug }) => r(source, archivePath(slug)));
+
+/** The redirect list served by next.config.ts: with the WordPress archive switch on, the per-post 301s come first. */
+export const legacyRedirects = (wpArchive: boolean): LegacyRedirect[] => (wpArchive ? [...archiveRedirects(), ...LEGACY_REDIRECTS] : LEGACY_REDIRECTS);

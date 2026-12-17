@@ -68,6 +68,81 @@ async function main() {
     }
   });
 
+  // ── WordPress archive (NEXT_PUBLIC_WP_ARCHIVE): per-post 301s, switch, sanitizer ──
+  await test('WordPress archive: switch defaults (on outside Production, off in Production, explicit values win)', async () => {
+    const { resolveWpArchive } = await import('../lib/feature-switches');
+    assert.equal(resolveWpArchive(undefined, 'production'), false);
+    assert.equal(resolveWpArchive(undefined, 'preview'), true);
+    assert.equal(resolveWpArchive(undefined, undefined), true);
+    assert.equal(resolveWpArchive('on', 'production'), true);
+    assert.equal(resolveWpArchive('off', 'preview'), false);
+    assert.equal(resolveWpArchive('maybe', 'production'), false);
+  });
+
+  await test('WordPress archive: every per-post 301 lands on a generated article, before the generic rule, only when on', async () => {
+    const { LEGACY_REDIRECTS, archiveRedirects, legacyRedirects } = await import('../lib/legacy-redirects');
+    const { WP_ARCHIVE_POSTS } = await import('../content/archive/wp-posts');
+    const { WP_ARCHIVE_REDIRECTS, WP_ARCHIVE_RETIRED } = await import('../content/archive/wp-redirects');
+    const slugs = new Set(WP_ARCHIVE_POSTS.map((p) => p.slug));
+    assert.equal(WP_ARCHIVE_POSTS.length, 30);
+    assert.equal(WP_ARCHIVE_REDIRECTS.length, 31); // 30 posts + the duplicate → its twin
+    const specific = archiveRedirects();
+    for (const r of specific) {
+      assert.equal(r.statusCode, 301, r.source);
+      assert.match(r.source, /^\/\d{4}\/\d{2}\/\d{2}\/[a-z0-9-]+$/, r.source);
+      const slug = r.destination.replace('/it/news/archivio/', '');
+      assert.ok(slugs.has(slug), `${r.source} → ${r.destination}`);
+    }
+    assert.equal(new Set(specific.map((r) => r.source)).size, specific.length, 'no duplicate source');
+    assert.equal(specific.find((r) => r.source === '/2017/09/27/exit-coppalandini-e-crowdchicken-la-rassegna-stampa')?.destination, '/it/news/archivio/exit-coppalandini-e-crowdchicken');
+    assert.ok(WP_ARCHIVE_RETIRED.every((s) => !specific.some((r) => r.source === s)), 'retired post keeps the generic 301');
+    assert.ok(WP_ARCHIVE_RETIRED.some((s) => s.includes('incubatori-certificati')));
+    // switch off → exactly today's list; on → the specific rules first, generic list unchanged after them
+    assert.deepEqual(legacyRedirects(false), LEGACY_REDIRECTS);
+    const on = legacyRedirects(true);
+    assert.deepEqual(on.slice(0, specific.length), specific);
+    assert.deepEqual(on.slice(specific.length), LEGACY_REDIRECTS);
+    const generic = on.findIndex((r) => r.source.startsWith('/:year'));
+    assert.ok(generic >= specific.length, 'per-post rules before the dated-post rule');
+    // every published post has its old path covered, in the generated data the page reads
+    for (const p of WP_ARCHIVE_POSTS) assert.ok(specific.some((r) => r.source === p.oldPath && r.destination.endsWith(`/${p.slug}`)), p.slug);
+  });
+
+  await test('WordPress archive: sanitizer strips script/style/iframe, on* and style attributes, unsafe URLs', async () => {
+    const { sanitizeHtml, isSafeHref } = await import('../lib/archive/sanitize-html');
+    const dirty =
+      '<!-- wp:paragraph --><p class="x" style="color:red" onclick="alert(1)">Ciao <strong onmouseover="x()">mondo</strong></p>' +
+      '<script>alert(1)</script><style>p{}</style><iframe src="https://evil.example"></iframe>' +
+      '<div><span>testo</span></div><p>&nbsp;</p><p></p>' +
+      '<a href="javascript:alert(1)">js</a> <a href="JaVaScRiPt:alert(1)">js2</a> <a href="data:text/html,x">data</a>' +
+      '<a href="https://example.com/a?b=1&amp;c=2" target="_blank" onfocus="x()">ext</a>' +
+      '<img src="x" onerror="alert(1)"><img src="https://example.com/i.jpg" alt="A" srcset="a 1x" width="10" height="5">' +
+      '<h1>T</h1><h5>S</h5><svg><script>alert(2)</script></svg>[caption id="1"]cap[/caption] [1] [COMUNICATO STAMPA]';
+    const clean = sanitizeHtml(dirty);
+    for (const bad of ['<script', '<style', '<iframe', '<svg', 'onclick', 'onmouseover', 'onerror', 'onfocus', 'style=', 'class=', 'javascript:', 'JaVaScRiPt', 'data:text', 'srcset', 'alert(', 'wp:paragraph', '[caption', 'target=', '<div', '<span', '<h1', '<h5', '<p></p>', '<p>&nbsp;</p>']) {
+      assert.ok(!clean.includes(bad), `${bad} removed: ${clean}`);
+    }
+    assert.ok(clean.includes('<p>Ciao <strong>mondo</strong></p>'), clean);
+    assert.ok(clean.includes('testo'));
+    assert.ok(clean.includes('<a href="https://example.com/a?b=1&amp;c=2" rel="noopener noreferrer">ext</a>'), clean);
+    assert.ok(clean.includes('<img src="https://example.com/i.jpg" alt="A" width="10" height="5" loading="lazy" decoding="async">'), clean);
+    assert.ok(clean.includes('<h2>T</h2>') && clean.includes('<h4>S</h4>'), clean);
+    assert.ok(clean.includes('[1] [COMUNICATO STAMPA]'), 'plain bracketed text is kept');
+    assert.ok(!isSafeHref('java\nscript:alert(1)') && !isSafeHref('//evil.example') && isSafeHref('/it/news') && isSafeHref('#_ftn1'));
+    // the generated archive itself: nothing outside the allowlist
+    const { WP_ARCHIVE_POSTS } = await import('../content/archive/wp-posts');
+    const allowed = new Set(['p', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'a', 'strong', 'em', 'b', 'i', 'blockquote', 'img', 'figure', 'figcaption', 'br', 'sup']);
+    for (const p of WP_ARCHIVE_POSTS) {
+      for (const m of p.html.matchAll(/<\/?([a-z0-9]+)([^>]*)>/gi)) {
+        assert.ok(allowed.has(m[1].toLowerCase()), `${p.slug}: <${m[1]}>`);
+        for (const a of m[2].matchAll(/\s([a-z-]+)="/gi)) assert.ok(['href', 'rel', 'id', 'src', 'alt', 'width', 'height', 'loading', 'decoding'].includes(a[1]), `${p.slug}: ${a[1]}`);
+      }
+      assert.ok(!/rainmakers\.it\/\d{4}\/\d{2}\/\d{2}\//.test(p.html), `${p.slug}: old dated link left`);
+      assert.ok(!/wp-content\/uploads/.test(p.html.replace(/https?:\/\/(?!www\.rainmakers\.it|rainmakers\.it)[^"]+/g, '')), `${p.slug}: old image left`);
+      if (p.image) assert.match(p.image.src, /^\/archive\/wp\/[\w.-]+\.webp$/);
+    }
+  });
+
   // ── Preview-only diagnostics of the email / CRM switches ──
   await test('diagnostics: 404 in Production; on Preview booleans, counts and domains only (never an address or a key)', async () => {
     const diag = await import('../app/api/diagnostics/pipeline/route');
