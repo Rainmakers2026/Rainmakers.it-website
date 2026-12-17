@@ -295,6 +295,29 @@ async function main() {
     assert.ok(!logs.join(' ').includes('porte che da soli'));
   });
 
+  // ── Brevo webhook auth (bearer header preferred, legacy ?secret= still accepted) ──
+  await test('Brevo webhook: 404 when off; bearer or legacy query accepted; wrong or missing secret → 401', async () => {
+    const wh = await import('../app/api/webhooks/brevo/route');
+    const req = (q = '', h: Record<string, string> = {}) =>
+      new Request(`http://localhost/api/webhooks/brevo${q}`, { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: '{}' });
+    const saved = { ...process.env };
+    try {
+      delete process.env.BREVO_WEBHOOK_SECRET;
+      assert.equal((await wh.POST(req())).status, 404);
+      Object.assign(process.env, { CRM_SYNC_BREVO_ENABLED: '1', BREVO_API_KEY: 'xkeysib-test-only', BREVO_WEBHOOK_SECRET: 'whsec-test-only-123' });
+      assert.equal((await wh.POST(req())).status, 401);
+      assert.equal((await wh.POST(req('', { authorization: 'Bearer wrong-secret-xxxxx' }))).status, 401);
+      assert.equal((await wh.POST(req('?secret=whsec-test-only-12'))).status, 401);
+      assert.equal((await wh.POST(req('', { authorization: 'Bearer whsec-test-only-123' }))).status, 200);
+      assert.equal((await wh.POST(req('?secret=whsec-test-only-123'))).status, 200);
+    } finally {
+      for (const k of ['CRM_SYNC_BREVO_ENABLED', 'BREVO_API_KEY', 'BREVO_WEBHOOK_SECRET']) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  });
+
   // ── Secrets never leave the server ──
   await test('responses never contain the service key', async () => {
     const r = await lead.POST(post('/api/lead', JSON.stringify(contact())));

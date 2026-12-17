@@ -8,7 +8,7 @@ come ripubblicare gli articoli storici (archivio news con URL dedicati al posto 
 - Conteggio: **32 articoli** (REST `X-WP-Total: 32` = 32 URL datati della sitemap Yoast `post-sitemap.xml`),
   tutti in italiano, categoria "Non categorizzato", dal 2016-06-12 al 2021-05-18, 20534 parole in tutto.
 - `posts.json`: per articolo id, slug, URL, path, data e ultima modifica, titolo, estratto, categorie, tag, immagine in
-  evidenza (URL, alt, dimensioni, copia locale), immagini nel testo, metadati Yoast (title, description, canonical,
+  evidenza (URL, alt, dimensioni, copia locale), autore (id WordPress + firma Yoast), immagini nel testo, metadati Yoast (title, description, canonical,
   og:image, robots), HTML completo del contenuto.
 - `images/`: le 34 immagini usate (in evidenza + nel testo), nome = percorso `wp-content/uploads` con `-`.
   Diritti d'autore delle immagini da verificare prima di una ripubblicazione.

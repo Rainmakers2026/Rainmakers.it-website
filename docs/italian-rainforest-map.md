@@ -59,6 +59,19 @@ success, JSON-LD Dataset) and the map. Rules in `lib/rainforest-config.ts`, reso
 
 ## 4. Production checklist (each step needs approval)
 
+**Status 2026-12-17:**
+- Step 1 is done on the Italian Rainforest side: www.italianrainforest.org is on Vercel, the apex redirects with 308.
+- Step 2 is verified: `/it/embed/map` and `/en/embed/map` answer 200 with `frame-ancestors *`. Every request goes to
+  www.italianrainforest.org only, with no cookies and no localStorage. Google Consent Mode defaults are all "denied"
+  and no GTM is loaded. About 1 MB; no horizontal scroll at 390 px. The embed pages are noindex, as expected for
+  embeds.
+- Preview now uses the official origin: `NEXT_PUBLIC_RAINFOREST_URL=https://www.italianrainforest.org` and
+  `NEXT_PUBLIC_RAINFOREST_EMBED=on` (Preview env).
+- Production is prepared but stays off: `NEXT_PUBLIC_RAINFOREST_URL` is the official origin and
+  `NEXT_PUBLIC_RAINFOREST_EMBED=off`.
+- Step 3 = set the Production value to `on` and run a release (worktree, preflight, `--skip-domain`, smoke, promote),
+  only after the final authorisation.
+
 1. Italian Rainforest: connect `www.italianrainforest.org` (and the apex redirect) to its Vercel project; today the domain
    points to another server (217.64.195.223, nginx: 403 on `/`, 404 on `/it/embed/map`).
 2. Check: `https://www.italianrainforest.org/it/embed/map` and `/en/embed/map` → 200, `Content-Security-Policy:

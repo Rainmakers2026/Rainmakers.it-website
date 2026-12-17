@@ -1,0 +1,556 @@
+{
+ "giveback_requests": {
+  "required": [
+   "id",
+   "created_at",
+   "source",
+   "email",
+   "form_payload",
+   "airtable_sync_status",
+   "airtable_sync_attempts"
+  ],
+  "props": {
+   "id": {
+    "f": "uuid",
+    "d": "gen_random_uuid()",
+    "desc": "Note:\nThis is a Primary Key.<pk/>"
+   },
+   "created_at": {
+    "f": "timestamp with time zone",
+    "d": "now()",
+    "desc": ""
+   },
+   "source": {
+    "f": "text",
+    "d": "RAINMAKERS WEBSITE",
+    "desc": ""
+   },
+   "locale": {
+    "f": "text",
+    "desc": ""
+   },
+   "first_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "last_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "email": {
+    "f": "text",
+    "desc": ""
+   },
+   "phone": {
+    "f": "text",
+    "desc": ""
+   },
+   "company_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "website": {
+    "f": "text",
+    "desc": ""
+   },
+   "role": {
+    "f": "text",
+    "desc": ""
+   },
+   "skills": {
+    "f": "text",
+    "desc": ""
+   },
+   "interests": {
+    "f": "text",
+    "desc": ""
+   },
+   "availability": {
+    "f": "text",
+    "desc": ""
+   },
+   "contribution": {
+    "f": "text",
+    "desc": ""
+   },
+   "privacy_acknowledged": {
+    "f": "boolean",
+    "desc": ""
+   },
+   "privacy_notice_version": {
+    "f": "text",
+    "desc": ""
+   },
+   "privacy_acknowledged_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "form_payload": {
+    "f": "jsonb",
+    "desc": ""
+   },
+   "airtable_record_id": {
+    "f": "text",
+    "desc": ""
+   },
+   "airtable_sync_status": {
+    "f": "text",
+    "d": "PENDING",
+    "desc": ""
+   },
+   "airtable_synced_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "airtable_sync_error": {
+    "f": "text",
+    "desc": ""
+   },
+   "airtable_sync_attempts": {
+    "f": "int32",
+    "d": 0,
+    "desc": ""
+   }
+  }
+ },
+ "startup_acceleration_requests": {
+  "required": [
+   "id",
+   "created_at",
+   "source",
+   "email",
+   "form_payload",
+   "airtable_sync_status",
+   "airtable_sync_attempts"
+  ],
+  "props": {
+   "id": {
+    "f": "uuid",
+    "d": "gen_random_uuid()",
+    "desc": "Note:\nThis is a Primary Key.<pk/>"
+   },
+   "created_at": {
+    "f": "timestamp with time zone",
+    "d": "now()",
+    "desc": ""
+   },
+   "source": {
+    "f": "text",
+    "d": "RAINMAKERS WEBSITE",
+    "desc": ""
+   },
+   "locale": {
+    "f": "text",
+    "desc": ""
+   },
+   "first_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "last_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "email": {
+    "f": "text",
+    "desc": ""
+   },
+   "phone": {
+    "f": "text",
+    "desc": ""
+   },
+   "company_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "website": {
+    "f": "text",
+    "desc": ""
+   },
+   "industry": {
+    "f": "text",
+    "desc": ""
+   },
+   "startup_stage": {
+    "f": "text",
+    "desc": ""
+   },
+   "description": {
+    "f": "text",
+    "desc": ""
+   },
+   "pitch_url": {
+    "f": "text",
+    "desc": ""
+   },
+   "pitch_storage_path": {
+    "f": "text",
+    "desc": ""
+   },
+   "privacy_acknowledged": {
+    "f": "boolean",
+    "desc": ""
+   },
+   "privacy_notice_version": {
+    "f": "text",
+    "desc": ""
+   },
+   "privacy_acknowledged_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "form_payload": {
+    "f": "jsonb",
+    "desc": ""
+   },
+   "airtable_record_id": {
+    "f": "text",
+    "desc": ""
+   },
+   "airtable_sync_status": {
+    "f": "text",
+    "d": "PENDING",
+    "desc": ""
+   },
+   "airtable_synced_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "airtable_sync_error": {
+    "f": "text",
+    "desc": ""
+   },
+   "airtable_sync_attempts": {
+    "f": "int32",
+    "d": 0,
+    "desc": ""
+   }
+  }
+ },
+ "corporate_innovation_requests": {
+  "required": [
+   "id",
+   "created_at",
+   "source",
+   "email",
+   "form_payload",
+   "airtable_sync_status",
+   "airtable_sync_attempts"
+  ],
+  "props": {
+   "id": {
+    "f": "uuid",
+    "d": "gen_random_uuid()",
+    "desc": "Note:\nThis is a Primary Key.<pk/>"
+   },
+   "created_at": {
+    "f": "timestamp with time zone",
+    "d": "now()",
+    "desc": ""
+   },
+   "source": {
+    "f": "text",
+    "d": "RAINMAKERS WEBSITE",
+    "desc": ""
+   },
+   "locale": {
+    "f": "text",
+    "desc": ""
+   },
+   "first_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "last_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "email": {
+    "f": "text",
+    "desc": ""
+   },
+   "phone": {
+    "f": "text",
+    "desc": ""
+   },
+   "company_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "website": {
+    "f": "text",
+    "desc": ""
+   },
+   "role": {
+    "f": "text",
+    "desc": ""
+   },
+   "industry": {
+    "f": "text",
+    "desc": ""
+   },
+   "innovation_challenge": {
+    "f": "text",
+    "desc": ""
+   },
+   "privacy_acknowledged": {
+    "f": "boolean",
+    "desc": ""
+   },
+   "privacy_notice_version": {
+    "f": "text",
+    "desc": ""
+   },
+   "privacy_acknowledged_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "form_payload": {
+    "f": "jsonb",
+    "desc": ""
+   },
+   "airtable_record_id": {
+    "f": "text",
+    "desc": ""
+   },
+   "airtable_sync_status": {
+    "f": "text",
+    "d": "PENDING",
+    "desc": ""
+   },
+   "airtable_synced_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "airtable_sync_error": {
+    "f": "text",
+    "desc": ""
+   },
+   "airtable_sync_attempts": {
+    "f": "int32",
+    "d": 0,
+    "desc": ""
+   }
+  }
+ },
+ "job_applications": {
+  "required": [
+   "id",
+   "created_at",
+   "source",
+   "email",
+   "form_payload",
+   "airtable_sync_status",
+   "airtable_sync_attempts"
+  ],
+  "props": {
+   "id": {
+    "f": "uuid",
+    "d": "gen_random_uuid()",
+    "desc": "Note:\nThis is a Primary Key.<pk/>"
+   },
+   "created_at": {
+    "f": "timestamp with time zone",
+    "d": "now()",
+    "desc": ""
+   },
+   "source": {
+    "f": "text",
+    "d": "RAINMAKERS WEBSITE",
+    "desc": ""
+   },
+   "locale": {
+    "f": "text",
+    "desc": ""
+   },
+   "first_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "last_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "email": {
+    "f": "text",
+    "desc": ""
+   },
+   "phone": {
+    "f": "text",
+    "desc": ""
+   },
+   "linkedin_url": {
+    "f": "text",
+    "desc": ""
+   },
+   "role": {
+    "f": "text",
+    "desc": ""
+   },
+   "message": {
+    "f": "text",
+    "desc": ""
+   },
+   "cv_storage_path": {
+    "f": "text",
+    "desc": ""
+   },
+   "privacy_acknowledged": {
+    "f": "boolean",
+    "desc": ""
+   },
+   "privacy_notice_version": {
+    "f": "text",
+    "desc": ""
+   },
+   "privacy_acknowledged_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "form_payload": {
+    "f": "jsonb",
+    "desc": ""
+   },
+   "airtable_record_id": {
+    "f": "text",
+    "desc": ""
+   },
+   "airtable_sync_status": {
+    "f": "text",
+    "d": "PENDING",
+    "desc": ""
+   },
+   "airtable_synced_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "airtable_sync_error": {
+    "f": "text",
+    "desc": ""
+   },
+   "airtable_sync_attempts": {
+    "f": "int32",
+    "d": 0,
+    "desc": ""
+   }
+  }
+ },
+ "newsletter_subscribers": {
+  "required": [
+   "id",
+   "created_at",
+   "updated_at",
+   "source",
+   "newsletter_name",
+   "email",
+   "newsletter_consent",
+   "newsletter_consent_at",
+   "newsletter_consent_version",
+   "privacy_notice_version",
+   "subscription_status",
+   "double_opt_in_confirmed",
+   "brevo_sync_status",
+   "brevo_sync_attempts"
+  ],
+  "props": {
+   "id": {
+    "f": "uuid",
+    "d": "gen_random_uuid()",
+    "desc": "Note:\nThis is a Primary Key.<pk/>"
+   },
+   "created_at": {
+    "f": "timestamp with time zone",
+    "d": "now()",
+    "desc": ""
+   },
+   "updated_at": {
+    "f": "timestamp with time zone",
+    "d": "now()",
+    "desc": ""
+   },
+   "source": {
+    "f": "text",
+    "d": "RAINMAKERS WEBSITE",
+    "desc": ""
+   },
+   "newsletter_name": {
+    "f": "text",
+    "d": "GOCCE",
+    "desc": ""
+   },
+   "locale": {
+    "f": "text",
+    "desc": ""
+   },
+   "first_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "last_name": {
+    "f": "text",
+    "desc": ""
+   },
+   "email": {
+    "f": "text",
+    "desc": ""
+   },
+   "newsletter_consent": {
+    "f": "boolean",
+    "desc": ""
+   },
+   "newsletter_consent_at": {
+    "f": "timestamp with time zone",
+    "d": "now()",
+    "desc": ""
+   },
+   "newsletter_consent_version": {
+    "f": "text",
+    "desc": ""
+   },
+   "privacy_notice_version": {
+    "f": "text",
+    "desc": ""
+   },
+   "subscription_status": {
+    "f": "text",
+    "d": "PENDING",
+    "desc": ""
+   },
+   "double_opt_in_confirmed": {
+    "f": "boolean",
+    "d": false,
+    "desc": ""
+   },
+   "double_opt_in_confirmed_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "unsubscribed_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "brevo_contact_id": {
+    "f": "int64",
+    "desc": ""
+   },
+   "brevo_sync_status": {
+    "f": "text",
+    "d": "PENDING",
+    "desc": ""
+   },
+   "brevo_synced_at": {
+    "f": "timestamp with time zone",
+    "desc": ""
+   },
+   "brevo_sync_error": {
+    "f": "text",
+    "desc": ""
+   },
+   "brevo_sync_attempts": {
+    "f": "int32",
+    "d": 0,
+    "desc": ""
+   }
+  }
+ }
+}

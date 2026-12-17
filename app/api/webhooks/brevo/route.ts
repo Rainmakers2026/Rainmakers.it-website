@@ -11,14 +11,16 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Brevo → Supabase unsubscribes (marketing webhook, event "unsubscribed"), for "Gocce di Innovazione" only.
- * Answers 404 until the Brevo sync is on and BREVO_WEBHOOK_SECRET is set; Brevo calls
- * /api/webhooks/brevo?secret=<BREVO_WEBHOOK_SECRET>. Events of other lists (e.g. Italian Rainforest's) are ignored;
+ * Answers 404 until the Brevo sync is on and BREVO_WEBHOOK_SECRET is set. Auth: preferably the webhook's bearer auth
+ * (Brevo `auth: { type: 'bearer', token }` → `Authorization: Bearer <BREVO_WEBHOOK_SECRET>`, never in URLs or logs);
+ * the legacy `?secret=<BREVO_WEBHOOK_SECRET>` query is still accepted until every webhook has been rotated. Events of other lists (e.g. Italian Rainforest's) are ignored;
  * an address Supabase does not know is ignored. Then the Airtable record is updated in the background.
  */
 export async function POST(req: Request) {
   const secret = process.env.BREVO_WEBHOOK_SECRET;
   if (!brevoEnabled() || !secret) return json({ ok: false, error: 'not_found' }, 404);
-  const given = Buffer.from(new URL(req.url).searchParams.get('secret') ?? '');
+  const bearer = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') ?? '')?.[1]?.trim();
+  const given = Buffer.from(bearer ?? new URL(req.url).searchParams.get('secret') ?? '');
   const expected = Buffer.from(secret);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return json({ ok: false, error: 'unauthorized' }, 401);
 
