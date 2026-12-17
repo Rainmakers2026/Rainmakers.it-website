@@ -141,6 +141,24 @@ async function main() {
     assert.doesNotMatch(cfg, /italianrainforest-preview\.vercel\.app/, 'no hard-coded Preview origin in the CSP');
   });
 
+  await test('Italian Rainforest map: official embed attributes, outage notice outside the frame, IT/EN copy', async () => {
+    const { readFileSync } = await import('node:fs');
+    const map = readFileSync('components/visuals/RainforestMap.tsx', 'utf8');
+    assert.match(map, /loading="lazy"/, 'iframe stays lazy');
+    assert.match(map, /allow="clipboard-write; fullscreen"/, 'only the permissions of the official embed code');
+    assert.doesNotMatch(map, /sandbox=|transform|scale\(/, 'the embed is neither sandboxed nor scaled');
+    assert.match(map, /onLoad=\{\(\) => setState\('loaded'\)\}/, 'load clears the timeout');
+    assert.match(map, /\/>\s*<\/div>\s*<p className="rf-map__status" role="status">/, 'notice outside the frame, as a live region');
+    assert.match(map, /className="rf-map__open"/, 'the "open the full map" link is always rendered');
+    const RAINFOREST_LOAD_TIMEOUT_MS = Number(/RAINFOREST_LOAD_TIMEOUT_MS = (\d+)/.exec(map)?.[1]);
+    assert.ok(RAINFOREST_LOAD_TIMEOUT_MS >= 8000 && RAINFOREST_LOAD_TIMEOUT_MS <= 20000, 'timeout between 8 and 20 s');
+    const { rainforest: it } = await import('../content/it/rainforest');
+    const { rainforest: en } = await import('../content/en/rainforest');
+    for (const c of [it, en]) assert.ok(c.map.unavailable.includes('Italian Rainforest') && c.map.unavailable.length < 140);
+    const cfg = readFileSync('next.config.ts', 'utf8');
+    assert.doesNotMatch(cfg, /Permissions-Policy[^\n]*fullscreen=\(\)/, 'fullscreen not disabled by the Permissions-Policy');
+  });
+
   await test('Italian Rainforest URLs: one origin, map embed per language, never the old app', async () => {
     const { rainforest } = await import('../content/shared');
     const { resolveRainforest } = await import('../lib/rainforest-config');

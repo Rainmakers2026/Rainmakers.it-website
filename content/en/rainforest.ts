@@ -31,5 +31,6 @@ export const rainforest: RainforestCopy = {
     heading: 'Explore the map',
     frameTitle: 'Italian Rainforest map',
     open: 'Open the full map on Italian Rainforest',
+    unavailable: 'Map not responding? Open it directly on Italian Rainforest with the link below.',
   },
 };

@@ -5330,6 +5330,19 @@ html:not(.js) .netmap__spoke {
   border: 0;
   border-radius: 12px;
 }
+/* "map not responding" notice, outside the frame (RainforestMap.tsx); empty = no visible space (cancels the grid gap) */
+.rf-map__status {
+  margin: 0;
+  color: #fff;
+  font-size: 0.95rem;
+}
+.rf-map__status:empty {
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  margin-top: -12px;
+  overflow: hidden;
+}
 .rf-map__open {
   justify-self: start;
   display: inline-flex;

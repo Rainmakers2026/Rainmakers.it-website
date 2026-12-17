@@ -245,6 +245,8 @@ export interface RainforestCopy {
     /** Accessible name of the iframe */
     frameTitle: string;
     open: string;
+    /** Shown outside the frame when the map has not loaded after a timeout (components/visuals/RainforestMap.tsx) */
+    unavailable: string;
   };
 }
 

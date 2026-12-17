@@ -176,6 +176,7 @@ function givebackItems(dict: Dictionary, locale: Locale, kpi?: EcosystemKpi): Lo
             title: dict.rainforest.map.frameTitle,
             heading: dict.rainforest.map.heading,
             openLabel: dict.rainforest.map.open,
+            unavailableLabel: dict.rainforest.map.unavailable,
             openHref: rainforest.sectionUrl(locale, 'map'),
             externalLabel: dict.ui.a11y.external,
           },
