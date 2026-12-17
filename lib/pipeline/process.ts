@@ -6,6 +6,7 @@ import {
   WELCOME_SUBJECT,
   airtableEnabled,
   brevoEnabled,
+  isTestEnvironment,
   mayEmail,
   nextRetry,
   rmAttributesEnabled,
@@ -34,6 +35,7 @@ export interface StepReport {
   airtable?: string;
   brevo?: string;
   welcome?: string;
+  skipped?: string;
 }
 
 async function airtableStep(table: PipelineTable, row: Row): Promise<string> {
@@ -135,6 +137,9 @@ export async function processRow(table: PipelineTable, id: string): Promise<Step
   try {
     const row = await getRow<Row>(table, id);
     if (!row) return {};
+    // Preview and Production share one Supabase project: each environment only ever touches its own rows
+    // (is_test = Preview). Otherwise a Preview job would sync real people to Brevo / Airtable and block their welcome.
+    if (row.is_test !== isTestEnvironment()) return { skipped: 'other_environment' };
     const [airtable, brevo] = await Promise.all([airtableStep(table, row), brevoStep(table, row)]);
     const welcome = await welcomeStep(table, brevo.row);
     return { airtable, brevo: brevo.status, welcome };
@@ -154,7 +159,8 @@ export async function runPending(limitPerTable = 25) {
     const due = `or=(airtable_sync_status.in.(PENDING,ERROR),brevo_sync_status.in.(PENDING,ERROR),welcome_status.in.(PENDING,ERROR,SENDING))`;
     const backoff = `and=(or(next_retry_at.is.null,next_retry_at.lte.${now}))`;
     const nl = isNewsletter(table) ? '&subscription_status=in.(SUBSCRIBED,UNSUBSCRIBED)' : '';
-    const r = await selectRows<{ id: string }>(table, `${due}&${backoff}${nl}&select=id&order=created_at.asc&limit=${limitPerTable}`);
+    const env = `&is_test=eq.${isTestEnvironment()}`;
+    const r = await selectRows<{ id: string }>(table, `${due}&${backoff}${nl}${env}&select=id&order=created_at.asc&limit=${limitPerTable}`);
     if (!r.ok) {
       out[table] = { processed: 0, reports: [] };
       continue;

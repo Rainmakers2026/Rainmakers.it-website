@@ -57,6 +57,22 @@ async function main() {
   const reviewRoute = await import('../app/api/review/route');
   const post = (path: string, body: BodyInit, h: Record<string, string> = {}) => new Request(`http://localhost${path}`, { method: 'POST', headers: headers(h), body });
 
+  // ── legacy forms switch (lib/feature-switches.ts): /api/lead and /api/community off by default ──
+  await test('legacy forms OFF (default): /api/lead and /api/community → 404 form_disabled, nothing called', async () => {
+    delete process.env.LEGACY_FORMS_ENABLED;
+    for (const [route, path] of [[lead, '/api/lead'], [community, '/api/community']] as const) {
+      for (const body of [JSON.stringify(contact()), '{}', 'not json']) {
+        const r = await route.POST(post(path, body));
+        assert.equal(r.status, 404);
+        assert.equal((await r.json()).error, 'form_disabled');
+      }
+    }
+    process.env.LEGACY_FORMS_ENABLED = 'off';
+    assert.equal((await lead.POST(post('/api/lead', JSON.stringify(contact())))).status, 404);
+    assert.equal(calls.length, 0);
+    process.env.LEGACY_FORMS_ENABLED = 'on'; // the cases below test the endpoints switched on
+  });
+
   // ── /api/lead (Connettiti con Rainmakers) ──
   await test('lead: cross-origin request is refused (403)', async () => {
     const r = await lead.POST(post('/api/lead', JSON.stringify(contact()), { origin: 'https://evil.example' }));

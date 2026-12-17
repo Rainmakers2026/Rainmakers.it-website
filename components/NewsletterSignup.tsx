@@ -38,6 +38,11 @@ export function NewsletterSignup({
   const [website, setWebsite] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [started, setStarted] = useState(0);
+  // Anti-bot timer from when the form is on the page (not from the first focus): a real visitor using autofill can
+  // submit in under MIN_FILL_TIME_MS after focusing, and would be silently dropped. The popup resets it when opened.
+  useEffect(() => {
+    setStarted((s) => s || Date.now());
+  }, []);
 
   const copy = locale === 'it'
     ? {
@@ -167,7 +172,7 @@ export function NewsletterSignup({
           </div>
         ) : (
           // The timer for the anti-spam check starts when the visitor first touches the form
-          <form className="nl-inline__form" onSubmit={submit} onFocus={() => started || setStarted(Date.now())}>
+          <form className="nl-inline__form" onSubmit={submit}>
             <div className="nl-inline__row">
               <label className="sr-only" htmlFor={`${id}-name`}>
                 {copy.firstName}

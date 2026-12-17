@@ -621,6 +621,52 @@ async function main() {
   });
   delete process.env.BREVO_DOI_TEMPLATE_ID;
 
+  await test('28. request form answer: welcomeEmail only while the welcome emails are on (the page never promises one otherwise)', async () => {
+    assert.equal((await (await join.POST(post('/api/join', form(startup())))).json()).welcomeEmail, true);
+    await settle();
+    for (const [k, v] of [['CRM_WELCOME_ENABLED', '0'], ['CRM_SYNC_BREVO_ENABLED', '0']] as const) {
+      process.env[k] = v;
+      try {
+        const j = await (await join.POST(post('/api/join', form(startup())))).json();
+        assert.deepEqual([j.ok, j.welcomeEmail], [true, false], `${k} off → no confirmation email announced`);
+        await settle();
+      } finally {
+        process.env[k] = '1';
+      }
+    }
+  });
+
+  await test('29. shared Supabase: each environment only processes its own rows (is_test = Preview, never Production rows)', async () => {
+    failAirtable = 1;
+    await join.POST(post('/api/join', form(startup())));
+    await settle();
+    const row = db.startup_acceleration_requests.at(-1)!;
+    assert.equal(row.airtable_sync_status, 'ERROR');
+    // calls that concern this row: Airtable record with its SUPABASE ID, or a PATCH of the row itself
+    const about = (id: string) => calls.filter((c) => (c.method !== 'GET' && c.url.includes(id)) || JSON.stringify(c.body ?? '').includes(id)).length;
+    const cronRun = () => cron.GET(new Request('http://localhost/api/cron/crm-sync', { headers: { authorization: 'Bearer cron-test-only' } }));
+    // a Production row (is_test false) seen by the Preview job: not touched, nothing sent anywhere
+    Object.assign(row, { is_test: false, next_retry_at: null });
+    calls.length = 0;
+    await cronRun();
+    assert.equal(row.airtable_sync_status, 'ERROR');
+    assert.equal(about(row.id), 0, 'no Airtable / Brevo / Supabase update for a Production row');
+    // a Preview row seen by the Production job: not touched either
+    Object.assign(row, { is_test: true });
+    process.env.VERCEL_ENV = 'production';
+    try {
+      calls.length = 0;
+      await cronRun();
+      assert.equal(row.airtable_sync_status, 'ERROR');
+      assert.equal(about(row.id), 0, 'no Airtable / Brevo / Supabase update for a Preview row from Production');
+    } finally {
+      delete process.env.VERCEL_ENV;
+    }
+    // back in its own environment the row is retried normally
+    await cronRun();
+    assert.equal(row.airtable_sync_status, 'SYNCED');
+  });
+
   console.error = origError;
   console.log(`\n${n} pipeline tests passed`);
 }

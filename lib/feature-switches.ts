@@ -23,3 +23,11 @@ export const resolveReviewsForm = (raw: string | undefined) => resolveOnOff(raw,
 /** Build-time value (next.config.ts env) or, outside Next (scripts, tests), the same resolution from the variable */
 export const reviewsFormEnabled = () =>
   process.env.RM_REVIEWS_FORM ? process.env.RM_REVIEWS_FORM === '1' : resolveReviewsForm(process.env.NEXT_PUBLIC_REVIEWS_FORM);
+
+/**
+ * LEGACY_FORMS_ENABLED (server only, read at request time) `on` | `off` — POST /api/lead ("Connettiti con Rainmakers")
+ * and POST /api/community (WhatsApp community request). Default OFF (2026-12-16): no page uses them any more (the four
+ * request forms go through /api/join) and their SQL functions write to tables that do not exist on the Supabase project
+ * (contact_requests, community_requests), so a direct call could only end in a 500. Off → 404 {"error":"form_disabled"}.
+ */
+export const legacyFormsEnabled = () => resolveOnOff(process.env.LEGACY_FORMS_ENABLED, false);

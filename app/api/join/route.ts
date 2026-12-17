@@ -7,7 +7,7 @@ import { deleteJoinDocument, uploadJoinDocument } from '@/lib/supabase/storage';
 import { supabaseConfig } from '@/lib/supabase/rest';
 import { notifyRequest } from '@/lib/notify/internal';
 import { publicBaseUrl } from '@/lib/brevo/workflows';
-import { FORM_TABLE } from '@/lib/pipeline/config';
+import { FORM_TABLE, welcomeEnabled } from '@/lib/pipeline/config';
 import { insertRequest } from '@/lib/pipeline/requests';
 import { processRow } from '@/lib/pipeline/process';
 import { subscribe } from '@/lib/pipeline/newsletter';
@@ -131,7 +131,8 @@ export async function POST(req: Request) {
   const newsletter = data.newsletterOptIn
     ? await subscribe({ email: data.email, firstName: data.firstName, lastName: data.lastName, locale: data.locale, baseUrl })
     : null;
-  return json({ ok: true, duplicate: false, newsletter });
+  // welcomeEmail: the page mentions a confirmation email only when the welcome emails are on (never a false promise)
+  return json({ ok: true, duplicate: false, newsletter, welcomeEmail: welcomeEnabled() });
 }
 
 export function GET() {

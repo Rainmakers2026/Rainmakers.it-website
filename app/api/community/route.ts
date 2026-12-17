@@ -3,6 +3,7 @@ import { submitCommunityRequest } from '@/lib/supabase/leads';
 import { getCommunities } from '@/lib/supabase/communities';
 import { isPlaceholder } from '@/content/governance';
 import { guard, isBot, json, readJson } from '@/lib/api/guard';
+import { legacyFormsEnabled } from '@/lib/feature-switches';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,8 @@ const MAX_BODY_BYTES = 4 * 1024;
  * community's WhatsApp link. Joining a community is not a newsletter subscription.
  */
 export async function POST(req: Request) {
+  // Switched off by default (lib/feature-switches.ts): no page posts here and the target table does not exist
+  if (!legacyFormsEnabled()) return json({ ok: false, error: 'form_disabled' }, 404);
   const blocked = guard(req, 'community');
   if (blocked) return blocked;
 

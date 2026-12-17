@@ -71,6 +71,8 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
   const [playerType, setPlayerType] = useState<PlayerType | ''>('');
   const [optIn, setOptIn] = useState(false);
   const [newsletterSent, setNewsletterSent] = useState(false);
+  const [newsletterFailed, setNewsletterFailed] = useState(false);
+  const [welcomeEmail, setWelcomeEmail] = useState(false);
   const [errors, setErrors] = useState<Record<string, CrmErrorCode>>({});
   const [failure, setFailure] = useState<Failure>('generic');
   /** One key per opened form: a double click or retry is stored once (form_submissions.idempotency_key). */
@@ -162,8 +164,10 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
         send: 'Invia',
         sending: 'Invio…',
         successTitle: 'Ricevuto, grazie!',
-        success: 'Il team Rainmakers ti ricontatterà presto. Ti abbiamo inviato una email di conferma.',
+        success: 'Il team Rainmakers ti ricontatterà presto.',
+        successWelcome: 'Ti abbiamo inviato una email di conferma.',
         successNewsletter: 'Per la newsletter ti abbiamo inviato un’email a parte: conferma l’iscrizione dal link che contiene.',
+        successNewsletterFailed: 'La tua richiesta è stata ricevuta, ma non siamo riusciti a inviarti l’email per confermare la newsletter: puoi iscriverti di nuovo più tardi dal box Gocce di Innovazione.',
         done: 'Chiudi',
         error: 'Non è stato possibile inviare la richiesta. Riprova tra qualche istante: i dati inseriti sono ancora qui.',
         rateLimited: 'Hai inviato troppe richieste. Riprova tra qualche minuto.',
@@ -265,8 +269,10 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
         send: 'Send',
         sending: 'Sending…',
         successTitle: 'Received, thank you!',
-        success: 'The Rainmakers team will get back to you soon. We have sent you a confirmation email.',
+        success: 'The Rainmakers team will get back to you soon.',
+        successWelcome: 'We have sent you a confirmation email.',
         successNewsletter: 'For the newsletter we have sent you a separate email: confirm your subscription from the link inside.',
+        successNewsletterFailed: 'Your request was received, but we could not send you the email to confirm the newsletter: you can subscribe again later from the Gocce di Innovazione box.',
         done: 'Close',
         error: 'We could not send your request. Please try again in a moment: your answers are still here.',
         rateLimited: 'Too many requests. Please try again in a few minutes.',
@@ -422,9 +428,12 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
     if (file) body.set('file', file);
     try {
       const response = await fetch('/api/join', { method: 'POST', body });
-      const result = (await response.json().catch(() => ({}))) as { ok?: boolean; newsletter?: string | null; fields?: Record<string, CrmErrorCode> };
+      const result = (await response.json().catch(() => ({}))) as { ok?: boolean; newsletter?: string | null; welcomeEmail?: boolean; fields?: Record<string, CrmErrorCode> };
       if (response.ok && result.ok) {
         setNewsletterSent(payload.newsletterOptIn && (result.newsletter === 'pending' || result.newsletter === 'pending_recent'));
+        // the confirmation email exists only while the welcome emails are on (CRM_WELCOME_ENABLED): never promise it otherwise
+        setNewsletterFailed(payload.newsletterOptIn && (result.newsletter === 'email_failed' || result.newsletter === 'error'));
+        setWelcomeEmail(result.welcomeEmail === true);
         setStatus('success');
         track('join_application_submit', { kind: OPTION_FORM[option], has_file: !!file, newsletter: payload.newsletterOptIn, locale });
         return;
@@ -460,6 +469,8 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
     setPlayerType(FORMS[OPTION_FORM[value]].defaultPlayerType ?? '');
     setOptIn(false);
     setNewsletterSent(false);
+    setNewsletterFailed(false);
+    setWelcomeEmail(false);
     returnFocus.current = element;
     setOption(value);
     track('community_cta_click', { location: `start_${OPTION_PATH[value]}`, locale });
@@ -668,8 +679,9 @@ export function JoinOptions({ locale, paths }: { locale: Locale; paths: FinalCop
                   <Check />
                 </span>
                 <p className="join-done__title">{copy.successTitle}</p>
-                <p>{copy.success}</p>
+                <p>{welcomeEmail ? `${copy.success} ${copy.successWelcome}` : copy.success}</p>
                 {newsletterSent ? <p>{copy.successNewsletter}</p> : null}
+                {newsletterFailed ? <p>{copy.successNewsletterFailed}</p> : null}
                 <button className="btn btn--secondary" type="button" onClick={close}>
                   {copy.done}
                 </button>
