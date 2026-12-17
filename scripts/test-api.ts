@@ -57,6 +57,30 @@ async function main() {
   const reviewRoute = await import('../app/api/review/route');
   const post = (path: string, body: BodyInit, h: Record<string, string> = {}) => new Request(`http://localhost${path}`, { method: 'POST', headers: headers(h), body });
 
+  // ── Preview-only diagnostics of the email / CRM switches ──
+  await test('diagnostics: 404 in Production; on Preview booleans, counts and domains only (never an address or a key)', async () => {
+    const diag = await import('../app/api/diagnostics/pipeline/route');
+    const saved = { ...process.env };
+    try {
+      process.env.VERCEL_ENV = 'production';
+      assert.equal(diag.GET().status, 404);
+      Object.assign(process.env, { VERCEL_ENV: 'preview', CRM_TEST_RECIPIENTS: 'alice.secret@example.com, bob@team.example', CRM_EMAIL_DRY_RUN: '0', INTERNAL_NOTIFICATION_DRY_RUN: '1', BREVO_API_KEY: 'xkeysib-test-only', CRM_SYNC_BREVO_ENABLED: '1' });
+      const r = diag.GET();
+      assert.equal(r.status, 200);
+      const text = await r.text();
+      const j = JSON.parse(text);
+      assert.deepEqual(j.simulation, { crmEmailDryRun: false, internalNotificationDryRun: true });
+      assert.deepEqual(j.testRecipients, { count: 2, domains: ['example.com', 'team.example'] });
+      assert.equal(j.sync.brevo, true);
+      for (const leak of ['alice.secret', 'bob@', 'xkeysib', 'sb_secret']) assert.ok(!text.includes(leak), `no ${leak}`);
+    } finally {
+      for (const k of ['VERCEL_ENV', 'CRM_TEST_RECIPIENTS', 'CRM_EMAIL_DRY_RUN', 'INTERNAL_NOTIFICATION_DRY_RUN', 'BREVO_API_KEY', 'CRM_SYNC_BREVO_ENABLED']) {
+        if (saved[k] === undefined) delete process.env[k];
+        else process.env[k] = saved[k];
+      }
+    }
+  });
+
   // ── legacy forms switch (lib/feature-switches.ts): /api/lead and /api/community off by default ──
   await test('legacy forms OFF (default): /api/lead and /api/community → 404 form_disabled, nothing called', async () => {
     delete process.env.LEGACY_FORMS_ENABLED;
