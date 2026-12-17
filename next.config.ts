@@ -60,6 +60,9 @@ const nextConfig: NextConfig = {
     RM_FORMS: resolveForms(process.env.NEXT_PUBLIC_FORMS, process.env.VERCEL_ENV) ? '1' : '0',
   },
   poweredByHeader: false,
+  // trailing slashes are removed by middleware.ts (one 308), so the old WordPress URLs (/privacy-policy/) reach their
+  // 301 in lib/legacy-redirects.ts directly: one permanent hop instead of 308 → 301
+  skipTrailingSlashRedirect: true,
   images: {
     formats: ['image/avif', 'image/webp'],
     // Video thumbnail, served through /_next/image so the CSP img-src stays 'self'

@@ -12,6 +12,19 @@ export const isIndexable = process.env.VERCEL_ENV === 'production';
 export const localeUrl = (locale: Locale, path = '') => `${site.url}/${locale}${path}`;
 
 /**
+ * Link-preview cover per locale (1200×630 JPEG, claim of the hero motto; method in assets-src/og/opengraph-image.tsx).
+ * Absolute URL on site.url (https://www.rainmakers.it in Production). Bump the -vN suffix when the image changes:
+ * social networks cache previews by URL.
+ */
+export const shareImage = (locale: Locale) => ({
+  url: `${site.url}/og/rainmakers-share-${locale}-v2.jpg`,
+  width: 1200,
+  height: 630,
+  type: 'image/jpeg',
+  alt: locale === 'it' ? 'Rainmakers — Il bene, fatto bene, che paga bene' : 'Rainmakers — Doing good, done well, that pays well',
+});
+
+/**
  * Page metadata with a self-referencing canonical and it/en/x-default alternates for `path`.
  * Every page under [locale] must call this (Next.js merges metadata shallowly: a page that only sets
  * title/description would inherit the homepage canonical). A string `title`/`description` in
@@ -42,8 +55,9 @@ export function buildMetadata(dict: Dictionary, path = '', overrides: Partial<Me
       description: ogDescription,
       locale: ogLocale(locale),
       alternateLocale: [ogLocale(otherLocale(locale))],
+      images: [shareImage(locale)],
     },
-    twitter: { card: 'summary_large_image', title: ogTitle, description: ogDescription },
+    twitter: { card: 'summary_large_image', title: ogTitle, description: ogDescription, images: [shareImage(locale)] },
     robots: { index: true, follow: true },
     formatDetection: { telephone: false, email: false, address: false },
     ...overrides,

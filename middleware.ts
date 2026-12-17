@@ -10,6 +10,13 @@ const DEFAULT_LOCALE = 'it';
  */
 export function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  // Trailing slash → no slash, one permanent hop (next.config.ts skipTrailingSlashRedirect: the built-in 308 would run
+  // before the old-WordPress 301s and make them two hops). Runs before the locale redirect below.
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    // a plain URL: req.nextUrl.clone() would put the trailing slash back (redirect loop)
+    const url = new URL(`${pathname.replace(/\/+$/, '') || '/'}${search}`, req.url);
+    return NextResponse.redirect(url, 308);
+  }
   const first = pathname.split('/')[1];
   if (LOCALES.includes(first)) return NextResponse.next();
 

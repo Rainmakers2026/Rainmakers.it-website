@@ -11,6 +11,10 @@ export const alt = 'Rainmakers — Innovation is a state of mind';
  * in the hero blue, 78 px) instead of the hero title, with the first lead sentence only (eyebrow and the three short lead
  * lines hidden so nothing touches the umbrellas). Same capture method as below: the real home hero at 1200×630 in
  * headless Chrome, title text replaced in the DOM before the capture, JPEG quality 82 (mozjpeg).
+ * Since 2026-12-17 there is one cover per locale, served as public/og/rainmakers-share-{it,en}-v2.jpg and declared with
+ * absolute URLs by lib/seo.ts shareImage (Open Graph + Twitter); EN uses the English motto "Doing good, done well, that
+ * pays well." (content/en/what.ts) with "good"/"well" in the hero blue. The file-convention .jpg under app/[locale] are
+ * gone (they were shared by both locales); bump -vN when an image changes.
  *
  * 2026-12-05 (team request): the served preview (app/[locale]/opengraph-image.jpg = twitter-image.jpg) is now a capture
  * of the real home hero (globe + Italy, Italian copy) at 1200×630 in headless Chrome, with the nav links, CTAs and
