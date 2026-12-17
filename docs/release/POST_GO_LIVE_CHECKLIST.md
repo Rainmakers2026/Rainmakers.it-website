@@ -44,4 +44,5 @@ Legend: ✅ done and verified · 🔄 in progress · ⏳ ready, waits for a pers
 | Date | Commit | Preview | Production deployment | Notes |
 |---|---|---|---|---|
 | 2026-12-17 | a85ba71 | ✅ | dpl_8cDkMa6Uicgt3fJiZnWxQS2EQym1 | go-live (limited launch) |
-| 2026-12-17 | 52f8de7 | 🔄 | 🔄 | single-hop 301s, IT/EN covers, WP archive, .vercelignore |
+| 2026-12-17 | 52f8de7 | ❌ build | ❌ dpl_3SfdEKvUc5qfpD4bDKRYgowx2PEc (never promoted) | unanchored `supabase/` in .vercelignore dropped lib/supabase |
+| 2026-12-17 | a301c70 | ✅ dpl_CCGEre97vtj3GpbNfn9VLPP132qe | ✅ dpl_aPSmh2j3v7Ha15oCXyYqsLo818yB (promoted; rollback: `vercel promote rainmakers-498turwz5-rainmakers3.vercel.app`) | 51/51 legacy URLs one hop → 200; IT/EN covers live; docs/archive not uploaded (404) |
