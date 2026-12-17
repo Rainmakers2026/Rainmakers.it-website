@@ -198,3 +198,15 @@ deployment, commit). Supersedes the "legacy URL as permanent" entry above.
 - SMTP Production: `.env.local` credentials authenticate (no email sent); transfer script
   `scripts/vercel/set-smtp-production.mjs` (values never printed) waits for Charlotte's confirmation of the key.
 - B2 still with Tobia (handover + completion criteria). Next: B2 + SMTP, then E2E on the Preview (approval for emails).
+
+## Production preparation, phase 3 (2026-12-17)
+
+- SMTP Production: dedicated key (option B) verified (auth only, no email) and the 4 `BREVO_SMTP_*` variables added to
+  Vercel Production by `scripts/vercel/set-smtp-production.mjs --apply` (values never printed). Effective at deploy.
+- B2 still not applied (read-only check: 0/15–16 tracking columns, 0 rows, no `reviews`). Post-migration check:
+  `npm run -s supabase:verify` (read-only; `--before` for the pre-flight snapshot).
+- Fixes: request-form success text promises a confirmation email only when a welcome is queued; newsletter failure
+  shown; Gocce anti-bot timer from mount; pipeline/cron isolated per environment (`is_test`); `/api/lead` and
+  `/api/community` off (404, `LEGACY_FORMS_ENABLED`). Tests: test:api 21, test:pipeline 30.
+- Firewall: 0 events via API (LOG matches to be checked in the dashboard); 429 switch script ready, not applied.
+- Real E2E plan with one grouped approval: `docs/release/E2E_REAL_TEST_PLAN_2026-12-17.md`.

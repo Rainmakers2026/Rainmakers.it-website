@@ -25,7 +25,8 @@
     "test:copy-sync": "tsx scripts/test-copy-sync.ts",
     "copy:sync": "tsx scripts/copy-sync/sync.ts",
     "preview:verify": "tsx scripts/verify-preview.ts",
-    "kpi:audit": "tsx --conditions=react-server scripts/kpi-audit.ts"
+    "kpi:audit": "tsx --conditions=react-server scripts/kpi-audit.ts",
+    "supabase:verify": "node scripts/supabase/verify-realign.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",

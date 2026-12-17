@@ -55,6 +55,14 @@ leave them while the integration is connected.
 
 ### 1e. SMTP transfer (one manual confirmation, then automated)
 
+**Done 2026-12-17 (option B):** Charlotte created the dedicated key `RAINMAKERS WEBSITE SMTP - PRODUCTION` and saved it
+in `.env.local`; authentication verified (connect + STARTTLS + AUTH, no email), sender `info@rainmakers.it` active in
+Brevo, project link `rainmakers.it` (prj_5uJR8…); `set-smtp-production.mjs --apply` added the 4 variables to Production
+(HOST/FROM Config, USER/PASSWORD Sensitive), values never printed. `INTERNAL_NOTIFICATION_EMAIL` is not set in
+Production: the code default is info@rainmakers.it (correct). Effective at the first Production deploy.
+
+History (2026-12-16):
+
 Checked 2026-12-16: `.env.local` holds the 4 SMTP values (host `smtp-relay.brevo.com`, port 587, login `…@smtp-brevo.com`,
 from `info@rainmakers.it`); an authentication test (connect + STARTTLS + AUTH, **no email sent**) succeeded. The SMTP
 login is account-wide (Brevo account shared with Italian Rainforest); what makes the credential "Rainmakers" is the
@@ -88,8 +96,19 @@ keeps its own key (Preview and Production revocable separately). Never use an It
   volumes. Counters are per region.
 - False positives: 10 form POSTs per minute from one IP is far above human use (a person sends 1–3); shared office NAT
   or a team running tests from one network could reach it — that is why the rule starts in LOG.
-- Next (Charlotte, after ~1 week of logs or right after go-live): Firewall → the rule → follow-up action
-  "Too Many Requests (429)"; check the Firewall log for matches first. Rollback: disable or delete the rule (immediate).
+- Logs (2026-12-17): `GET /v1/security/firewall/events` and `/events/summary` → 0 actions over 6 h, including after a
+  harmless burst of 12 POSTs to `/api/review` on the Preview (switch off → 404, nothing stored). Either the events API
+  does not list LOG-only matches or the Preview requests were not counted: **check in the dashboard** (Firewall →
+  Traffic, filter by the rule, 2026-12-16 ≈ 20:06 UTC). Threshold confirmed in the active config: 10 / 60 s per IP.
+  With no Production traffic yet, the logs cannot show real false positives before go-live.
+- Switch to 429 (prepared, not executed; touches only this rule, refuses if its scope changed, checks that the other
+  rules are unchanged):
+  ```bash
+  node scripts/vercel/firewall-forms-mode.mjs --mode 429                                       # dry run
+  node scripts/vercel/firewall-forms-mode.mjs --mode 429 --apply --i-approve-firewall-change   # needs approval
+  node scripts/vercel/firewall-forms-mode.mjs --mode log --apply --i-approve-firewall-change   # rollback
+  ```
+  Recommended moment: right after the Production go-live smoke test (or 1 week of LOG if traffic is expected).
 - The app keeps its own per-instance burst limit (5 / 10 min per IP and form) and same-origin / size / honeypot checks.
 
 ## 3. Brevo template 18 (double opt-in Gocce) — activation procedure (not executed)
@@ -129,6 +148,30 @@ Activation (each step needs approval), before the first Gocce campaign to list 6
    webhooks (2718348, 2744109) untouched.
 5. Template 18: §3.
 
+Fixed 2026-12-17 (before any activation):
+- Request forms: the success panel says "Ti abbiamo inviato una email di conferma" only when the server reports a
+  welcome email (`welcomeEmail` = `CRM_WELCOME_ENABLED` + Brevo on); a failed Gocce confirmation from the request form
+  is now shown instead of a plain success.
+- Shared Supabase: the `crm-sync` job and every pipeline step only process rows of their own environment (`is_test`
+  true = Preview, false = Production). Before this fix a Preview run would have synced real Production people into
+  Brevo / Airtable staging and blocked their welcome email.
+- Gocce inline form: the anti-bot timer starts when the form is on the page, not on the first focus (fast autofill
+  users were silently dropped).
+
+Known limits to plan for at activation: the Production cron runs once a day (`0 7 * * *`), so retries are daily; rows
+that exhausted their attempts stay in the query (oldest 25 per table first) — mark them `SKIPPED` if they accumulate.
+
+## 3c. Unlock order of the switched-off features (each needs its own approval)
+
+| Feature | Precondition | Action | Check | Rollback |
+|---|---|---|---|---|
+| Brevo sync + welcome + webhook | B2 done, E2E passed, backlog decision | §3b steps 1–4 | list 6 count = SUBSCRIBED rows; one welcome to a test inbox | unset the variables, redeploy |
+| Template 18 (DOI) | Brevo sync decision not required | §3 | one IT + one EN DOI to a test inbox | deactivate the template (HTML fallback) |
+| Italian Rainforest map | Italian Rainforest go-live **confirmed** | §9 (Production) / Preview: `NEXT_PUBLIC_RAINFOREST_EMBED=on` + redeploy | popup shows the map, CSP frame-src | variable `off`, redeploy |
+| Review form | `reviews` table created (Tobia, handover §7) | `NEXT_PUBLIC_REVIEWS_FORM=on` + redeploy | E2E review submission + moderation | variable `off`, redeploy |
+| `/api/lead`, `/api/community` | not planned (no page uses them) | — | — | — |
+| Firewall 429 | go-live smoke test passed | §2 script | a 12-POST burst → 429 after 10 | `--mode log` |
+
 ## 4. Brevo plans (shared account Rainmakers + Italian Rainforest)
 
 Account today: **free plan, 300 emails / day** for both projects (DOI + welcome + notifications of Rainmakers and
@@ -152,6 +195,7 @@ No purchase without approval.
 |---|---|---|---|---|
 | Italian Rainforest map | `NEXT_PUBLIC_RAINFOREST_EMBED` | not set → **off** | **`off`** (set 2026-12-16, Preview only) | popup without map, no iframe, nothing framed, no request to Italian Rainforest |
 | Review form | `NEXT_PUBLIC_REVIEWS_FORM` | not set → **off** | not set → **off** | no "Lascia una recensione" button / popover (testimonials carousel unchanged); `POST /api/review` → 404 `reviews_disabled`, nothing stored or emailed |
+| Legacy endpoints `/api/lead`, `/api/community` (2026-12-17) | `LEGACY_FORMS_ENABLED` (server, runtime) | not set → **off** | not set → **off** | 404 `form_disabled`; no page uses them and their tables (`contact_requests`, `community_requests`) do not exist |
 
 Re-enable: set `on` for the environment, redeploy, run the related check (embed: §9; reviews: only after the `reviews`
 table exists — Supabase handover §7 — and an end-to-end test). Do not switch the Preview embed back on automatically at
@@ -178,6 +222,9 @@ Questions for the lawyer:
 6. Italian Rainforest embed: separate controller? Must the popup mention it?
 
 ## 6. End-to-end test plan (after B2; real emails need approval)
+
+**Superseded by `docs/release/E2E_REAL_TEST_PLAN_2026-12-17.md`** (controlled recipients, synthetic data, writes per
+option, cleanup, single grouped approval). The table below is kept for reference.
 
 Environment: Preview first (`is_test = true`, emails only to `CRM_TEST_RECIPIENTS`), then a Production smoke test with
 one team address. Never customer or subscriber addresses.
@@ -252,11 +299,11 @@ propagation 5 min – 24 h (TTL dependent).
 |---|---|---|---|---|---|---|
 | B3 embed switch | done | — | — | — | — | done |
 | Old Preview alias | done (manual realign after each deploy, 2 min) | — | — | — | — | — |
-| Firewall rule (log) | done | — | switch to 429 later, 5 min | — | — | no |
+| Firewall rule (log) | done; 429 script ready (2 min) | — | check Traffic log + approve 429, 5 min | — | — | no |
 | Preview embed off | done | — | — | — | — | — |
 | B2 Supabase realign | handover done; REST re-check 5 min | 40–50 min | approval 5 min | — | B4 | **yes** |
-| B4 SMTP variables | script ready, 2 min after confirmation | — | 5 min (confirm key A or create key B) | — | B2 | **yes** (notifications) |
-| E2E on Preview | 30 min run + report | — | approve + read 2 test inboxes 15 min | email delivery minutes | — (after B2, B4) | **yes** |
+| B4 SMTP variables | **done 2026-12-17** (option B) | — | — | — | — | done |
+| E2E on Preview | 30 min run + cleanup + report | — | one grouped approval + 2 test inboxes, 15 min | email delivery minutes | — (after B2) | **yes** |
 | Production deploy + smoke | 20 min | — | approval 5 min | build 2 min | — | **yes** |
 | Domains + DNS | 10 min (attach, checks) | — | registrar 15 min | 5 min – 24 h | — | **yes** (to be on rainmakers.it) |
 | Review form switch | done (off) | (≥ 2 h SQL later, to re-enable) | — | — | — | done |

@@ -118,6 +118,7 @@ Then Dashboard → Advisors → Security: no new error. Then tell Claude/the tea
 - [ ] §5 queries: 20 / 21 tracking columns, the 6 new indexes, ≥ 10 checks, RLS on for the five tables, policies unchanged.
 - [ ] Row counts identical to step 2 (0); no Security Advisor error added.
 - [ ] Tobia sends the team the output of the §5 queries; Claude then re-runs the read-only REST check
+      `npm run -s supabase:verify` (expected PASS; today `--before` passes: nothing applied, 0 rows)
       (`is_test`, `idempotency_key`, `welcome_status` readable on the five tables) before the end-to-end tests.
 
 ## 6. Rollback
