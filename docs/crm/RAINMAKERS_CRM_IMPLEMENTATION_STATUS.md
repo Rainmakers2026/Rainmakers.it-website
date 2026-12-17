@@ -210,3 +210,14 @@ deployment, commit). Supersedes the "legacy URL as permanent" entry above.
   `/api/community` off (404, `LEGACY_FORMS_ENABLED`). Tests: test:api 21, test:pipeline 30.
 - Firewall: 0 events via API (LOG matches to be checked in the dashboard); 429 switch script ready, not applied.
 - Real E2E plan with one grouped approval: `docs/release/E2E_REAL_TEST_PLAN_2026-12-17.md`.
+
+## Production preparation, phase 4 (2026-12-17)
+
+- SMTP Production: the 4 variables are present (HOST/FROM Config, USER/PASSWORD Sensitive, added 2026-12-17).
+- B2 still not applied (`npm run -s supabase:verify` → FAIL, 0 rows): the forms cannot store until Tobia runs it.
+- Gocce subscribe idempotent under concurrency (unique-index conflict → pending_recent, atomic claim on re-subscribe);
+  test:pipeline 30. Preview-only `GET /api/diagnostics/pipeline` (booleans, counts, domains): on 7b590c0 both email
+  simulations are ON in Preview, allowlist = 1 address, syncs on, DOI template id set.
+- E2E option 1 chosen; definitive approval text + 2 addresses to confirm in docs/release/E2E_REAL_TEST_PLAN_2026-12-17.md §6.
+- Firewall: dashboard not accessible from this session; no evidence the rule acts yet (API: 0 events).
+- Production release prepared (clean worktree build OK, `scripts/release/production-preflight.mjs`), not executed.

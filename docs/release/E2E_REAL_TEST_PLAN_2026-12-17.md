@@ -8,10 +8,17 @@ B2), `npm run -s preview:verify -- --all --commit <sha>`.
 
 - [ ] `npm run -s supabase:verify` → PASS (files 1 and 2 applied, 0 rows).
 - [ ] Preview serves the commit under test on both URLs (`preview:verify --all`).
-- [ ] Preview switches confirmed by Charlotte (values are encrypted in Vercel, Claude cannot read them):
-      `CRM_TEST_RECIPIENTS` = the 2 test inboxes below · `CRM_EMAIL_DRY_RUN` = off · `INTERNAL_NOTIFICATION_DRY_RUN` = off ·
-      `CRM_SYNC_AIRTABLE_ENABLED` / `CRM_SYNC_BREVO_ENABLED` / `CRM_WELCOME_ENABLED` = as decided in §6 (option 1 or 2).
-- [ ] Template 18 stays inactive (not part of this test): the Gocce confirmation uses the built-in HTML email.
+- [ ] Preview switches, read at runtime from `GET /api/diagnostics/pipeline` (Preview only; Vercel "sensitive" values
+      cannot be read back). **State on 2026-12-17 (commit 7b590c0):** `crmEmailDryRun: true`,
+      `internalNotificationDryRun: true` (no real email leaves the Preview today), `testRecipients: 1` (domain
+      nuvolab.com), sync airtable / brevo / welcome / RM attributes all `true`, `doiTemplate: on` (template 18 set but
+      inactive in Brevo).
+- [ ] Changes needed before the run (part of the §6 approval; Preview only, values written by Claude via the CLI):
+      `CRM_EMAIL_DRY_RUN=0`, `INTERNAL_NOTIFICATION_DRY_RUN=0`, `CRM_TEST_RECIPIENTS=<the 2 confirmed addresses>`,
+      `BREVO_DOI_TEMPLATE_ID` removed for the test (forces the HTML confirmation; template 18 stays inactive and unused);
+      redeploy the Preview; diagnostics must then show `false / false`, `count: 2`, the 2 expected domains.
+- [ ] After the test: `CRM_EMAIL_DRY_RUN=1`, `INTERNAL_NOTIFICATION_DRY_RUN=1`, `BREVO_DOI_TEMPLATE_ID=18` restored,
+      `CRM_TEST_RECIPIENTS` back to its current value (or kept, as decided), redeploy, diagnostics checked.
 
 ## 2. Controlled recipients and synthetic data
 
@@ -66,11 +73,38 @@ Expected volume: ≈ 8–10 emails to info@, ≈ 4–9 to the 2 test inboxes (wi
 5. Report: ids created and deleted, emails received, PASS/FAIL per row of §3.
 Rollback if something goes wrong mid-test: stop, run cleanup 1–3 for what was created, report.
 
-## 6. The single approval requested
+## 6. The single approval requested — option 1 chosen (2026-12-17)
 
-> I authorise on the Rainmakers **Preview** only: the submissions of §3 with synthetic data, real emails to info@ and to
-> the 2 inboxes in `CRM_TEST_RECIPIENTS`, writes to the shared Supabase project (`is_test = true` rows + storage
-> objects), option **1** / **2** of §4, and the cleanup of §5 (deletions limited to the ids created by the test).
-> No Production deployment, no DNS, no template 18, no Brevo plan change, no Italian Rainforest change.
+Charlotte chose **option 1** (full pipeline, Brevo included). To be confirmed before any real email:
 
-Estimated time: 45 min (30 automated + ~15 for Charlotte to confirm the inboxes and look at the emails).
+1. **Test inbox A:** `______________________` (requester of tests 1–4, 6, 13)
+2. **Test inbox B:** `______________________` (Gocce tests 7–10)
+   Both must be mailboxes Charlotte controls; today the Preview allowlist holds 1 address (domain nuvolab.com) — say
+   whether it is one of the two.
+
+External effects of the run (option 1):
+- **Supabase** (shared project `wxdocfsqonmhkmhokfhf`): ≈ 8 rows `is_test = true` in the 5 tables + 2 PDF objects in
+  `join-documents` — never a Production row (each environment only processes its own rows).
+- **Airtable staging base** `appvqTL4nbC6uzOQ6`: ≈ 6 records in the staging tables, marked `[TEST PREVIEW]` — never the
+  master `tblrIdWOLLeGADUuP`.
+- **Brevo** (account shared with Italian Rainforest): inboxes A and B created/updated as contacts with FIRSTNAME,
+  LASTNAME and `RM_*` attributes only, added to lists 9–12 (A) and 6 (B); list 7, templates 2/10/11 and Italian
+  Rainforest webhooks untouched; ≈ 12–15 transactional emails out of the 300/day free quota.
+- **Emails:** ≈ 6 internal notifications to info@rainmakers.it; to A: 4 welcome emails (templates 6–9) + 1 Gocce
+  confirmation; to B: 2 Gocce confirmations (IT, EN) + 1 welcome (template 5). Nobody else can receive anything
+  (Preview allowlist).
+- **Vercel Preview variables:** the 4 changes of §1, restored after the run.
+
+Cleanup (same session): §5 steps 1–4 — Supabase rows and objects by exact id + `is_test = true`, Airtable staging
+records by `SUPABASE ID`, inboxes A and B removed from lists 6/9–12 (contacts deleted if they did not exist before the
+test), Preview variables restored; report with every id created and deleted.
+
+Text to approve (copy, fill in, send):
+
+> Autorizzo sulla sola **Preview** Rainmakers il test E2E reale, opzione 1: indirizzi di test A = `…`, B = `…`;
+> modifica temporanea delle variabili Preview del §1 (simulazioni off, allowlist = A e B, template DOI non usato) e
+> loro ripristino; invii reali a info@rainmakers.it, A e B; scritture Supabase (`is_test`), Airtable staging, contatti
+> Brevo A e B nelle liste 6 e 9–12; pulizia del §5. Nessun deploy Production, DNS, template 18, piano Brevo o modifica
+> a Italian Rainforest.
+
+Estimated time: ≈ 50 min (variables + redeploy 10, run 25, cleanup + report 15) after B2.

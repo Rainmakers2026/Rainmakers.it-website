@@ -260,10 +260,11 @@ Prerequisites: B2 done and validated · B4 required variables set · B3 deployed
 green on the Preview · approval of the Production deploy · DNS plan approved.
 
 ```bash
-# 1. clean worktree of the exact commit (never uploads .env.local)
-git fetch origin && git worktree add ../rm-release <sha>
+# 1. fresh worktree of the exact commit (no .env*, no node_modules: the CLI uploads the folder; there is no .vercelignore)
+git fetch origin && git worktree add --detach ../rm-release <sha>
+mkdir ../rm-release/.vercel && cp .vercel/project.json ../rm-release/.vercel/   # not `vercel link --yes` (may pull env files)
 cd ../rm-release
-npx vercel link --yes --project rainmakers.it --scope rainmakers3
+node scripts/release/production-preflight.mjs --sha <sha>   # read-only: worktree, project link, Production variables on/off
 # 2. Production build without touching domains
 npx vercel deploy --prod --skip-domain --build-env RM_BUILD_COMMIT=<sha> --scope rainmakers3   # → https://rainmakers-<id>-rainmakers3.vercel.app
 # 3. smoke test on that URL (read-only + one approved E2E submission)
@@ -275,6 +276,13 @@ npx vercel promote <deployment-url> --scope rainmakers3
 #    registrar: www CNAME cname.vercel-dns.com, apex A 76.76.21.21 (values shown by Vercel); lower TTL beforehand
 npx vercel domains inspect www.rainmakers.it --scope rainmakers3   # verification + certificate
 ```
+
+Prepared 2026-12-17 (not executed): a clean worktree of 7b590c0 without any env file passed `npm ci`, typecheck, `npm
+test` and `npm run build`; `production-preflight.mjs` checks the release folder and the Production variables (required
+present; Brevo sync / welcome / Airtable / webhook / DOI / embed / reviews / legacy forms / test-only variables absent).
+Note: e-mail links use `NEXT_PUBLIC_SITE_URL` (set in Production): before the DNS change a Gocce confirmation link would
+open the old Apache site, so the Production Gocce smoke test runs **after** DNS; the request-form smoke test can run on
+the deployment URL before promotion.
 
 Rollback:
 - Before the DNS change: nothing public changed (Apache site still live); `vercel rollback` or simply do not promote.
