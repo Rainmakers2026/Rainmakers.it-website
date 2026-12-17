@@ -39,16 +39,21 @@ check(ls.status === 0 && names.size > 0, 'variables listed', 'vercel CLI not log
 const REQUIRED = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'BREVO_API_KEY', 'BREVO_FROM_EMAIL', 'NEWSLETTER_LINK_SECRET', 'CRON_SECRET', 'NEXT_PUBLIC_SITE_URL', 'BREVO_SMTP_HOST', 'BREVO_SMTP_USER', 'BREVO_SMTP_PASSWORD', 'BREVO_SMTP_FROM'];
 for (const n of REQUIRED) check(names.has(n), `${n} set`);
 // switched off until their own approval, or never in Production
-const ABSENT = ['CRM_SYNC_BREVO_ENABLED', 'CRM_WELCOME_ENABLED', 'CRM_SYNC_AIRTABLE_ENABLED', 'CRM_MASTER_TRANSFER_ENABLED', 'BREVO_WEBHOOK_SECRET', 'BREVO_DOI_TEMPLATE_ID', 'NEXT_PUBLIC_RAINFOREST_EMBED', 'NEXT_PUBLIC_REVIEWS_FORM', 'LEGACY_FORMS_ENABLED', 'LEADS_MOCK', 'CRM_EMAIL_DRY_RUN', 'INTERNAL_NOTIFICATION_DRY_RUN', 'CRM_TEST_RECIPIENTS', 'CRM_MASTER_TARGET_TABLE_ID'];
+const ABSENT = ['CRM_SYNC_BREVO_ENABLED', 'CRM_WELCOME_ENABLED', 'CRM_SYNC_AIRTABLE_ENABLED', 'CRM_MASTER_TRANSFER_ENABLED', 'BREVO_WEBHOOK_SECRET', 'BREVO_DOI_TEMPLATE_ID', 'NEXT_PUBLIC_RAINFOREST_EMBED', 'NEXT_PUBLIC_REVIEWS_FORM', 'LEGACY_FORMS_ENABLED', 'LEADS_MOCK', 'CRM_EMAIL_DRY_RUN', 'INTERNAL_NOTIFICATION_DRY_RUN', 'CRM_TEST_RECIPIENTS', 'CRM_MASTER_TARGET_TABLE_ID',
+  // gated until their own approval (lib/feature-switches.ts: off in Production by default): forms (B2 + E2E), WordPress archive
+  // (editorial approval), privacy/cookie draft (legal validation + owner approval)
+  'NEXT_PUBLIC_FORMS', 'NEXT_PUBLIC_WP_ARCHIVE', 'NEXT_PUBLIC_LEGAL_DRAFT'];
 for (const n of ABSENT) check(!names.has(n), `${n} not set (feature off / not for Production)`);
 
-console.log(`\n${failures ? `${failures} check(s) failed: do not deploy.` : 'All checks passed.'}`);
+// exit code is the contract with deploy-production.mjs: non-zero on ANY failed check
+console.log(`\n${failures ? `${failures} check(s) failed: do not deploy (exit 1).` : 'All checks passed.'}`);
 console.log(`
 Also required (separately): npm run -s supabase:verify → PASS (main checkout) · E2E plan PASS · explicit approval.
 
-Commands to run ONLY after the approval (from this folder):
-  npx vercel deploy --prod --skip-domain --build-env RM_BUILD_COMMIT=${sha} --scope rainmakers3
-  # smoke test the printed deployment URL (plan §8 step 3), then, with approval:
-  npx vercel promote <deployment-url> --scope rainmakers3
+Never chain this script with a raw \`vercel deploy --prod\` (incident 2026-12-17). Use the gated wrappers, which run
+this preflight themselves and refuse on any FAIL (from this folder):
+  node scripts/release/deploy-production.mjs --sha ${sha}
+  # smoke test the printed deployment URL (plan §8 step 3), then:
+  node scripts/release/promote-production.mjs --url <deployment-url>
 `);
 process.exit(failures ? 1 : 0);

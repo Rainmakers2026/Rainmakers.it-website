@@ -728,6 +728,111 @@ async function main() {
     assert.equal(db.newsletter_subscribers.find((r) => r.email === out)!.confirmation_sent_at, null, 'claim released');
   });
 
+  await test('32. Brevo webhook "unsubscribed": list 6 → UNSUBSCRIBED + removed from list 6 only; other list, unknown address, other event → nothing', async () => {
+    const webhook = await import('../app/api/webhooks/brevo/route');
+    process.env.BREVO_WEBHOOK_SECRET = 'webhook-secret-test-only';
+    const addr = 'webhook@example.com';
+    const sub: Row = { ...db.newsletter_subscribers.at(-1)!, id: newId(), email: addr, subscription_status: 'SUBSCRIBED', brevo_sync_status: 'SYNCED', airtable_record_id: null, airtable_sync_status: 'SYNCED', is_test: true };
+    db.newsletter_subscribers.push(sub);
+    const hook = (event: unknown) =>
+      webhook.POST(new Request('http://localhost/api/webhooks/brevo', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer webhook-secret-test-only' }, body: JSON.stringify(event) }));
+    // Italian Rainforest's list (7): ignored, row untouched, no Brevo call
+    assert.deepEqual(await (await hook({ event: 'unsubscribed', email: addr, list_id: [7] })).json(), { ok: true, ignored: 'other_list' });
+    assert.deepEqual(await (await hook({ event: 'delivered', email: addr, list_id: [6] })).json(), { ok: true, ignored: true });
+    assert.deepEqual(await (await hook({ event: 'unsubscribed', email: 'nobody@example.com', list_id: [6] })).json(), { ok: true, state: 'not_found' });
+    await settle();
+    assert.equal(sub.subscription_status, 'SUBSCRIBED');
+    assert.equal(of('api.brevo.com').length, 0);
+    // the Gocce list (6), address in another case: unsubscribed, removal queued from list 6 only
+    assert.deepEqual(await (await hook({ event: 'unsubscribed', email: 'WebHook@Example.com', list_id: [6] })).json(), { ok: true, state: 'unsubscribed' });
+    await settle();
+    assert.equal(sub.subscription_status, 'UNSUBSCRIBED');
+    const rm = of('api.brevo.com', '/contacts/remove');
+    assert.equal(rm.length, 1);
+    assert.ok(rm[0].url.includes(`/lists/${BREVO_LIST.newsletter_subscribers}/`));
+    assert.equal(of('api.brevo.com', '/smtp/email').length, 0, 'no email on unsubscribe');
+    // repeated event (Brevo retries): already, nothing else
+    calls.length = 0;
+    assert.deepEqual(await (await hook({ event: 'unsubscribed', email: addr, list_id: [6] })).json(), { ok: true, state: 'already' });
+    await settle();
+    assert.equal(of('api.brevo.com').length, 0);
+    delete process.env.BREVO_WEBHOOK_SECRET;
+  });
+
+  await test('33. QA real-email plan (docs/release/QA_REAL_EMAIL_PLAN.md) simulated: exact emails per recipient, nobody outside the allowlist', async () => {
+    // Same matrix as the plan, with fake Brevo + fake SMTP: A = requester (5 forms, Gocce box), B = Gocce footer EN
+    const smtp = await import('../lib/notify/smtp');
+    const smtpSent: { to: string; subject: string }[] = [];
+    smtp.setTestTransport({
+      sendMail: (async (m: { to: string; subject: string }) => {
+        smtpSent.push({ to: m.to, subject: m.subject });
+        return { accepted: [m.to], rejected: [], messageId: '<qa@smtp>' };
+      }) as never,
+      verify: (async () => true) as never,
+    });
+    const saved = { ...process.env };
+    Object.assign(process.env, {
+      BREVO_SMTP_HOST: 'smtp-relay.example.test', BREVO_SMTP_USER: 'u', BREVO_SMTP_PASSWORD: 'p', BREVO_SMTP_FROM: 'info@rainmakers.it',
+      INTERNAL_NOTIFICATION_EMAIL: 'info@rainmakers.it', INTERNAL_NOTIFICATION_DRY_RUN: '0', CRM_EMAIL_DRY_RUN: '0',
+      CRM_TEST_RECIPIENTS: 'qa-a@example.com,qa-b@example.com',
+    });
+    delete process.env.BREVO_DOI_TEMPLATE_ID; // plan: HTML confirmation (template 18 inactive); with 18 the count is the same
+    const A = 'qa-a@example.com';
+    const B = 'qa-b@example.com';
+    const idCompany = crypto.randomUUID();
+    const reqs = [
+      startup({ form: 'company', email: A, idempotencyKey: idCompany, playerType: 'institution', organizationName: 'RM E2E TEST', innovationObjective: 'open_innovation', startupStage: undefined, documentLink: undefined }),
+      startup({ form: 'invest', email: A, playerType: 'vc', investmentTicket: '100k_500k', organizationName: 'RM E2E TEST', industry: 'fintech', country: 'IT', startupStage: undefined, documentLink: undefined }),
+      startup({ email: A }),
+      startup({ form: 'giveback', email: A, contribution: 'mentoring', organizationName: undefined, playerType: undefined, documentLink: undefined, newsletterOptIn: true }),
+      startup({ form: 'job', email: A, experience: '3_5', jobArea: 'advisory', industry: undefined, playerType: undefined, organizationName: undefined, linkedin: 'https://linkedin.com/in/x' }),
+    ];
+    for (const p of reqs) {
+      const r = await join.POST(post('/api/join', form(p)));
+      assert.equal(r.status, 200, `${p.form}: ${JSON.stringify(await r.clone().json())}`);
+      await settle();
+    }
+    // double click on the first request: nothing new
+    assert.equal((await (await join.POST(post('/api/join', form(reqs[0])))).json()).duplicate, true);
+    // A confirms the Gocce box
+    const subA = db.newsletter_subscribers.find((r) => r.email === A)!;
+    assert.equal((await (await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: links.confirmToken(subA.id, 48)! }))).json()).state, 'confirmed');
+    await settle();
+    // B: footer EN → confirm → again (already) → unsubscribe
+    const nl = (email: string, locale: string) => newsletter.POST(postJson('/api/newsletter', { email, firstName: 'E2E', lastName: 'TEST', interests: [], locale, consent: true, elapsedMs: 5000 }));
+    assert.equal((await (await nl(B, 'en')).json()).state, 'pending');
+    const subB = db.newsletter_subscribers.find((r) => r.email === B)!;
+    assert.equal((await (await confirmRoute.POST(postJson('/api/newsletter/confirm', { token: links.confirmToken(subB.id, 48)! }))).json()).state, 'confirmed');
+    await settle();
+    assert.equal((await (await nl(B, 'en')).json()).state, 'already');
+    const u = new URL(links.unsubscribeUrl('https://site.example.test', 'en', subB.id)!);
+    assert.equal((await (await unsubRoute.POST(postJson('/api/newsletter/unsubscribe', { c: u.searchParams.get('c'), t: u.searchParams.get('t') }))).json()).state, 'unsubscribed');
+    await settle();
+    // an address outside the allowlist (anyone on the public Preview): stored, never emailed — but info@ is notified
+    assert.equal((await nl('qa-outsider@example.com', 'it')).status, 503);
+
+    const brevoMails = of('api.brevo.com', '/smtp/email').map((c) => c.body as { to: { email: string }[]; templateId?: number; subject?: string });
+    const to = (addr: string) => brevoMails.filter((m) => m.to[0].email === addr);
+    assert.deepEqual(to(A).map((m) => m.templateId ?? 'html').sort(), [5, 6, 6, 7, 8, 9, 'html'].sort(), 'A: 5 welcomes (6, 6, 7, 8, 9) + 1 Gocce confirmation + welcome 5');
+    assert.deepEqual(to(B).map((m) => m.templateId ?? 'html').sort(), [5, 'html'].sort(), 'B: 1 Gocce confirmation (EN) + welcome 5');
+    assert.equal(to(B).find((m) => !m.templateId)!.subject, 'Confirm your subscription to Gocce di Innovazione');
+    assert.equal(to('info@rainmakers.it').length, 2, 'info@: 2 "iscrizione confermata" notices (Brevo HTTP API)');
+    assert.equal(to('qa-outsider@example.com').length, 0);
+    assert.equal(brevoMails.length, 11, 'Brevo HTTP: 7 to A + 2 to B + 2 to info@');
+    assert.ok(smtpSent.every((m) => m.to === 'info@rainmakers.it'));
+    assert.deepEqual(smtpSent.map((m) => m.subject.replace('[TEST PREVIEW] [RAINMAKERS] ', '')), [
+      'Nuova richiesta – Innova la tua azienda', 'Nuova richiesta – Innova la tua azienda', 'Nuova richiesta – Accelera la tua startup',
+      'Nuova richiesta – Unisciti al Giveback', 'Nuova candidatura – Lavora con noi',
+      'Nuova richiesta di iscrizione – Gocce di Innovazione', 'Nuova richiesta di iscrizione – Gocce di Innovazione',
+    ], 'SMTP: 5 request notices + Gocce request of B + Gocce request of the outsider (the Gocce box of a request form sends none)');
+    // Brevo lists: A in 9 (×2), 10, 11, 12 and 6; B in 6 then removed
+    const lists = of('api.brevo.com', '/v3/contacts').filter((c) => c.method === 'POST' && !c.url.includes('/remove')).map((c) => `${(c.body as { email: string }).email}:${(c.body as { listIds: number[] }).listIds[0]}`);
+    assert.deepEqual(lists.sort(), [`${A}:9`, `${A}:9`, `${A}:10`, `${A}:11`, `${A}:12`, `${A}:6`, `${B}:6`].sort());
+    smtp.setTestTransport(null);
+    for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+    Object.assign(process.env, saved);
+  });
+
   console.error = origError;
   console.log(`\n${n} pipeline tests passed`);
 }

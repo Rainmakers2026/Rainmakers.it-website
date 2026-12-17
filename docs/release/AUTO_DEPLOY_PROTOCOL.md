@@ -17,17 +17,45 @@ MSYS_NO_PATHCONV=1 npx vercel api "/v6/deployments?projectId=prj_5uJR8Lq9RhhNYf4
 # 9. candidate from a clean worktree (never `vercel link --yes`, never upload .env.local)
 git worktree add --detach C:/Users/charl/rm-release-<sha> <sha>
 mkdir C:/Users/charl/rm-release-<sha>/.vercel && cp .vercel/project.json C:/Users/charl/rm-release-<sha>/.vercel/
-cd C:/Users/charl/rm-release-<sha> && node scripts/release/production-preflight.mjs --sha <sha>
-npx vercel deploy --prod --skip-domain --build-env RM_BUILD_COMMIT=<sha> --scope rainmakers3 --yes
+#    the wrapper runs the preflight itself and refuses (exit 1, no candidate) on any FAIL — never chain the preflight
+#    with a raw Vercel command (incident 2026-12-17, see below); --dry-run prints the commands only
+cd C:/Users/charl/rm-release-<sha> && node scripts/release/deploy-production.mjs --sha <sha>
 # 10. smoke test the candidate URL (IT/EN pages 200, X-Rm-Build, redirects, OG, forms still mailto + API 503)
-# 11. promote
-npx vercel promote <candidate-url> --scope rainmakers3 --yes
+# 11. promote: refused unless the URL is the gated candidate (preflight PASS, < 24 h), READY, production,
+#     same commit, and /it + /en answer 200 with X-Rm-Build = sha
+node scripts/release/promote-production.mjs --url <candidate-url>
 # 12–13. www (local DNS cache may be stale: --resolve www.rainmakers.it:443:216.150.16.193 --ssl-no-revoke)
 curl -sI https://www.rainmakers.it/it | grep -i x-rm-build
-# rollback if anything is wrong
-npx vercel promote <previous-production-url> --scope rainmakers3 --yes
+# rollback if anything is wrong (fast path, no preflight: only a READY production deployment of the project)
+node scripts/release/promote-production.mjs --rollback <previous-production-url>
 git worktree remove --force C:/Users/charl/rm-release-<sha>
 ```
+
+## Incidente 2026-12-17 e controllo bloccante
+
+**Cosa è successo.** Durante il rilascio di c625cf8 un agente ha eseguito in una sola riga di shell
+`node scripts/release/production-preflight.mjs --sha <sha> ; npx vercel deploy --prod --skip-domain …`. Il separatore
+`;` esegue il secondo comando qualunque sia l'esito del primo: il preflight è FALLITO (in Production era impostata
+`NEXT_PUBLIC_RAINFOREST_EMBED`, che deve restare assente) ma il candidato Production
+`dpl_2dCu11UDDQ29bpfsPNDu5Xe69B9D` è stato comunque costruito. Non è mai stato promosso; il sito non è stato toccato.
+
+**Causa radice.** Il vincolo "deploy solo dopo un preflight superato" era solo una convenzione scritta: nessun
+meccanismo tecnico legava il deploy (o la promozione) all'esito del preflight.
+
+**Controllo bloccante (da ora l'unico percorso supportato).**
+
+| Pezzo | File | Cosa garantisce |
+|---|---|---|
+| Wrapper deploy | `scripts/release/deploy-production.mjs` (`npm run release:prod -- --sha <sha>`) | rifiuta se HEAD ≠ sha o il worktree ha file modificati/non tracciati; esegue il preflight come processo figlio e, se l'exit code non è 0, si ferma (exit 1) senza creare candidati; solo dopo esegue `vercel deploy --prod --skip-domain --build-env RM_BUILD_COMMIT=<sha> --scope rainmakers3 --yes` e registra sha, ora del preflight e URL del candidato in `.vercel/release-gate.json` del checkout principale (git-ignored) |
+| Wrapper promote | `scripts/release/promote-production.mjs --url <candidato>` (`npm run release:promote`) | rifiuta se l'URL non è il candidato registrato con preflight PASS (max 24 h, non già promosso), se il deployment non è READY / target production / progetto rainmakers.it / stesso commit, o se `/it` e `/en` non rispondono 200 con `X-Rm-Build` = sha |
+| Rollback | `scripts/release/promote-production.mjs --rollback <url>` | percorso rapido senza preflight: basta un deployment Production READY del progetto |
+| Hook Claude Code | `.claude/settings.json` → `scripts/release/hooks/guard-vercel-prod.mjs` (PreToolUse, Bash e PowerShell) | blocca (exit 2) ogni comando che contiene `vercel … --prod`, `--target production`, `vercel promote / rollback / redeploy` o `vercel alias … rainmakers.it`, anche dentro catene `;` / `&&` / `\|\|` / `\|` o `bash -c "…"`, salvo i segmenti che invocano i wrapper |
+| Preflight | `scripts/release/production-preflight.mjs` | exit 1 su qualsiasi FAIL (contratto con il wrapper); non suggerisce più comandi Vercel diretti |
+| Test | `scripts/release/test-release-gate.mjs` (`npm run test:release`, incluso in `npm test`) | decisioni dell'hook (casi bloccati e consentiti), parsing argomenti, guardie dei wrapper in dry-run su un repository temporaneo |
+
+Note: l'hook vale per le sessioni Claude Code (anche gli agenti); una persona al terminale può ancora usare la CLI
+Vercel, ma la procedura documentata passa solo dai wrapper. Se un messaggio di commit o un testo contiene quelle parole,
+l'hook lo blocca per prudenza: scriverlo in un file e usare `git commit -F`.
 
 ## Gates never opened by auto-deploy
 

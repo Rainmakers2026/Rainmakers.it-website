@@ -11,3 +11,4 @@ scripts/preview/dist
 .vercel
 .env*
 supabase/.temp/
+.mcp.json

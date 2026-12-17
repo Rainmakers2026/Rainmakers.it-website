@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "check:content": "tsx scripts/check-content.ts",
     "copy:export": "tsx scripts/export-copy.ts > docs/03-copy-deck.md",
-    "test": "tsx scripts/test-validation.ts && npm run -s test:api && npm run -s test:pipeline && npm run -s test:master && npm run -s test:notify && npm run -s test:editorial && npm run -s test:kpi && npm run -s test:annotations && npm run -s test:copy-sync && tsx scripts/check-content.ts && tsx scripts/check-placeholders.ts",
+    "test": "tsx scripts/test-validation.ts && npm run -s test:release && npm run -s test:api && npm run -s test:pipeline && npm run -s test:master && npm run -s test:notify && npm run -s test:editorial && npm run -s test:kpi && npm run -s test:annotations && npm run -s test:copy-sync && tsx scripts/check-content.ts && tsx scripts/check-placeholders.ts",
     "test:api": "tsx --conditions=react-server scripts/test-api.ts",
     "test:pipeline": "tsx --conditions=react-server scripts/test-pipeline.ts",
     "test:notify": "tsx --conditions=react-server scripts/test-notify.ts",
@@ -23,11 +23,14 @@
     "test:kpi": "tsx --conditions=react-server scripts/test-kpi.ts",
     "test:master": "tsx --conditions=react-server scripts/test-master.ts",
     "test:copy-sync": "tsx scripts/test-copy-sync.ts",
+    "test:release": "node scripts/release/test-release-gate.mjs",
     "copy:sync": "tsx scripts/copy-sync/sync.ts",
     "preview:verify": "tsx scripts/verify-preview.ts",
     "archive:build": "tsx scripts/archive/build-wp-archive.ts",
     "kpi:audit": "tsx --conditions=react-server scripts/kpi-audit.ts",
-    "supabase:verify": "node scripts/supabase/verify-realign.mjs"
+    "supabase:verify": "node scripts/supabase/verify-realign.mjs",
+    "release:prod": "node scripts/release/deploy-production.mjs",
+    "release:promote": "node scripts/release/promote-production.mjs"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",

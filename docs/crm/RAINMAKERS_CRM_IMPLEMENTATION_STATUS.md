@@ -122,8 +122,8 @@ Next: user pastes the key into `.env.local` (empty `BREVO_GDI_API_KEY=` line pre
 - Editorial key BREVO_GDI_API_KEY (local only): account 200, list 6 200 (0 subscribers), campaigns read 200, contacts
   read 200; transactional / templates / webhooks 403 (as declared); differs from BREVO_API_KEY; website key → campaigns
   403. Not in git (history, tree), logs or transcripts. Campaign sender now info@rainmakers.it only.
-- Webhook 2717970: marketing, event unsubscribed, URL Preview `/api/webhooks/brevo?secret=` (32 chars), POST without
-  secret → 401; Italian Rainforest has its own webhook (2718348, its own host), untouched.
+- Webhook 2717970: marketing, event unsubscribed, URL Preview `/api/webhooks/brevo` with `Authorization: Bearer` (secret
+  rotated 2026-12-17, the `?secret=` URL variant removed and refused); POST without/with old secret → 401; Italian Rainforest has its own webhook (2718348, its own host), untouched.
 - DOI fallback: HTML only after a template refusal (HTTP 400/404); 401/403/other → no fallback; 5xx/429/timeout →
   ambiguous, no fallback. `test:pipeline` 28/28.
 - Every send path checks its dry run (transactional, template, SMTP). Campaigns: explicit flags only.

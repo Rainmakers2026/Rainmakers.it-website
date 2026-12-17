@@ -81,7 +81,7 @@ team@rainmakers.it resta un indirizzo del team (inoltro Gmail), non è più un m
 | `lib/pipeline/process.ts` | outbox: passi dovuti per riga, job di riconciliazione |
 | `app/api/join`, `app/api/newsletter/*`, `app/api/webhooks/brevo`, `app/api/cron/crm-sync` | route |
 | `supabase/realign/2026-12-01_crm_tracking_columns.sql` (+ `_down.sql`) | colonne di stato aggiunte alle 5 tabelle |
-| `scripts/test-pipeline.ts` | 19 test end-to-end con servizi simulati |
+| `scripts/test-pipeline.ts` | 34 test end-to-end con servizi simulati |
 | `lib/notify/*`, `app/api/notify/health` | notifiche interne SMTP (§10) |
 | `lib/news.ts`, `content/news/articles.json`, `app/[locale]/news/[slug]`, `scripts/editorial/gdi-issue.ts` | NEWS e workflow editoriale (§12) |
 
@@ -121,7 +121,7 @@ Preview e Production usano lo **stesso** Supabase, la stessa base Airtable e lo 
 | Riconciliazione / retry | Vercel Cron → `/api/cron/crm-sync` | pianificato | 1 volta al giorno (piano Hobby), **solo Production**; in Preview si chiama a mano con il `CRON_SECRET` della Preview |
 | Retry in Preview (proposta, da approvare) | Supabase `pg_cron` + `pg_net` → `GET /api/cron/crm-sync` (Bearer nel Vault Supabase) | pianificato | es. ogni 15 min; richiede di abilitare due estensioni sul database condiviso: non fatto senza autorizzazione. Alternativa senza nuove risorse: nessuna (le Actions pianificate di GitHub girano solo sul branch `main`) |
 | NEWS + newsletter mensile | Claude Code / terminale (`npm run news:issue`) | manuale, supervisionato | §12 |
-| Disiscrizioni Brevo → Supabase | webhook Brevo → `/api/webhooks/brevo?secret=…` | evento "unsubscribed" | da creare in Brevo quando esisterà l'URL definitivo |
+| Disiscrizioni Brevo → Supabase | webhook Brevo → `/api/webhooks/brevo` (header `Authorization: Bearer`) | evento "unsubscribed" | da creare in Brevo quando esisterà l'URL definitivo |
 | Approvazione manuale → master, pulizia staging 24 h | sito: `/api/cron/crm-master` (`lib/pipeline/master.ts`, §15) | APPROVAZIONE MANUALE + MASTER ACTION | ogni ora (pg_cron in Preview), 1/giorno Vercel in Production; trasferimento spento e pulizia in dry-run finché non approvati |
 | Scheduler Preview | Supabase `pg_cron` + `pg_net` (`supabase/realign/2026-12-02_preview_scheduler.sql`) | pianificato | crm-sync ogni 15 min, crm-master ogni ora; richiede estensioni + segreto nel Vault + alias Preview stabile |
 
@@ -138,7 +138,7 @@ Preview e Production usano lo **stesso** Supabase, la stessa base Airtable e lo 
 I link nelle email (conferma, disiscrizione) usano `NEXT_PUBLIC_SITE_URL`, o l'URL della richiesta se assente; ID di tabelle, liste e template sono nel codice e non dipendono dal dominio.
 1. Brevo: autenticare `rainmakers.it` (record DKIM/DMARC/codice Brevo nel DNS) e verificare il mittente.
 2. Vercel Production: `NEXT_PUBLIC_SITE_URL=https://www.rainmakers.it`, `AIRTABLE_SYNC_PAT` (rigenerato), `CRM_SYNC_AIRTABLE_ENABLED=1`, `CRM_SYNC_BREVO_ENABLED=1`, `CRM_WELCOME_ENABLED=1`, `BREVO_WEBHOOK_SECRET`; **non** impostare `CRM_TEST_RECIPIENTS` né `CRM_EMAIL_DRY_RUN`.
-3. Brevo → webhook "unsubscribed" verso `https://www.rainmakers.it/api/webhooks/brevo?secret=…`.
+3. Brevo → webhook "unsubscribed" verso `https://www.rainmakers.it/api/webhooks/brevo` con autenticazione Bearer (mai il segreto nell'URL).
 4. Merge `preview/rainmakers` → `main` (il cron giornaliero `/api/cron/crm-sync` è già in `vercel.json`).
 
 ## 10. Notifiche interne via SMTP Brevo (5 trigger, 2026-12-01)
