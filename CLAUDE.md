@@ -49,7 +49,7 @@ Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Verce
   never an automatic merge. Cloud workflow `.github/workflows/copy-sync.yml` off until `COPY_SYNC_ENABLED=true` (approval).
 - Deploy Preview: Vercel is connected to `Rainmakers2026/Rainmakers.it-website` (2026-12-08), so an authorised push to
   `preview/rainmakers` IS a Preview deployment (`git push` needs the user's GitHub login). Fallback: CLI deploy from a
-  clean worktree (never upload `.env.local`) + `vercel alias set`. Never a Production deployment.
+  clean worktree (never upload `.env.local`) + `vercel alias set`. Production: see "Auto-deploy protocol" below.
 - **Preview URL** (`docs/preview-url.md`): the permanent URL is https://rainmakers-preview.vercel.app/it (`PREVIEW_URL`,
   Vercel domain attached to branch `preview/rainmakers`; user decision 2026-12-08). Keep the legacy alias
   https://rainmakers-preview-rainmakers3.vercel.app (`PREVIEW_LEGACY_URL`): integrations use it. Check both with
@@ -58,20 +58,52 @@ Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Verce
 ## Rules
 
 - Credentials server-side only (never `NEXT_PUBLIC_`), never in logs or commits; `.env.local` is git-ignored.
-- Do not touch the Italian Rainforest project, Supabase production, Brevo lists or Vercel production without approval.
+- Do not touch the Italian Rainforest project, Supabase production or Brevo lists without approval; Vercel Production
+  only through the auto-deploy protocol below.
 - Notification inbox of every form: info@rainmakers.it. The five internal triggers (4 request forms + Gocce request)
   go through Brevo SMTP (`lib/notify/`, Nodemailer, 587 STARTTLS, vars `BREVO_SMTP_*`, `INTERNAL_NOTIFICATION_EMAIL`),
   independent from the CRM pipeline, awaited, never with attachments; `INTERNAL_NOTIFICATION_DRY_RUN=1` simulates.
   Reviews and confirmed Gocce subscriptions still use `lib/brevo/notify.ts` (Brevo HTTP API).
+
+## Auto-deploy protocol (permanent, user decision 2026-12-17)
+
+At the end of every prompt with publishable site changes, deploy BOTH Preview and Production without asking. Allowed
+without further confirmation: graphics, UI/UX, responsive, approved copy, publishable content, approved articles, news,
+SEO, redirects, Open Graph, accessibility, performance, security, bug fixes, technical optimisations. Full procedure and
+deployment log: `docs/release/AUTO_DEPLOY_PROTOCOL.md`.
+
+1. Implement the changes. 2. Check `git diff` and concurrent changes. 3. Typecheck, lint, relevant tests, E2E, build.
+4. One identifiable commit. 5. Preview deploy (push `preview/rainmakers`). 6. Align the legacy Preview alias.
+7. Preview smoke test IT/EN (`preview:verify --all --commit <sha>`). 8. Note the current Production deployment
+(rollback target). 9. Production deploy of the SAME commit from a clean worktree, `--prod --skip-domain`, after
+`scripts/release/production-preflight.mjs`. 10. Smoke test the candidate. 11. `vercel promote`. 12. Smoke test
+https://www.rainmakers.it (`X-Rm-Build` = sha). 13. Check the change is visible online. 14. Update checklist, docs and
+the deployment log.
+
+Gates that auto-deploy NEVER opens: Supabase B2 and other DB migrations; forms (Gocce, Join, Lead, Community, Contact);
+reviews; Italian Rainforest embed in Production; Brevo / e-mail sending; CRM syncs; webhooks and cron; privacy and
+consent changes needing legal approval (keep the BOZZA notice); tracking / Meta Pixel; unapproved archive articles;
+credentials and permissions. Keep the Production firewall rule in 429 mode. No secrets or personal data, no DNS / SSL /
+Italian Rainforest changes. Never promote with failing tests, unauthorised changes or regressions; if Production breaks,
+roll back automatically (`vercel promote <previous deployment>`) and verify. Analysis / internal docs only → no deploy,
+say the site is unchanged.
 
 ## Report after every task that updates the site
 
 Always end with: summary of the changes · test results · deployment status · whether the Preview does or does not
 contain the changes yet · the permanent Preview link. Before saying a change is online, check that the deployment is
 READY and that the canonical URL serves it (`preview:verify --commit <sha>`). Never use a deployment URL with a hash as
-the main link. The report always **ends** with:
+the main link. The report lists: changes, tests and results, commit, Preview deployment ID, Production deployment ID, smoke-test
+results, state of the gated features, blockers, available rollback. It always **ends** with:
 
-- `PREVIEW RAINMAKERS: https://rainmakers-preview.vercel.app/it`, preceded by one status line:
-  - `PREVIEW AGGIORNATA.` — deployment READY and the URL serves the expected commit (verified);
-  - `PREVIEW NON ANCORA AGGIORNATA.` — changes only local, or deploy not authorised;
-  - `PREVIEW DISPONIBILE CON L'ULTIMA VERSIONE VALIDA.` — the deploy failed.
+```
+PREVIEW RAINMAKERS AGGIORNATA:
+https://rainmakers-preview.vercel.app/it
+
+SITO UFFICIALE RAINMAKERS AGGIORNATO:
+https://www.rainmakers.it
+```
+
+Write "AGGIORNATA" / "AGGIORNATO" only for a deployment really completed and verified. Otherwise say so on that line
+("PREVIEW RAINMAKERS NON AGGIORNATA", "SITO UFFICIALE RAINMAKERS INVARIATO", "… RIPRISTINATO ALL'ULTIMA VERSIONE
+STABILE"), still followed by the URL.

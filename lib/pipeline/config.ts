@@ -66,12 +66,14 @@ export function doiTemplate(): { state: 'off' } | { state: 'on'; id: number } | 
 }
 
 /** Subject used when a template has none ("." placeholder in Brevo) */
+/** Subjects in the language of the template bodies (Italian, Brevo templates 5–9, reviewed 2026-12-17; the same
+ *  subjects are set on the templates themselves). English versions of the bodies are not written yet. */
 export const WELCOME_SUBJECT: Record<PipelineTable, string> = {
-  corporate_innovation_requests: 'Welcome to Rainmakers',
-  startup_acceleration_requests: 'Welcome to Rainmakers',
-  giveback_requests: 'Welcome to Rainmakers',
-  job_applications: 'Welcome to Rainmakers',
-  newsletter_subscribers: 'Benvenuto su Gocce di Innovazione · Welcome to Gocce di Innovazione',
+  corporate_innovation_requests: 'Benvenuto in Rainmakers',
+  startup_acceleration_requests: 'Benvenuto in Rainmakers',
+  giveback_requests: 'Benvenuto in Rainmakers',
+  job_applications: 'Grazie per la tua candidatura a Rainmakers',
+  newsletter_subscribers: 'Benvenuto su Gocce di Innovazione',
 };
 
 // ── switches (each step can be turned off on its own) ──
