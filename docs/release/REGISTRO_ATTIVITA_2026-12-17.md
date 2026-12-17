@@ -9,7 +9,7 @@ titolare (istruzione del 2026-12-17)** — il protocollo auto-deploy resta valid
 | Ambiente | Versione | Contenuto | Verifica |
 |---|---|---|---|
 | **Production** https://www.rainmakers.it | `c625cf8` (dpl_8hTdCn7FzoFABYB7o5WAQSfoDXsm) | sito pubblico; form in fallback email; recensioni, mappa IRF, archivio WP, sync CRM, invii email spenti; firewall 429 attivo; informative = testo con segnaposto (vedi criticità) | `X-Rm-Build: c625cf8` su www |
-| **Preview** https://rainmakers-preview.vercel.app/it | vedi report finale del 2026-12-17 | in più: bozza informative (interruttore `NEXT_PUBLIC_LEGAL_DRAFT`), archivio WordPress (30 articoli, noindex), mappa IRF ufficiale, form attivi con dati `is_test` | `npm run -s preview:verify -- --all --commit <sha>` |
+| **Preview** https://rainmakers-preview.vercel.app/it | `3cde8d7` (dpl_AXVfwUr3jh8f8uF9ARuXWbCFgosC), alias storico allineato | in più: bozza informative (interruttore `NEXT_PUBLIC_LEGAL_DRAFT`), archivio WordPress (30 articoli, noindex), mappa IRF ufficiale, form attivi con dati `is_test` | `npm run -s preview:verify -- --all --commit <sha>` |
 
 **Rollback Production:** `npm run release:promote -- --rollback https://rainmakers-bcl69dzw8-rainmakers3.vercel.app`
 (versione a301c70, READY) — oppure, in emergenza e fuori da Claude Code, `npx vercel promote <url> --scope rainmakers3`.
@@ -31,6 +31,7 @@ titolare (istruzione del 2026-12-17)** — il protocollo auto-deploy resta valid
 | C11 | Dossier legale per il referente (D01–D17) + criticità delle informative in Production (C01–C15) | documenti |
 | C12 | Documento operativo archivio WordPress per Charlotte + 23 link rotti ricontrollati (4 nuovi URL, 15 Wayback, 4 da rimuovere) | 30 URL Preview → 200 |
 | C13 | Standard UTM: adozione del file canonico di Meta-Marketing-Automation, nessun secondo standard | nessun link già distribuito si rompe |
+| C15 | Mappa IRF: permesso fullscreen, avviso "non risponde" fuori dall'iframe dopo 12 s, ascolto del messaggio `irf-embed-ready` (solo Preview) | test KPI 14/14; Preview 3cde8d7 verificata |
 | C14 | Coordinamento mappa Italian Rainforest con la sessione IRF (URL invariati, nuovi parametri, fallback esterno all'iframe) | vedi `docs/italian-rainforest-map-COORDINAMENTO.md` |
 
 ## 3. Attività in corso

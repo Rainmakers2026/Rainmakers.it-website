@@ -72,3 +72,4 @@ The Production firewall rule stays in 429 mode. No DNS / SSL / Italian Rainfores
 | 2026-12-17 | a301c70 | dpl_CCGEre97vtj3GpbNfn9VLPP132qe | dpl_aPSmh2j3v7Ha15oCXyYqsLo818yB | rainmakers-498turwz5 (a85ba71) | ok |
 | 2026-12-17 | c625cf8 | dpl_GiXcVHHn9M7aRZ1U26chNWwBBCqZ | dpl_8hTdCn7FzoFABYB7o5WAQSfoDXsm | rainmakers-bcl69dzw8 (a301c70) | ok — first run of the protocol (webhook bearer-only, Italian welcome subjects, B2 bundle, docs); candidate dpl_2dCu11UDDQ29bpfsPNDu5Xe69B9D discarded (built before the preflight passed, never promoted) |
 | 2026-12-17 | b76c00f | (see checklist) | — not promoted: privacy/cookie draft is a gated change (legal approval) | — | Preview only |
+| 2026-12-17 | 3cde8d7 | dpl_AXVfwUr3jh8f8uF9ARuXWbCFgosC | — not deployed: owner instruction (2026-12-17 evening) “no new Production release without explicit approval” | — | Preview only; legal draft now behind NEXT_PUBLIC_LEGAL_DRAFT (off in Production), release gate, map fallback |
