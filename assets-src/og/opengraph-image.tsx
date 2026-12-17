@@ -7,6 +7,11 @@ export const contentType = 'image/png';
 export const alt = 'Rainmakers — Innovation is a state of mind';
 
 /**
+ * 2026-12-17 (team request): the cover now carries the claim "Il bene, fatto bene, che paga bene" (three lines, "bene"
+ * in the hero blue, 78 px) instead of the hero title, with the first lead sentence only (eyebrow and the three short lead
+ * lines hidden so nothing touches the umbrellas). Same capture method as below: the real home hero at 1200×630 in
+ * headless Chrome, title text replaced in the DOM before the capture, JPEG quality 82 (mozjpeg).
+ *
  * 2026-12-05 (team request): the served preview (app/[locale]/opengraph-image.jpg = twitter-image.jpg) is now a capture
  * of the real home hero (globe + Italy, Italian copy) at 1200×630 in headless Chrome, with the nav links, CTAs and
  * scroll hint hidden, converted to JPEG (sharp, quality 82, ~63 KB). To refresh it, repeat that capture. The design
