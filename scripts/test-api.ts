@@ -57,6 +57,17 @@ async function main() {
   const reviewRoute = await import('../app/api/review/route');
   const post = (path: string, body: BodyInit, h: Record<string, string> = {}) => new Request(`http://localhost${path}`, { method: 'POST', headers: headers(h), body });
 
+  await test('legacy WordPress URLs: every redirect is a 301 to an existing page of the new site', async () => {
+    const { LEGACY_REDIRECTS } = await import('../lib/legacy-redirects');
+    const pages = new Set(['/it', '/en', '/it/news', '/en/news', '/it/privacy', '/en/privacy', '/it/cookie', '/en/cookie', '/sitemap.xml']);
+    assert.ok(LEGACY_REDIRECTS.length >= 20);
+    for (const r of LEGACY_REDIRECTS) {
+      assert.equal(r.statusCode, 301, r.source);
+      assert.ok(pages.has(r.destination), `${r.source} → ${r.destination}`);
+      assert.ok(!/^\/(it|en)(\/|$)(?!news\/|page\/|privacy-policy|cookie-policy)/.test(r.source), `never shadows a live page: ${r.source}`);
+    }
+  });
+
   // ── Preview-only diagnostics of the email / CRM switches ──
   await test('diagnostics: 404 in Production; on Preview booleans, counts and domains only (never an address or a key)', async () => {
     const diag = await import('../app/api/diagnostics/pipeline/route');

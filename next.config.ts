@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { resolveRainforest } from './lib/rainforest-config';
 import { resolveForms, resolveReviewsForm } from './lib/feature-switches';
+import { LEGACY_REDIRECTS } from './lib/legacy-redirects';
 
 const isDev = process.env.NODE_ENV !== 'production';
 const buildCommit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.RM_BUILD_COMMIT || '';
@@ -66,6 +67,10 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
+  },
+  // old WordPress URLs (before the 2026-12-17 go-live) → new pages, 301 (lib/legacy-redirects.ts)
+  async redirects() {
+    return LEGACY_REDIRECTS;
   },
 };
 
