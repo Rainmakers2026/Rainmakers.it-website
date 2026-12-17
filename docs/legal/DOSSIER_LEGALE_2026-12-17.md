@@ -1,57 +1,167 @@
-# Rainmakers.it — dossier per la validazione legale (privacy, cookie, consensi)
+# Rainmakers.it — dossier legale consolidato (privacy, cookie, consensi)
 
-Preparato il 2026-12-17 per il referente legale / DPO. **Nessuna approvazione è presunta**: questo documento descrive
-lo stato tecnico verificato e le decisioni richieste. Le risposte vanno riportate in fondo (§9) o comunicate al team;
-il sito verrà aggiornato solo dopo.
+Versione consolidata del 2026-12-17, per il referente legale / DPO. Sostituisce la versione precedente dello stesso
+file. **Nessuna validazione legale è presunta**: il documento descrive lo stato tecnico verificato, il testo oggi in
+bozza e le sole decisioni che restano al legale. Le risposte vanno nella tabella del §15.
 
-## 0. Urgenza: le pagine pubblicate oggi
+Convenzioni:
 
-In Production (https://www.rainmakers.it/it/privacy, /it/cookie, /en/privacy, /en/cookie) le informative mostrano il
-banner "BOZZA — Testo da validare…" e **14 segnaposto visibili** "[CONTENT TO BE PROVIDED]". Servono, per IT ed EN:
+- **VERIFICATO** — fatto controllato nel codice, nella configurazione o su una fonte pubblica (fonte e data indicate).
+- **⚠ DA CONFERMARE (legale)** — unica categoria che richiede una decisione o conferma del legale. Ogni voce riporta il
+  valore proposto e la sua fonte. Sono elencate tutte insieme nel §1.
 
-| # | Campo | Bozza disponibile (da confermare) |
-|---|---|---|
-| A | Titolare del trattamento (ragione sociale, sede, P.IVA) | "Rainmakers s.r.l. a Socio Unico, Via Carducci 8, Milano" — fonte: footer nuvolab.com (2021), **non verificata** |
-| B | Contatto privacy / DPO | info@rainmakers.it (casella operativa) — confermare o indicare un indirizzo dedicato |
-| C | Tempi di conservazione per categoria (§3) | nessuna: da decidere |
-| D | Regione di hosting e garanzie per trasferimenti extra-UE (§4) | vedi tabella §4 |
-| E | Data di "Ultimo aggiornamento" e numero di versione | proposta: data della validazione; versione `2026-12-v1` |
+File del sito: `content/it/legal.ts`, `content/en/legal.ts` (testi IT/EN allineati, fonti nei commenti),
+`components/LegalPage.tsx` (layout), `components/PhText.tsx` + `content/governance.ts` (`PENDING_LEGAL`).
 
-Appena ricevuti A–E il team aggiorna `content/it/legal.ts` e `content/en/legal.ts`, toglie il banner BOZZA e fa salire
-`CONSENT_VERSION` (oggi `2026-10-v2`, salvata con ogni richiesta) — circa 1 ora di lavoro.
+---
 
-## 1. Cosa raccoglie il sito oggi (Production)
+## 1. Riepilogo: cosa serve dal legale (solo queste voci)
 
-- **Moduli disattivati** dal go-live (2026-12-17): i pulsanti aprono un'e-mail verso info@rainmakers.it (mailto); le
-  API rispondono 503. **Il sito oggi non salva dati personali inseriti dagli utenti.** I dati arrivano solo per e-mail
-  (Google Workspace della casella info@).
-- **Log tecnici** di Vercel (hosting): indirizzo IP, user agent, URL. Il firewall Vercel limita le richieste POST ai
-  moduli a 10/minuto per IP (anti-abuso). Nota: l'informativa attuale dice "indirizzo IP … non conservato": è vero per
-  il database del sito, ma i log dell'hosting lo trattano per un periodo limitato → **formulazione da rivedere**.
-- **Vercel Web Analytics** (statistiche): senza cookie e senza localStorage; conteggio aggregato basato su un hash
-  giornaliero di IP + user agent, non riconducibile al visitatore il giorno dopo. Vedi la domanda Q1.
-- **Nessun altro tracciamento**: nessun Google Analytics, Tag Manager, Meta Pixel, Hotjar, ecc. (verificato sulle
-  richieste di rete). Il sito prepara solo un `dataLayer` locale per un futuro Tag Manager, vuoto finché non viene
-  installato.
-
-## 2. Cosa raccoglierà dopo la riattivazione dei moduli (in attesa)
-
-| Modulo | Dati | Base giuridica proposta | Destinatari |
+| # | Voce | Valore proposto / oggi in bozza | Fonte |
 |---|---|---|---|
-| 4 richieste ("Innova la tua azienda", "Accelera la tua startup", "Giveback", "Lavora con noi") | nome, cognome, e-mail, telefono facoltativo, azienda, ruolo, sito/LinkedIn, testo libero; pitch deck (PDF) o CV (PDF) facoltativi | consenso (casella obbligatoria) — **valutare** se per rispondere a una richiesta sia più corretto l'art. 6.1.b (misure precontrattuali) | Supabase, Airtable, Brevo, Google Workspace |
-| Newsletter "Gocce di Innovazione" | e-mail, nome facoltativo, lingua, consenso con data e versione | consenso + **double opt-in** (e-mail di conferma, template Brevo 18) | Supabase, Brevo, Airtable |
-| Recensioni (modulo disattivato) | nome, ruolo, azienda, testo, consenso alla pubblicazione | consenso | Supabase, notifica e-mail |
+| A | Titolare del trattamento | **RAINMAKERS S.R.L., Via Emilio Motta 17, 20144 Milano (MI) — P.IVA 07342210965, REA MI-1952143** (già pubblicato nella bozza). Da confermare: (1) che il titolare dei dati del sito sia Rainmakers S.R.L.; (2) che Via Emilio Motta 17 sia la **sede legale** (nuvolab.com indica ancora "Rainmakers s.r.l. a Socio Unico, via Carducci 8, 20123 Milano"); (3) se aggiungere "a Socio Unico" | `content/shared.ts` `company` (team, 2026-11-30) e `facts.headquarters` (team, 2026-12-14); footer di https://nuvolab.com/ (letto il 2026-12-17) |
+| B | Contatto privacy / DPO | **info@rainmakers.it** (già pubblicato). Confermare o indicare un indirizzo dedicato; indicare se esiste un DPO | `facts.contactEmail` (PRD §12) |
+| C | Tempi di conservazione (§12) | Pubblicato: testo provvisorio "In fase di definizione: per informazioni scrivi a info@rainmakers.it". Proposta tecnica nel §12 | proposta del team, nessuna decisione |
+| D | Garanzie per i trasferimenti extra-UE (§11) | Pubblicato: testo provvisorio. Proposta: DPA dei fornitori + EU-U.S. Data Privacy Framework / SCC; regione del progetto Supabase da leggere nel pannello | §11 |
+| E | Data e versione del testo | Pubblicato: "Ultimo aggiornamento: 17 dicembre 2026" (data della revisione della bozza). Alla validazione: data della validazione, versione `2026-12-v1` | — |
+| Q1–Q8 | Domande puntuali | §14 | — |
 
-- Testo attuale del consenso: "Ho letto l'informativa privacy e acconsento al trattamento dei miei dati per essere
-  ricontattato da Rainmakers." Versione salvata: `CONSENT_VERSION = 2026-10-v2`; newsletter `2026-10-newsletter-v1`.
-- E-mail automatiche previste: notifica interna a info@rainmakers.it (SMTP Brevo), e-mail di benvenuto (template Brevo
-  5–9), conferma iscrizione newsletter (template 18). Ogni e-mail di marketing contiene il link di disiscrizione.
-- Revoca: link di disiscrizione nelle e-mail → pagina /newsletter/unsubscribe; richieste generiche a info@.
-- Anti-spam: campo nascosto (honeypot), tempo minimo di compilazione, limite per IP. Nessun CAPTCHA di terze parti.
+Alla ricezione delle risposte: aggiornare `content/it/legal.ts` e `content/en/legal.ts`, sostituire le voci
+`PENDING_LEGAL`, togliere il banner BOZZA (`draftNotice`) e far salire `CONSENT_VERSION` (oggi `2026-10-v2`) — circa
+1 ora di lavoro. **Il banner BOZZA resta finché il legale non valida il testo.**
 
-## 3. Conservazione (decisione richiesta — Q3)
+---
 
-Proposta tecnica da validare (oggi nessuna cancellazione automatica):
+## 2. Stato delle pagine pubbliche (Preview)
+
+/it/privacy, /it/cookie, /en/privacy, /en/cookie — `noindex`, banner "BOZZA"/"DRAFT" visibile.
+
+| | Prima (fino al 2026-12-17) | Ora (bozza consolidata) |
+|---|---|---|
+| Segnaposto "[CONTENT TO BE PROVIDED]" | 12 nelle informative (6 IT, 6 EN) | **0** |
+| Titolare, contatto privacy, data | segnaposto | valori verificati (voci A, B, E) |
+| Conservazione, garanzie extra-UE | segnaposto | testo provvisorio con il contatto info@rainmakers.it (voci C, D) |
+| Fornitori citati | Supabase, Vercel | + Airtable, Brevo, Google Workspace, YouTube al clic, mappa Italian Rainforest |
+| Frase sull'IP "non conservato" | inesatta | corretta: non salvato nel database, trattato per un periodo limitato nei log di hosting |
+
+Scelta sul testo provvisorio: un segnaposto tecnico tra parentesi quadre non informa il lettore; un valore inventato
+sarebbe peggio. Il testo "In fase di definizione: per informazioni scrivi a info@rainmakers.it" (EN "Being finalised:
+for information write to info@rainmakers.it") dichiara che il dato manca e lascia visibile il canale per chiederlo.
+È definito una sola volta (`PENDING_LEGAL` in `content/governance.ts`), resta un segnaposto per gli strumenti
+(`npm run check:placeholders` lo elenca, `publishable()` lo esclude) ma `PhText` lo mostra come testo normale, senza
+il badge "Da completare" (attributo `data-pending="legal"` per ritrovarlo).
+
+`npm run check:placeholders`: 23 voci prima → 15 dopo (le 12 voci legali diventano 4 voci `PENDING_LEGAL`: C e D in
+IT ed EN).
+
+---
+
+## 3. Informativa privacy — contenuto attuale della bozza (IT/EN)
+
+1. **Titolare**: voce A. **Contatto privacy**: voce B.
+2. **Dati raccolti**: dati dei moduli (nome, cognome, email, telefono facoltativo, organizzazione, ruolo, sito/LinkedIn,
+   informazioni sull'attività, messaggio, PDF facoltativo); newsletter (email, lingua, consenso con data, versione e
+   stato, double opt-in); dati tecnici (lingua, UTM, IP non salvato nel database ma trattato nei log di Vercel per un
+   periodo limitato); statistiche aggregate Vercel Web Analytics senza cookie.
+3. **Finalità e basi giuridiche** (testo invariato, vedi Q2): ricontatto → consenso art. 6.1.a; newsletter → consenso;
+   anti-abuso → legittimo interesse art. 6.1.f.
+4. **Conservazione**: voce C (provvisorio).
+5. **Destinatari**: personale autorizzato; Vercel, Supabase, Airtable, Brevo, Google Workspace come responsabili;
+   YouTube al clic; mappa Italian Rainforest; Substack (solo link); regione di hosting (VERIFICATO, §11); garanzie
+   extra-UE: voce D (provvisorio); nessuna vendita dei dati.
+6. **Diritti**: accesso, rettifica, cancellazione, limitazione, portabilità, opposizione, revoca del consenso,
+   disiscrizione dalla newsletter, reclamo al Garante.
+
+## 4. Cookie policy — contenuto attuale della bozza (IT/EN)
+
+VERIFICATO nel codice (2026-12-17):
+
+| Strumento | Tipo | Quando | Durata | Fonte |
+|---|---|---|---|---|
+| Vercel Web Analytics | nessun cookie, nessun localStorage | ogni visita | — | `app/[locale]/layout.tsx` |
+| `rm_utm` | sessionStorage (tecnico) | solo se l'URL contiene parametri UTM | fino alla chiusura della scheda | `lib/crm/client-source.ts` |
+| `rm_review` | cookie tecnico, `Secure; SameSite=Lax` | solo personale Rainmakers con `?review=1` | 30 giorni | `components/annotations/ReviewLoader.tsx` |
+| Player YouTube | terza parte (youtube-nocookie.com) | solo dopo il clic | regole di Google | `components/YouTubeFacade.tsx` |
+| Mappa Italian Rainforest | iframe www.italianrainforest.org | solo all'apertura del popup | nessun cookie (verifica 2026-12-17) | §7 |
+
+Nessun cookie di profilazione o pubblicitario; nessun Google Analytics, Tag Manager, Meta Pixel, Hotjar. Il sito
+prepara solo un `window.dataLayer` locale, vuoto, per un eventuale futuro Tag Manager (Q7).
+
+## 5. Consensi
+
+VERIFICATO (`lib/options.ts`, `lib/crm/schema.ts`):
+
+- Moduli di richiesta: casella privacy obbligatoria (`privacy: true`, salvata come `privacy_acknowledged`) e casella
+  newsletter **separata, facoltativa, mai preselezionata** (`newsletterOptIn`).
+- Testo del consenso: "Ho letto l'informativa privacy e acconsento al trattamento dei miei dati per essere ricontattato
+  da Rainmakers." Versione salvata con ogni richiesta: `CONSENT_VERSION = 2026-10-v2`.
+- Newsletter: `NEWSLETTER_CONSENT_VERSION = 2026-10-newsletter-v1`, salvata con data.
+- Nota: il codice tratta la casella dei moduli come presa visione dell'informativa, mentre l'informativa indica come
+  base il consenso (art. 6.1.a) → **Q2**.
+
+## 6. Newsletter "Gocce di Innovazione" e double opt-in
+
+VERIFICATO (`lib/pipeline/newsletter.ts`): stato PENDING (consenso registrato, email di conferma inviata con template
+Brevo 18) → SUBSCRIBED solo dopo il clic sul link di conferma (validità 48 ore) → Airtable + lista Brevo 6 + email di
+benvenuto (template 5). Ogni email contiene il link di disiscrizione (`/newsletter/unsubscribe`). Invio delle campagne
+solo con approvazione esplicita (procedura `npm run news:issue`). Fuori Production le email vanno solo ai destinatari
+di test.
+
+## 7. Moduli
+
+VERIFICATO:
+
+| Modulo | Dati | Destinatari |
+|---|---|---|
+| 4 richieste ("Innova la tua azienda", "Accelera la tua startup", "Giveback", "Lavora con noi") | nome, cognome, email, telefono facoltativo, organizzazione, ruolo, sito/LinkedIn, dati sull'attività (settore, fase, ecc.), messaggio; PDF facoltativo (pitch deck o CV, max 4 MB) o link al documento | Supabase, Airtable (staging), Brevo, notifica interna a info@ (SMTP Brevo, senza allegati) |
+| Newsletter | email, nome facoltativo, lingua, consenso | Supabase, Brevo, Airtable |
+| Recensioni (disattivato, `POST /api/review` → 404) | nome, ruolo, azienda, testo, consenso alla pubblicazione | Supabase, notifica |
+
+Anti-abuso: campo nascosto (honeypot), tempo minimo di compilazione, limite in memoria per IP (non salvato) e regola
+firewall Vercel (10 POST/minuto per IP). Nessun CAPTCHA di terze parti.
+
+Production oggi (go-live 2026-12-17): moduli disattivati, i pulsanti aprono un'email verso info@rainmakers.it; le API
+rispondono 503. In Production il sito non salva dati inseriti dagli utenti; arrivano solo per email.
+
+## 8. Mappa Italian Rainforest (iframe)
+
+VERIFICATO il 2026-12-17: iframe da https://www.italianrainforest.org caricato **solo all'apertura del popup**; tutte
+le richieste vanno al solo dominio italianrainforest.org; **nessun cookie, nessun localStorage**, nessuno script di
+terze parti; la pagina imposta Google Consent Mode con tutti i consensi "denied" e non carica Google Tag Manager.
+Oggi disattivata in Production, attiva in Preview. Testo pubblicato: "la mappa viene caricata da
+www.italianrainforest.org solo quando la apri; secondo la verifica tecnica del 17/12/2026 non usa cookie né strumenti
+di tracciamento". → Q5.
+
+## 9. Supabase, Airtable, Brevo, Vercel, Google Workspace
+
+| Fornitore | Uso (VERIFICATO nel codice) | Sede del fornitore (VERIFICATO, fonte) |
+|---|---|---|
+| Vercel Inc. | hosting, firewall, Web Analytics, cron | USA (Covina, CA) — https://vercel.com/legal/privacy-policy, letto 2026-12-17; dichiara adesione all'EU-U.S. DPF. Funzioni server in `fra1` Francoforte (`vercel.json`) |
+| Supabase Inc. | database dei moduli e della newsletter (una tabella per modulo + `newsletter_subscribers`), file PDF (bucket `join-documents`) | l'informativa (https://supabase.com/privacy, 2026-12-17) cita fornitori in USA e Singapore. **Regione del progetto `wxdocfsqonmhkmhokfhf`: non leggibile dal codice → voce D** |
+| Airtable (Formagrid Inc.) | CRM interno: base di staging `appvqTL4nbC6uzOQ6`; trasferimento al master solo dopo approvazione manuale | USA (San Francisco) — https://www.airtable.com/company/privacy, 2026-12-17 |
+| Brevo SAS | email transazionali, newsletter (lista 6), liste 9–12, SMTP per le notifiche interne | Francia (17 rue Salneuve, 75017 Paris) — https://www.brevo.com/legal/privacypolicy/, 2026-12-17. Account condiviso con Italian Rainforest → Q6 |
+| Google Workspace | casella info@rainmakers.it | contratto/entità Google non verificati |
+
+## 10. Analytics
+
+VERIFICATO: solo Vercel Web Analytics (`@vercel/analytics`), senza cookie e senza localStorage; conteggio aggregato
+basato su un hash giornaliero di IP + user agent, non riconducibile al visitatore il giorno dopo. La bozza dice "non usa
+cookie e non identifica il singolo visitatore" (tolto "anonime", che è una qualificazione giuridica → Q1). GA4 / Meta
+Pixel non installati → Q7.
+
+## 11. Responsabili del trattamento e trasferimenti
+
+- Pubblicato (VERIFICATO): "le funzioni server del sito sono eseguite da Vercel nella regione di Francoforte (UE).
+  Brevo ha sede in Francia; Vercel e Airtable hanno sede negli Stati Uniti."
+- **⚠ DA CONFERMARE (legale) — voce D**: garanzie per i trasferimenti extra-UE. Proposta: DPA di Vercel, Supabase,
+  Airtable, Brevo e Google firmati/accettati + EU-U.S. Data Privacy Framework (dove il fornitore aderisce) o SCC.
+  Da verificare: DPA effettivamente accettati negli account; regione del progetto Supabase (pannello Supabase,
+  Settings → General); entità Google contraente; durata dei log di Vercel secondo il piano.
+- Ruolo di Italian Rainforest e dell'account Brevo condiviso: Q6.
+
+## 12. Conservazione
+
+**⚠ DA CONFERMARE (legale) — voce C / Q3.** Oggi nessuna cancellazione automatica. Proposta tecnica:
 
 | Dati | Proposta |
 |---|---|
@@ -59,75 +169,48 @@ Proposta tecnica da validare (oggi nessuna cancellazione automatica):
 | Candidature "Lavora con noi" e CV | 12 mesi (o il termine indicato dal legale) |
 | Pitch deck | 24 mesi |
 | Iscritti newsletter | fino alla disiscrizione; iscrizioni mai confermate (double opt-in) cancellate dopo 30 giorni |
+| Staging Airtable | cancellato ≥ 24 h dopo il trasferimento verificato al master (già implementato, oggi in dry-run) |
 | Log hosting Vercel | secondo il piano Vercel (giorni) |
 
-## 4. Fornitori (responsabili del trattamento) e trasferimenti
+## 13. Diritti degli interessati
 
-| Fornitore | Uso | Dove | Note da verificare (DPA / SCC) |
-|---|---|---|---|
-| Vercel Inc. | hosting, firewall, Web Analytics | funzioni in UE (Francoforte, `fra1`); società USA | DPA Vercel, Data Privacy Framework / SCC |
-| Supabase | database dei moduli | progetto `wxdocfsqonmhkmhokfhf` — regione da confermare nel pannello | DPA Supabase |
-| Airtable (Formagrid Inc.) | CRM interno (base RAINMAKERS OS) | USA | DPA, DPF / SCC |
-| Brevo (Sendinblue SAS) | e-mail e newsletter | UE (Francia) | DPA Brevo; account condiviso con Italian Rainforest (liste separate) |
-| Google Workspace | casella info@rainmakers.it | UE/USA | DPA Google |
-| YouTube (Google) | video del fondatore | caricato **solo al clic** (dominio youtube-nocookie.com) | vedi Q4 |
-| Italian Rainforest (progetto collegato) | mappa incorporata (iframe) | Vercel, UE | vedi Q5 |
-| Substack | articoli del fondatore (link esterno) | USA | solo link, nessun caricamento |
+Pubblicato: accesso, rettifica, cancellazione, limitazione, portabilità, opposizione al trattamento basato sul
+legittimo interesse, revoca del consenso, disiscrizione dalla newsletter, reclamo al Garante; canale: info@rainmakers.it.
 
-L'informativa attuale cita solo Supabase e Vercel: **mancano Airtable, Brevo, Google Workspace, YouTube** (quando
-i moduli e la newsletter saranno attivi).
-
-## 5. Contenuti di terze parti
-
-- **YouTube**: anteprima statica servita dal sito; il player (youtube-nocookie.com) si carica solo dopo il clic
-  dell'utente. Prima del clic nessuna richiesta a Google.
-- **Mappa Italian Rainforest** (oggi disattivata in Production, attiva in Preview): iframe da
-  https://www.italianrainforest.org caricato **solo all'apertura del popup**. Verificato il 2026-12-17: tutte le
-  richieste vanno al solo dominio italianrainforest.org, **nessun cookie, nessun localStorage**, nessun script di
-  terze parti; la pagina imposta Google Consent Mode con tutti i consensi "denied" e non carica Google Tag Manager.
-
-## 6. Domande per il referente legale
-
-- **Q1 — Analytics senza cookie.** Vercel Web Analytics non scrive né legge nulla sul dispositivo. Secondo l'analisi
-  tecnica non serve il consenso ex art. 122 Codice privacy / art. 5(3) ePrivacy, ma resta l'obbligo informativo
-  (art. 13 GDPR) perché tratta IP e user agent in forma transitoria (hash). Confermate? Base giuridica: legittimo
-  interesse (statistiche aggregate)?
-- **Q2 — Base giuridica dei moduli di richiesta**: consenso (casella obbligatoria) o art. 6.1.b? Se 6.1.b, la casella
-  diventa una presa visione dell'informativa.
-- **Q3 — Tempi di conservazione** (§3).
-- **Q4 — YouTube al clic**: sufficiente una riga nell'informativa e nella cookie policy, o serve un avviso prima del
-  clic ("caricando il video accetti…")?
-- **Q5 — Mappa Italian Rainforest**: senza cookie né tracciamenti, caricata all'apertura del popup. Basta citarla tra
-  i servizi esterni?
-- **Q6 — Account Brevo condiviso** con Italian Rainforest (stesso titolare? contitolarità?): chi è il titolare dei
-  contatti della newsletter Gocce?
-- **Q7 — Futuri GA4 / Meta Pixel**: il piano (`docs/marketing/ANALYTICS_TRACKING_PLAN.md`) prevede un banner di
-  consenso con Google Consent Mode v2 e "rifiuta" allo stesso livello di "accetta". Va approvato prima di installare
-  qualsiasi tag.
-- **Q8 — Richieste degli interessati**: canale (info@ o dedicato) e tempi; il team può esportare / cancellare i dati di
-  una persona da Supabase, Airtable e Brevo su richiesta (procedura in §7).
-
-## 7. Procedura tecnica per le richieste degli interessati (bozza)
+Procedura tecnica (bozza, → Q8):
 
 1. Ricezione a info@ → registrazione della richiesta (data, identità verificata).
-2. Ricerca per e-mail in Supabase (5 tabelle), Airtable (base di staging e master), Brevo (contatto), casella info@.
-3. Accesso: esportazione JSON/CSV; cancellazione: eliminazione nei tre sistemi + blocco in Brevo per non reinserire.
+2. Ricerca per email in Supabase (tabelle dei moduli e `newsletter_subscribers`, bucket PDF), Airtable (staging e
+   master), Brevo (contatto), casella info@.
+3. Accesso: esportazione JSON/CSV; cancellazione: eliminazione nei sistemi + blocco in Brevo per non reinserire.
 4. Risposta entro 30 giorni.
 
-## 8. Cosa il team ha già fatto lato tecnico
+## 14. Domande per il referente legale
 
-- Moduli disattivati in Production finché non sono validati.
-- Video al clic, mappa al clic, nessun tag di marketing.
-- Firewall anti-abuso sui moduli.
-- Versione del consenso salvata con ogni richiesta.
-- Double opt-in pronto per la newsletter.
-- Nessuna chiave o dato personale nel codice pubblicato.
+- **Q1 — Analytics senza cookie.** Vercel Web Analytics non scrive né legge nulla sul dispositivo: secondo l'analisi
+  tecnica non serve il consenso ex art. 122 Codice privacy / art. 5(3) ePrivacy, ma resta l'obbligo informativo
+  (art. 13 GDPR). Confermate? Base giuridica: legittimo interesse (statistiche aggregate)?
+- **Q2 — Base giuridica dei moduli di richiesta**: consenso (art. 6.1.a, come oggi nell'informativa) o art. 6.1.b
+  (misure precontrattuali)? Se 6.1.b, la casella diventa una presa visione (come già la tratta il codice).
+- **Q3 — Tempi di conservazione** (§12).
+- **Q4 — YouTube al clic**: basta la riga nell'informativa e nella cookie policy, o serve un avviso prima del clic?
+- **Q5 — Mappa Italian Rainforest**: senza cookie né tracciamenti, caricata all'apertura del popup. Basta citarla
+  (come oggi) tra i contenuti esterni?
+- **Q6 — Account Brevo condiviso** con Italian Rainforest: chi è il titolare dei contatti della newsletter Gocce?
+  Contitolarità?
+- **Q7 — Futuri GA4 / Meta Pixel**: il piano (`docs/marketing/ANALYTICS_TRACKING_PLAN.md`) prevede un banner con
+  Google Consent Mode v2 e "rifiuta" allo stesso livello di "accetta". Da approvare prima di installare qualsiasi tag.
+- **Q8 — Richieste degli interessati**: canale (info@ o dedicato) e tempi (§13).
 
-## 9. Risposte del referente legale
+## 15. Risposte del referente legale
 
 | # | Risposta | Data |
 |---|---|---|
-| A–E | | |
+| A — Titolare / sede legale | | |
+| B — Contatto privacy / DPO | | |
+| C — Conservazione | | |
+| D — Trasferimenti extra-UE | | |
+| E — Data e versione | | |
 | Q1 | | |
 | Q2 | | |
 | Q3 | | |
@@ -136,3 +219,17 @@ i moduli e la newsletter saranno attivi).
 | Q6 | | |
 | Q7 | | |
 | Q8 | | |
+
+---
+
+## Appendice — fonti consultate il 2026-12-17
+
+| Fonte | Esito |
+|---|---|
+| Vecchio sito WordPress `https://www.rainmakers.it/privacy-policy/` (IP 46.105.248.129) | Informativa **non riutilizzabile**: indica come titolare "Nuvolab s.r.l. a Socio Unico, via Carducci 8, 20123 Milano" (info@nuvolab.com), cita "C.O.P. s.r.l.", "COP", il "Privacy Shield" (invalidato nel 2020) e la casella privacy@chiodiapaga.it: è un modello di terzi mai adattato. `/en/privacy-policy/` serve lo stesso testo italiano. |
+| Vecchio sito `/cookie-policy/` | 404: nessuna cookie policy. |
+| Vecchio sito, home e `/wp-json/wp/v2/pages` | Pagine: news, home, privacy-policy. Nessun dato societario nel footer. |
+| https://nuvolab.com/ (footer) | "NUVOLAB è parte di Rainmakers — Rainmakers s.r.l. a Socio Unico, via Carducci 8, 20123 Milano – Italia, P. IVA 07342210965" (P.IVA coincide con `company.vat`; indirizzo diverso dalla sede attuale → voce A). |
+| Registri pubblici (registroimprese.it e aggregatori) | Non consultabili senza accesso/CAPTCHA: non usati. |
+| Informative di Vercel, Airtable, Brevo, Supabase | Sedi dei fornitori (§9). |
+| Repository | `vercel.json` (fra1), `lib/options.ts`, `lib/crm/schema.ts`, `lib/pipeline/*`, `lib/rate-limit.ts`, `lib/crm/client-source.ts`, `components/YouTubeFacade.tsx`, `components/annotations/ReviewLoader.tsx`, `content/shared.ts`. |
