@@ -39,7 +39,22 @@ export function RainforestMap({ embed }: { embed: RainforestEmbed }) {
   useEffect(() => {
     setState('loading');
     const timer = window.setTimeout(() => setState((s) => (s === 'loading' ? 'slow' : s)), RAINFOREST_LOAD_TIMEOUT_MS);
-    return () => window.clearTimeout(timer);
+    // The redesigned embed posts {type:'irf-embed-ready'} once running (agreed with Italian Rainforest, 2026-12-17).
+    // Optional: the embed live on www may not send it yet, so the iframe `load` event still counts as loaded.
+    let origin = '';
+    try {
+      origin = new URL(embed.src).origin;
+    } catch {
+      /* relative or invalid src: no message accepted */
+    }
+    const onMessage = (event: MessageEvent) => {
+      if (origin && event.origin === origin && (event.data as { type?: unknown } | null)?.type === 'irf-embed-ready') setState('loaded');
+    };
+    window.addEventListener('message', onMessage);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('message', onMessage);
+    };
   }, [embed.src]);
 
   return (

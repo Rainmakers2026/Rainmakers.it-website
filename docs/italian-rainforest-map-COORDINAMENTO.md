@@ -139,3 +139,12 @@ Strumenti: Playwright (playwright-core con Chrome installato, fuori dal repo), c
 >    distinguere un caricamento riuscito da una pagina di errore;
 > 4. nascondere "trova la mia posizione" nell'embed (geolocation non concessa né da voi né da noi);
 > 5. mantenere l'embed utilizzabile con un iframe largo 324 px (la nostra larghezza utile su un telefono da 390 px).
+
+
+## Aggiornamento 2026-12-17 (sera) — risposta della sessione Italian Rainforest
+
+- Il nuovo embed è nella Preview IRF, in attesa dell'approvazione visiva; www invariato.
+- **Accettato:** l'embed invierà `postMessage({ type: 'irf-embed-ready' })` al genitore, senza dati. Rainmakers lo ascolta già (`RainforestMap.tsx`, controllo `event.origin` = origine dell'embed), in modo tollerante: finché www non lo invia vale l'evento `load`.
+- **Nessuna modifica necessaria:** il pulsante a mirino è "reimposta vista" (Italia intera), non usa la geolocalizzazione.
+- Altezza mobile: resta 760 px finché il redesign non è su www, poi `min(620px, 70dvh)`.
+- UTM: prefisso `rm_` adottato come proposta nel file canonico (Meta-Marketing-Automation `docs/UTM-STANDARD.md`, commit b3d4b43), in attesa di conferma del titolare.
