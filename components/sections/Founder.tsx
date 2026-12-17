@@ -41,7 +41,9 @@ export function Founder({ dict, locale }: { dict: Dictionary; locale: Locale }) 
         </div>
         <div className="founder-section__media">
           <figure className="founder-video reveal">
-            <YouTubeFacade videoId={founderProfile.videoId} title={f.video.title} play={f.video.play} locale={locale} autoplayInView />
+            <YouTubeFacade videoId={founderProfile.videoId} title={f.video.title} play={f.video.play} locale={locale} />
+            {/* click-to-load (2026-12-17, privacy before go-live): no data to YouTube/Google without a click; autoplayInView
+                returns only if the legal opinion (release plan §5 q.2) allows it */}
             <figcaption>{f.video.caption}</figcaption>
           </figure>
           <div className="founder-id reveal">
