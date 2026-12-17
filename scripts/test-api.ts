@@ -68,6 +68,34 @@ async function main() {
     }
   });
 
+  // ── Legal pages (NEXT_PUBLIC_LEGAL_DRAFT): draft outside Production, frozen published text in Production ──
+  await test('Legal draft switch: defaults (on outside Production, off in Production) and dictionaries follow it', async () => {
+    const { resolveLegalDraft } = await import('../lib/feature-switches');
+    assert.equal(resolveLegalDraft(undefined, 'production'), false);
+    assert.equal(resolveLegalDraft(undefined, 'preview'), true);
+    assert.equal(resolveLegalDraft(undefined, undefined), true);
+    assert.equal(resolveLegalDraft('on', 'production'), true);
+    assert.equal(resolveLegalDraft('off', 'preview'), false);
+    assert.equal(resolveLegalDraft('maybe', 'production'), false);
+    const { legal: itDraft } = await import('../content/it/legal');
+    const { legal: itPublished } = await import('../content/it/legal-published');
+    const { legal: enDraft } = await import('../content/en/legal');
+    const { legal: enPublished } = await import('../content/en/legal-published');
+    assert.notDeepEqual(itDraft, itPublished, 'draft and published IT texts differ');
+    assert.notDeepEqual(enDraft, enPublished, 'draft and published EN texts differ');
+    const prev = process.env.RM_LEGAL_DRAFT;
+    try {
+      process.env.RM_LEGAL_DRAFT = '0';
+      const { legalDraftEnabled } = await import('../lib/feature-switches');
+      assert.equal(legalDraftEnabled(), false);
+      process.env.RM_LEGAL_DRAFT = '1';
+      assert.equal(legalDraftEnabled(), true);
+    } finally {
+      if (prev === undefined) delete process.env.RM_LEGAL_DRAFT;
+      else process.env.RM_LEGAL_DRAFT = prev;
+    }
+  });
+
   // ── WordPress archive (NEXT_PUBLIC_WP_ARCHIVE): per-post 301s, switch, sanitizer ──
   await test('WordPress archive: switch defaults (on outside Production, off in Production, explicit values win)', async () => {
     const { resolveWpArchive } = await import('../lib/feature-switches');

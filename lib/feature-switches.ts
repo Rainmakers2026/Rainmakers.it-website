@@ -55,3 +55,14 @@ export const formsMailto = (subject: string) => `mailto:${FORMS_FALLBACK_EMAIL}?
 export const resolveWpArchive = (raw: string | undefined, vercelEnv: string | undefined) => resolveOnOff(raw, vercelEnv !== 'production');
 export const wpArchiveEnabled = () =>
   process.env.RM_WP_ARCHIVE ? process.env.RM_WP_ARCHIVE === '1' : resolveWpArchive(process.env.NEXT_PUBLIC_WP_ARCHIVE, process.env.VERCEL_ENV);
+
+/**
+ * NEXT_PUBLIC_LEGAL_DRAFT `on` | `off` (build time, RM_LEGAL_DRAFT) — which privacy / cookie text the site serves:
+ * on → the draft under legal review (content/<locale>/legal.ts, docs/legal/DOSSIER_REFERENTE_LEGALE.md); off → the
+ * frozen text already published in Production (content/<locale>/legal-published.ts). Default OFF in Production, ON
+ * elsewhere (2026-12-17): the draft keeps the BOZZA banner and pending items, so it must not reach Production before
+ * the legal validation and the owner's approval — and, being behind this switch, it no longer blocks other releases.
+ */
+export const resolveLegalDraft = (raw: string | undefined, vercelEnv: string | undefined) => resolveOnOff(raw, vercelEnv !== 'production');
+export const legalDraftEnabled = () =>
+  process.env.RM_LEGAL_DRAFT ? process.env.RM_LEGAL_DRAFT === '1' : resolveLegalDraft(process.env.NEXT_PUBLIC_LEGAL_DRAFT, process.env.VERCEL_ENV);

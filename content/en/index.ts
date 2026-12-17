@@ -14,7 +14,9 @@ import { connect } from './connect';
 import { faq } from './faq';
 import { final } from './final';
 import { footer } from './footer';
-import { legal } from './legal';
+import { legal as legalDraft } from './legal';
+import { legal as legalPublished } from './legal-published';
+import { legalDraftEnabled } from '../../lib/feature-switches';
 
 const en: Dictionary = {
   locale: 'en',
@@ -33,7 +35,8 @@ const en: Dictionary = {
   faq,
   final,
   footer,
-  legal,
+  // draft under legal review (Preview) or the frozen published text (Production): lib/feature-switches.ts
+  legal: legalDraftEnabled() ? legalDraft : legalPublished,
 };
 
 export default en;

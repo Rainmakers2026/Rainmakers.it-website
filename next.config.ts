@@ -1,6 +1,6 @@
 import type { NextConfig } from 'next';
 import { resolveRainforest } from './lib/rainforest-config';
-import { resolveForms, resolveReviewsForm, resolveWpArchive } from './lib/feature-switches';
+import { resolveForms, resolveLegalDraft, resolveReviewsForm, resolveWpArchive } from './lib/feature-switches';
 import { legacyRedirects } from './lib/legacy-redirects';
 
 const isDev = process.env.NODE_ENV !== 'production';
@@ -62,6 +62,9 @@ const nextConfig: NextConfig = {
     RM_FORMS: resolveForms(process.env.NEXT_PUBLIC_FORMS, process.env.VERCEL_ENV) ? '1' : '0',
     // WordPress archive /it/news/archivio (lib/feature-switches.ts): off in Production unless NEXT_PUBLIC_WP_ARCHIVE=on
     RM_WP_ARCHIVE: wpArchive ? '1' : '0',
+    // privacy / cookie text (lib/feature-switches.ts): draft under legal review outside Production, frozen published text in
+    // Production unless NEXT_PUBLIC_LEGAL_DRAFT=on (after the legal validation + owner approval)
+    RM_LEGAL_DRAFT: resolveLegalDraft(process.env.NEXT_PUBLIC_LEGAL_DRAFT, process.env.VERCEL_ENV) ? '1' : '0',
   },
   poweredByHeader: false,
   // trailing slashes are removed by middleware.ts (one 308), so the old WordPress URLs (/privacy-policy/) reach their
