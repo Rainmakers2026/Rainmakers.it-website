@@ -8,7 +8,7 @@ titolare (istruzione del 2026-12-17)** — il protocollo auto-deploy resta valid
 
 | Ambiente | Versione | Contenuto | Verifica |
 |---|---|---|---|
-| **Production** https://www.rainmakers.it | `85085b7` (dpl_ELPsZ3R4WJFM3WvEmKHtQHgTaQir, 21/12; rollback 335b756) | sito pubblico; cifre ecosistema da IRF PUBLIC (1123 / 975); form in fallback email; recensioni, mappa IRF, archivio WP, sync CRM, invii email spenti; firewall 429 attivo; informative = testo pubblicato con correzioni fattuali C01, C02, C05, C07, C11–C13 (21/12), BOZZA mantenuta, restano i segnaposto conservazione e garanzie extra-UE | `X-Rm-Build: 85085b7` su www |
+| **Production** https://www.rainmakers.it | `9550c78` (dpl_6cuxEBun76yXaLqvK2PBDC2ErbZH, 21/12; rollback 85085b7) | sito pubblico; cifre ecosistema da IRF PUBLIC (1123 / 975); form in fallback email; recensioni, mappa IRF, archivio WP, sync CRM, invii email spenti; firewall 429 attivo; informative = testo pubblicato con correzioni fattuali C01, C02, C05, C07, C11–C13 (21/12), BOZZA mantenuta, restano i segnaposto conservazione e garanzie extra-UE | `X-Rm-Build: 9550c78` su www |
 | **Preview** https://rainmakers-preview.vercel.app/it | `335b756` (dpl_4JWXAMBGc9JcNYMJyQnJpCXZw79w, 21/12), alias storico allineato | in più: cifre ecosistema dalla vista IRF PUBLIC (1123 / 975), bozza informative (interruttore `NEXT_PUBLIC_LEGAL_DRAFT`), archivio WordPress (30 articoli, noindex), mappa IRF ufficiale, form attivi con dati `is_test` | `npm run -s preview:verify -- --all --commit <sha>` |
 
 **Rollback Production:** `npm run release:promote -- --rollback https://rainmakers-bcl69dzw8-rainmakers3.vercel.app`
