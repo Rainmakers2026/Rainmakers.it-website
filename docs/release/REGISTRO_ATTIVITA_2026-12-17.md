@@ -8,8 +8,8 @@ titolare (istruzione del 2026-12-17)** — il protocollo auto-deploy resta valid
 
 | Ambiente | Versione | Contenuto | Verifica |
 |---|---|---|---|
-| **Production** https://www.rainmakers.it | `c625cf8` (dpl_8hTdCn7FzoFABYB7o5WAQSfoDXsm) | sito pubblico; form in fallback email; recensioni, mappa IRF, archivio WP, sync CRM, invii email spenti; firewall 429 attivo; informative = testo con segnaposto (vedi criticità) | `X-Rm-Build: c625cf8` su www |
-| **Preview** https://rainmakers-preview.vercel.app/it | `f2ccf6c` (dpl_C6xJvCxrZ8RXkchVXAurU1PxVMBD, 21/12), alias storico allineato | in più: cifre ecosistema dalla vista IRF PUBLIC (1123 / 975), bozza informative (interruttore `NEXT_PUBLIC_LEGAL_DRAFT`), archivio WordPress (30 articoli, noindex), mappa IRF ufficiale, form attivi con dati `is_test` | `npm run -s preview:verify -- --all --commit <sha>` |
+| **Production** https://www.rainmakers.it | `335b756` (dpl_6n3vP4ZRXhuYZTiUZwuCmRDsC9zJ, 21/12; rollback c625cf8) | sito pubblico; cifre ecosistema da IRF PUBLIC (1123 / 975); form in fallback email; recensioni, mappa IRF, archivio WP, sync CRM, invii email spenti; firewall 429 attivo; informative = testo con segnaposto (vedi criticità) | `X-Rm-Build: 335b756` su www |
+| **Preview** https://rainmakers-preview.vercel.app/it | `335b756` (dpl_4JWXAMBGc9JcNYMJyQnJpCXZw79w, 21/12), alias storico allineato | in più: cifre ecosistema dalla vista IRF PUBLIC (1123 / 975), bozza informative (interruttore `NEXT_PUBLIC_LEGAL_DRAFT`), archivio WordPress (30 articoli, noindex), mappa IRF ufficiale, form attivi con dati `is_test` | `npm run -s preview:verify -- --all --commit <sha>` |
 
 **Rollback Production:** `npm run release:promote -- --rollback https://rainmakers-bcl69dzw8-rainmakers3.vercel.app`
 (versione a301c70, READY) — oppure, in emergenza e fuori da Claude Code, `npx vercel promote <url> --scope rainmakers3`.
