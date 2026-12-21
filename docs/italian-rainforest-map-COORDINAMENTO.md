@@ -148,3 +148,11 @@ Strumenti: Playwright (playwright-core con Chrome installato, fuori dal repo), c
 - **Nessuna modifica necessaria:** il pulsante a mirino è "reimposta vista" (Italia intera), non usa la geolocalizzazione.
 - Altezza mobile: resta 760 px finché il redesign non è su www, poi `min(620px, 70dvh)`.
 - UTM: prefisso `rm_` adottato come proposta nel file canonico (Meta-Marketing-Automation `docs/UTM-STANDARD.md`, commit b3d4b43), in attesa di conferma del titolare.
+
+## Aggiornamento 2026-12-21 — redesign su www, adattamento Rainmakers (solo Preview)
+
+- Il nuovo embed è in Production su www.italianrainforest.org (registro IRF: rilascio del 18/12, commit con il segnale di pronto incluso).
+- Verifica sulla Preview Rainmakers (Playwright, Chrome): il messaggio `irf-embed-ready` arriva da `https://www.italianrainforest.org` in 0,5–1,6 s dall'apertura del popup su desktop, tablet e mobile; stato `loaded`, nessuno scroll orizzontale.
+- Prima della modifica, a 390×844 l'iframe era 324×760 in un popup di 760 px: il link "apri la mappa completa" restava fuori vista.
+- Applicata l'altezza concordata sotto 768 px: `min(620px, 70dvh)` (`app/globals.css`). I browser senza `dvh` scartano la regola e restano a 640 px.
+- Production Rainmakers: mappa sempre spenta (validazione legale D12 + approvazione finale).

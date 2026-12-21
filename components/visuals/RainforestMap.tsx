@@ -25,7 +25,7 @@ export const RAINFOREST_LOAD_TIMEOUT_MS = 12000;
 
 /**
  * Italian Rainforest map embedded with the official code (iframe, lazy, clipboard-write + fullscreen only, no other
- * permission): 640 px high on desktop, 760 px on phones so the map stays usable under its toolbar (audit 2026-12-10).
+ * permission): 640 px high on desktop, min(620px, 70dvh) on phones (redesigned embed live on www since 2026-12-18; was 760 px for the old toolbar).
  * Rendered only inside the Italian Rainforest popup, so nothing is loaded from Italian Rainforest until a visitor opens it.
  *
  * Outage fallback (2026-12-17), always outside the frame — the map itself is never restyled or rebuilt here: the

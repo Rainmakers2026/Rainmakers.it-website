@@ -5362,13 +5362,15 @@ html:not(.js) .netmap__spoke {
   width: 15px;
   height: 15px;
 }
-/* phones: the Italian Rainforest toolbar takes about half of a 640 px frame → 760 px keeps the map usable */
+/* phones: the redesigned Italian Rainforest embed (live on www since 2026-12-18: one bar, full-bleed map) stays usable
+   from 260 px; min(620px, 70dvh) — agreed with Italian Rainforest — keeps the "open the full map" link and the status
+   line reachable inside the popup instead of a 760 px frame filling the whole screen */
 @media (max-width: 767px) {
   .rf-map__frame {
-    min-height: 760px;
+    min-height: min(620px, 70dvh);
   }
   .rf-map__iframe {
-    height: 760px;
+    height: min(620px, 70dvh);
   }
   .logo-dialog--wide .logo-dialog__panel {
     padding-left: 12px;

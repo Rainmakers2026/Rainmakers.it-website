@@ -33,7 +33,7 @@ projection. The Rainmakers site shows the Italian Rainforest figures and map, ne
 - Where: popup of the "Italian Rainforest" card (Track record → Giveback). The iframe is mounted only when the popup is
   open: nothing is loaded from Italian Rainforest before. Component `components/visuals/RainforestMap.tsx`.
 - Code: the official embed (iframe, `loading="lazy"`, `allow="clipboard-write"`, title "Mappa Italian Rainforest" /
-  "Italian Rainforest map"), language of the page (`/it/embed/map`, `/en/embed/map`). Height 640 px, 760 px under 768 px
+  "Italian Rainforest map"), language of the page (`/it/embed/map`, `/en/embed/map`). Height 640 px, min(620px, 70dvh) under 768 px (since the redesigned embed went live on www, 2026-12-18; 760 px before)
   (the Italian Rainforest toolbar takes about half of a 640 px frame on phones). Wide popup (up to 1,080 px).
 - Fallback link under the map: "Apri la mappa completa su Italian Rainforest" → `<origin>/<locale>#map` (new tab).
 - CSP (`next.config.ts`): `frame-src` allows only YouTube nocookie, the Italian Rainforest Preview, its official domain and

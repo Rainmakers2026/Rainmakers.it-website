@@ -8,7 +8,7 @@ sitemap. Sul sito ufficiale i 32 vecchi indirizzi WordPress portano ancora tutti
 
 1. **Per ognuno dei 30 articoli** (sotto, divisi in A / B / C): pubblicare così com'è, aggiornare (una nota o un
    taglio), oppure escludere. Spunta una casella per articolo.
-2. **Per le immagini**: nessuna ha diritti d'uso verificati. Per ognuna scegli: tenerla (dopo aver chiesto il permesso
+2. **Per le immagini**: solo una ha la licenza verificata (Pixabay, A4); le altre 31 hanno diritti d'uso non verificati. Per ognuna scegli: tenerla (dopo aver chiesto il permesso
    a chi l'ha fatta), sostituirla con una copertina neutra nello stile del sito, oppure toglierla. Vedi la sezione
    "Immagini con diritti non verificati".
 3. **Per i 23 link esterni rotti**: approvare la tabella dei sostituti
@@ -40,7 +40,7 @@ pagina elenco https://rainmakers-preview.vercel.app/it/news/archivio risponde 20
 - **Marchio precedente**: quasi tutti i testi parlano di "Nuvolab" e della "Tribù". Il testo è stato lasciato com'era;
   sulla pagina è indicata la data originale. Se vuoi, una sola nota di contesto valida per tutti (da scrivere e
   approvare: non è stata scritta qui per non inventare contenuti).
-- **Diritti delle immagini**: nessuno verificato (dettagli per immagine nella sezione dedicata).
+- **Diritti delle immagini**: verificata solo la licenza di una immagine (dettagli per immagine nella sezione dedicata).
 
 Legenda delle proposte: **Pubblicare così** · **Aggiornare** (cosa) · **Escludere** (resta il redirect generico a
 `/it/news`, oppure 410 se lo decidi).
