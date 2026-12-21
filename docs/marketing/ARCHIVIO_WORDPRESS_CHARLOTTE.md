@@ -438,6 +438,9 @@ Search Console è lo strumento gratuito di Google per vedere come Google legge i
 
 ## Aggiornare le anteprime dei link su Facebook e LinkedIn (15–20 min)
 
+> **Stato 21 dicembre 2026:** fatto per /, /it, /en, /it/join, /en/join su Facebook e LinkedIn (anteprime corrette).
+> Da ripetere per gli articoli d'archivio dopo la loro pubblicazione.
+
 Quando un link viene condiviso, Facebook e LinkedIn mostrano titolo e immagine salvati nella loro memoria. Dopo un
 cambio di titolo/immagine (o dopo la pubblicazione dell'archivio) conviene forzare l'aggiornamento. Oggi le pagine
 principali usano l'immagine `rainmakers-share-it-v2.jpg` (IT) e `rainmakers-share-en-v2.jpg` (EN).
