@@ -388,6 +388,10 @@ solo una ha una fonte verificata (Pixabay, A4). Quindi **31 immagini hanno dirit
 
 ## Search Console (dopo la pubblicazione)
 
+> **Stato 21 dicembre 2026:** passi 1–3 fatti. Proprietà `https://www.rainmakers.it/` verificata con tag HTML (non
+> rimuovere `GOOGLE_SITE_VERIFICATION` da `app/[locale]/layout.tsx`), sitemap inviata, indicizzazione richiesta per le
+> 4 pagine. Resta il passo 4 (vecchi URL WordPress) fra 2–4 settimane, e i passi sull'archivio dopo la sua approvazione.
+
 Search Console è lo strumento gratuito di Google per vedere come Google legge il sito: https://search.google.com/search-console
 
 **1. Proprietà per www.rainmakers.it (10 min, una volta sola)**
