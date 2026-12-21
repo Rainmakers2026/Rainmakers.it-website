@@ -1,28 +1,37 @@
 /**
  * FROZEN copy of the legal pages served in Production since c625cf8 (2026-12-17). Used when NEXT_PUBLIC_LEGAL_DRAFT is off
  * (default in Production, lib/feature-switches.ts) so the draft in ./legal.ts (Preview) never blocks other releases.
- * Do not edit: once the legal referent validates ./legal.ts, turn the switch on in Production and delete this file.
+ * Once the legal referent validates ./legal.ts, turn the switch on in Production and delete this file.
+ * 2026-12-21 (branch legal/factual-fixes, NOT published until the owner approves): only the purely factual corrections of
+ * docs/legal/CRITICITA_INFORMATIVE_PRODUCTION.md C01, C02, C05, C07, C11, C12, C13, with the exact sentences of the
+ * Preview draft. BOZZA banner kept; retention (C03) and non-EU safeguards (C04) stay placeholders for the legal referent.
  */
 import type { LegalCopy } from '../types';
 import { PH } from '../governance';
+import { company, facts } from '../shared';
+
+const hq = facts.headquarters.value;
 
 export const legal: LegalCopy = {
   privacy: {
     title: 'Privacy policy',
     draftNotice: 'DRAFT — To be validated by legal counsel/DPO before publication. Placeholder fields must be completed.',
-    updated: `Last updated: ${PH.provided}`,
+    updated: 'Last updated: 21 December 2026',
     sections: [
       {
         title: '1. Data controller',
-        body: [`Controller: ${PH.provided}`, `Privacy contact: ${PH.provided}`],
+        body: [
+          `Controller: ${company.name}, ${hq.street}, ${hq.postalCode} ${hq.city} (${hq.province}), Italy — VAT ${company.vat}, REA ${company.rea}`,
+          `Privacy contact: ${facts.contactEmail.value}`,
+        ],
       },
       {
         title: '2. Data we collect',
         body: [
           'Data you enter in the “Connect with Rainmakers” form: first name, last name, email, company, role, profile and, if you provide them, website or LinkedIn and what you are looking for.',
           'For the newsletter: email, selected language and consent, with the subscription date and status.',
-          'Technical data: page language, campaign parameters (UTM) and IP address, used only to prevent abuse and not stored.',
-          'Aggregated, anonymous visit statistics via Vercel Web Analytics, which does not use cookies.',
+          'Technical data: page language, campaign parameters (UTM) and IP address. The IP address is not stored in the site database: it is used to prevent abuse of the forms and is processed for a limited time in the technical logs of the hosting service (Vercel).',
+          'Aggregated visit statistics via Vercel Web Analytics, which does not use cookies and does not identify individual visitors.',
         ],
       },
       {
@@ -38,6 +47,7 @@ export const legal: LegalCopy = {
         title: '5. Recipients',
         body: [
           'Authorised Rainmakers staff and providers acting as processors: Supabase (database) and Vercel (hosting).',
+          'Videos: YouTube videos are loaded from the youtube-nocookie.com domain only when you click to play them; from then on Google’s privacy policy applies.',
           'Francesco Inguscio’s articles on Substack are published by an external service subject to its own privacy policy.',
           `Hosting region and safeguards for any non-EU transfer: ${PH.provided}`,
           'Data is never sold or shared with third parties for marketing purposes.',
@@ -56,18 +66,23 @@ export const legal: LegalCopy = {
   cookies: {
     title: 'Cookie policy',
     draftNotice: 'DRAFT — To be validated by legal counsel/DPO before publication.',
-    updated: `Last updated: ${PH.provided}`,
+    updated: 'Last updated: 21 December 2026',
     sections: [
       {
         title: '1. Cookies used by this site',
         body: [
           'This site does not use profiling or advertising cookies.',
-          'Visit statistics are collected with Vercel Web Analytics in aggregated, anonymous form, without cookies and without identifying individual visitors.',
+          'Visit statistics are collected with Vercel Web Analytics in aggregated form, without cookies and without identifying individual visitors.',
+          'If you arrive from a campaign, its parameters (UTM) are kept in the browser’s session storage until you close the tab, to associate them with any request you send.',
+          'The technical cookie “rm_review” is set only for Rainmakers staff who turn on the site’s internal review mode (lasts 30 days).',
         ],
       },
       {
         title: '2. External sites',
-        body: ['Links to Italian Rainforest and other sites lead to services with their own cookie and privacy policies.'],
+        body: [
+          'YouTube videos are loaded from the youtube-nocookie.com domain only when you click to play them: before the click your browser does not contact any Google service (the preview image is served by this site).',
+          'Links to Italian Rainforest and other sites lead to services with their own cookie and privacy policies.',
+        ],
       },
       {
         title: '3. Changes',
