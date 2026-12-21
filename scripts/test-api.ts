@@ -175,7 +175,7 @@ async function main() {
     assert.ok(!bySlug('come-il-collaborative-rainmaking-aiuta-lo-sviluppo-dei-progetti-dinnovazione').html.includes('Fabrizio Bosio, Ceo'), 'A3: photo caption gone');
     assert.ok(bySlug('in-tribe-we-trust').html.includes('href="https://web.archive.org/web/20170917183820/http://crowdchicken.com/"'));
     assert.equal(bySlug('exit-coppalandini-e-crowdchicken').author, 'Redazione Rainmakers');
-    assert.equal(Object.keys(CONTEXT_NOTES).length, 7);
+    assert.equal(Object.keys(CONTEXT_NOTES).length, 8);
     // the served image copies are gone
     const { existsSync } = await import('node:fs');
     const path = await import('node:path');

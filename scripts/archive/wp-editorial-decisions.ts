@@ -134,4 +134,6 @@ export const CONTEXT_NOTES: Record<string, string> = {
   'nasce-ncode-startup-italiana-nocode-nata-da-rainmakers': 'Articolo pubblicato nel 2021: previsioni e riferimenti si riferiscono a quel periodo.',
   // C6 "dati del 2018"
   'abitare-in-sceglie-mapadore-meno-telefonate-e-piu-conversioni-dal-55-all87': dataNote(2018),
+  // B7: source note, wording approved by Charlotte on 2026-12-21 (the text cites StartupBusiness only)
+  'exit-coppalandini-e-crowdchicken': 'Il testo riporta brani di un articolo di StartupBusiness, citato come fonte.',
 };

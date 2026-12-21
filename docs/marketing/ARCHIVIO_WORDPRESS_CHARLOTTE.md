@@ -22,8 +22,8 @@ spento in Production finché non viene attivato con un passo a parte.
   testo modificato.
 - **Indicizzazione**: con l'interruttore acceso, l'elenco e i 25 articoli sono indicizzabili e nella sitemap, e ogni
   vecchio indirizzo WordPress porta (301) al proprio articolo. Con l'interruttore spento non cambia nulla.
-- **Da decidere ancora**: B7 (nota sulla fonte: il testo cita solo StartupBusiness, non EconomyUp) e C9 (il testo
-  nomina il Corriere della Sera ma senza titolo o link dell'articolo). Vedi le due schede.
+- **Decisi il 21/12/2026 (seconda risposta)**: B7 con la nota "Il testo riporta brani di un articolo di StartupBusiness,
+  citato come fonte."; C9 va bene così (la fonte, il Corriere della Sera, è già nominata nel testo).
 
 Preparato il 2026-12-17. Documento di lavoro: **non pubblica nulla**. Gli articoli storici sono visibili **solo nella
 Preview** (interruttore `RM_WP_ARCHIVE` / `NEXT_PUBLIC_WP_ARCHIVE`, spento in Production). Fino al 21/12/2026 erano
@@ -210,7 +210,7 @@ Legenda delle proposte: **Pubblicare così** · **Aggiornare** (cosa) · **Esclu
 - Immagine: `News-1-1`, ritratto di Francesco Inguscio con logo Nuvolab: materiale Nuvolab/Rainmakers, fotografo
   sconosciuto.
 - Proposta: **Aggiornare** (firma "Redazione Rainmakers"; accorciare le citazioni o indicarne chiaramente la fonte).
-- Decisione (21/12/2026): **Aggiornare** — firma "Redazione Rainmakers"; crowdchicken.com → Wayback; copertina neutra. Citazioni non tagliate. Nota sulla fonte **non aggiunta**: il testo cita solo StartupBusiness (con link), EconomyUp non compare. Da decidere se aggiungere una nota solo su StartupBusiness.
+- Decisione (21/12/2026): **Aggiornare** — firma "Redazione Rainmakers"; crowdchicken.com → Wayback; copertina neutra. Citazioni non tagliate. Nota in testa (approvata da Charlotte): "Il testo riporta brani di un articolo di StartupBusiness, citato come fonte." (EconomyUp non compare nel testo).
 
 ### B8. EXIT INSTILLA — 02/02/2021
 - Preview: https://rainmakers-preview.vercel.app/it/news/archivio/exit-instilla
@@ -328,7 +328,7 @@ Proposta generale per i C: pubblicarli in forma compatta, oppure escluderli e la
 - Problemi: rinvia al sito della Mobility Conference (oggi edizione diversa).
 - Immagine: `Inguscio_CorrieredellaSera`, **ritaglio del Corriere della Sera**: diritti dell'editore, da sostituire.
 - Proposta: **Aggiornare** (copertina neutra; citare l'articolo del Corriere come fonte testuale, senza ritaglio).
-- Decisione (21/12/2026): **Aggiornare** — copertina neutra al posto del ritaglio. Il testo cita già il Corriere della Sera ("Una riflessione del CEO di Nuvolab, Francesco Inguscio, sul Corriere della Sera", 15 dicembre 2018) ma senza titolo né link: nessun testo aggiunto.
+- Decisione (21/12/2026): **Aggiornare** — copertina neutra al posto del ritaglio. Il testo cita già il Corriere della Sera ("Una riflessione del CEO di Nuvolab, Francesco Inguscio, sul Corriere della Sera", 15 dicembre 2018) ma senza titolo né link: nessun testo aggiunto (confermato da Charlotte: va bene così).
 
 ### C10. ROUND DA 1,2 MILIONI DI EURO PER BANALE [COMUNICATO STAMPA] — 25/09/2019
 - Preview: https://rainmakers-preview.vercel.app/it/news/archivio/round-da-12-milioni-di-euro-per-banale-comunicato-stampa
@@ -365,7 +365,7 @@ Proposta generale per i C: pubblicarli in forma compatta, oppure escluderli e la
 | EXIT COPPA+LANDINI E CROWDCHICKEN: LA RASSEGNA STAMPA (27/09/2017) | https://www.rainmakers.it/2017/09/27/exit-coppalandini-e-crowdchicken-la-rassegna-stampa/ | in Preview 301 → `/it/news/archivio/exit-coppalandini-e-crowdchicken` (B7, verificato); in Production 301 → `/it/news` | duplicato della notizia B7 |
 
 - Decisione incubatori: [ ] lasciare il redirect a /it/news  [ ] 410 (contenuto ritirato)  [ ] ripubblicare
-- Decisione rassegna stampa: [ ] confermare il redirect a B7  [ ] altro: ______
+- Decisione rassegna stampa (21/12/2026): redirect a B7 confermato (proposte del documento accettate).
 
 ---
 
