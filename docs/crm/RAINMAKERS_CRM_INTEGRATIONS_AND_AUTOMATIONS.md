@@ -167,7 +167,7 @@ Flusso parallelo e indipendente dal CRM: **form → route API (runtime Node.js) 
 
 ## 11. Numeriche (Airtable master → "Cosa fa Rainmakers")
 
-Sola lettura della tabella master `tblrIdWOLLeGADUuP`, vista `viw9zAfFf5a1L1UzB` (mai le tabelle staging, mai scritture), con token distinto `AIRTABLE_MASTER_PAT(_RAINMAKERS)`. Paginazione completa, aggregati calcolati sul server, al browser solo i conteggi; cache condivisa ogni `KPI_REFRESH_HOURS` (6 h, ~16 richieste per aggiornamento) e ISR; in caso di errore restano gli ultimi valori validi (mai zeri). Aggiornamento manuale `POST /api/kpi/refresh` (Bearer `CRON_SECRET`). Dettagli: PRD §27. Verificato in Preview il 2026-12-01: 783 organizzazioni, 527 in Italia, fonte "airtable".
+Sola lettura della tabella master `tblrIdWOLLeGADUuP`, vista `viwWiCyBD2YCQ2VPk` "IRF PUBLIC" dal 2026-12-21, la stessa che pubblica Italian Rainforest (prima `viw9zAfFf5a1L1UzB`, che contava anche 28 eventi/premi esclusi da IRF; `npm run kpi:audit` resta su quella vista completa per segnalare i valori nuovi del master) (mai le tabelle staging, mai scritture), con token distinto `AIRTABLE_MASTER_PAT(_RAINMAKERS)`. Paginazione completa, aggregati calcolati sul server, al browser solo i conteggi; cache condivisa ogni `KPI_REFRESH_HOURS` (6 h, ~16 richieste per aggiornamento) e ISR; in caso di errore restano gli ultimi valori validi (mai zeri). Aggiornamento manuale `POST /api/kpi/refresh` (Bearer `CRON_SECRET`). Dettagli: PRD §27. Verificato in Preview il 2026-12-01: 783 organizzazioni, 527 in Italia, fonte "airtable".
 
 ## 12. Workflow editoriale Gocce di Innovazione → NEWS + Brevo
 

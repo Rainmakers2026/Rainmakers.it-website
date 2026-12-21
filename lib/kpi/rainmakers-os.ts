@@ -7,7 +7,7 @@ import { ACTIVE_STATUS, INACTIVE_STATUS, PLAYER_TYPES, classifyType, nameKey, pl
  * Ecosystem figures of the site, computed from the master database RAINMAKERS OS on Airtable (2026-11-30; rules aligned
  * with Italian Rainforest on 2026-12-10).
  *
- * Source (read-only): base "Rainmakers_OS_STAGING_nuovi_contatti da Supabase" → table "RAINMAKERS OS" → its view.
+ * Source (read-only): base "Rainmakers_OS_STAGING_nuovi_contatti da Supabase" → table "RAINMAKERS OS" → view "IRF PUBLIC".
  * Only that table is read: the staging tables (INNOVATE YOUR COMPANY, ACCELERATE YOUR STARTUP, JOIN THE GIVEBACK,
  * WORK WITH US) hold contacts not approved yet and are never queried.
  *
@@ -30,7 +30,10 @@ import { ACTIVE_STATUS, INACTIVE_STATUS, PLAYER_TYPES, classifyType, nameKey, pl
 
 export const KPI_TAG = 'rainmakers-os-kpi';
 
-const DEFAULTS = { base: 'appvqTL4nbC6uzOQ6', table: 'tblrIdWOLLeGADUuP', view: 'viw9zAfFf5a1L1UzB' };
+// View "IRF PUBLIC" (2026-12-21): the curated view Italian Rainforest itself publishes since 2026-12-14, so both sites show
+// the same figures (the broader view viw9zAfFf5a1L1UzB also counted 28 "Events / Prizes and Awards" rows that IRF leaves
+// out: 1151 vs 1123). The projection rules below still apply (they drop nothing from this view today).
+const DEFAULTS = { base: 'appvqTL4nbC6uzOQ6', table: 'tblrIdWOLLeGADUuP', view: 'viwWiCyBD2YCQ2VPk' };
 /** Field ids are stable when a column is renamed */
 export const FIELDS = {
   name: 'fldlLQlb8UvS1nz3f', // COMPANY NAME

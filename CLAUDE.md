@@ -29,7 +29,7 @@ Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Verce
   unknown types and INACTIVE out; duplicates once) — change both projects together; `npm run -s kpi:audit` (read-only)
   reports new MAIN TYPE / STATUS / REGION values. Map embed + Italian Rainforest URLs: `docs/italian-rainforest-map.md`
   (`NEXT_PUBLIC_RAINFOREST_URL`, Preview by default). Table `tblrIdWOLLeGADUuP` of base `appvqTL4nbC6uzOQ6`, its view
-  `viw9zAfFf5a1L1UzB`; never the staging tables. Shared cache, refresh every `KPI_REFRESH_HOURS` (default 6) with ISR on
+  `viwWiCyBD2YCQ2VPk` ("IRF PUBLIC", the one Italian Rainforest publishes; since 2026-12-21); never the staging tables. Shared cache, refresh every `KPI_REFRESH_HOURS` (default 6) with ISR on
   the home page; on errors the last valid figures (or the dated snapshot in `content/shared.ts`) stay — never zeros.
   Manual refresh: `POST /api/kpi/refresh` with `Authorization: Bearer $CRON_SECRET` (reads Airtable first, drops the
   cache only on success). `data-kpi-source` on `<main>` tells whether a page was built from "airtable" or the "snapshot".

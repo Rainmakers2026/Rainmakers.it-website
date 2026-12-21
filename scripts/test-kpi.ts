@@ -189,7 +189,7 @@ async function main() {
     for (const c of calls) {
       const u = new URL(c.url);
       assert.equal(u.pathname, '/v0/appvqTL4nbC6uzOQ6/tblrIdWOLLeGADUuP', 'RAINMAKERS OS table only');
-      assert.equal(u.searchParams.get('view'), 'viw9zAfFf5a1L1UzB');
+      assert.equal(u.searchParams.get('view'), 'viwWiCyBD2YCQ2VPk', 'the IRF PUBLIC view, as Italian Rainforest');
       assert.deepEqual(u.searchParams.getAll('fields[]').sort(), Object.values(FIELDS).sort());
       assert.equal(u.searchParams.get('filterByFormula'), "NOT({COMPANY NAME} = '')");
       assert.equal(c.method, 'GET', 'never writes');
