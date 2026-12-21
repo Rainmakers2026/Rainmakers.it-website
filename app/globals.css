@@ -2304,13 +2304,74 @@ html:not(.js) .netmap__spoke {
     color: var(--text-muted);
     font-size: var(--fs-small);
   }
-  .archive-article__cover {
-    margin: 0 0 32px;
-  }
-  .archive-article__cover img {
+  /* neutral cover of every archive article (components/archive/ArchiveCover.tsx): no WordPress image since 2026-12-21 */
+  .archive-cover {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-rows: 1fr auto;
+    align-items: start;
+    gap: 12px 16px;
     width: 100%;
-    height: auto;
+    aspect-ratio: 1200 / 630;
+    overflow: hidden;
+    padding: clamp(20px, 4vw, 40px);
+    border: 1px solid var(--line);
     border-radius: var(--radius);
+    background:
+      radial-gradient(circle at 88% 12%, rgba(123, 146, 232, 0.38), transparent 52%),
+      radial-gradient(circle at 8% 100%, rgba(37, 150, 190, 0.28), transparent 48%),
+      linear-gradient(135deg, var(--bg-raised) 0%, var(--bg-deep) 100%);
+  }
+  .archive-cover__mark {
+    grid-row: 1;
+    grid-column: 1;
+    width: clamp(44px, 7vw, 72px);
+    height: auto;
+  }
+  .archive-cover__label {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    color: var(--text-muted);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .archive-cover__year {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: end;
+    background: var(--grad-brand);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: clamp(3.5rem, 2rem + 7vw, 7.5rem);
+    font-weight: 700;
+    line-height: 0.9;
+    letter-spacing: -0.03em;
+  }
+  .archive-cover--small {
+    aspect-ratio: 16 / 7;
+    padding: 16px 18px;
+    border-radius: var(--radius-sm);
+  }
+  .archive-cover--small .archive-cover__mark {
+    width: 32px;
+  }
+  .archive-cover--small .archive-cover__label {
+    font-size: 0.75rem;
+  }
+  .archive-cover--small .archive-cover__year {
+    font-size: clamp(2.25rem, 1.6rem + 2vw, 3rem);
+  }
+  .archive-article .archive-cover {
+    margin: 0 0 28px;
+  }
+  .archive-article__context {
+    margin: 0 0 24px;
+    color: var(--text-muted);
   }
   .archive-article__body {
     overflow-wrap: anywhere;

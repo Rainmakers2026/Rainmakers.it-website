@@ -112,8 +112,8 @@ async function main() {
     const { WP_ARCHIVE_POSTS } = await import('../content/archive/wp-posts');
     const { WP_ARCHIVE_REDIRECTS, WP_ARCHIVE_RETIRED } = await import('../content/archive/wp-redirects');
     const slugs = new Set(WP_ARCHIVE_POSTS.map((p) => p.slug));
-    assert.equal(WP_ARCHIVE_POSTS.length, 30);
-    assert.equal(WP_ARCHIVE_REDIRECTS.length, 31); // 30 posts + the duplicate → its twin
+    assert.equal(WP_ARCHIVE_POSTS.length, 25); // 30 prepared − 5 excluded on 2026-12-21
+    assert.equal(WP_ARCHIVE_REDIRECTS.length, 26); // 25 posts + the duplicate → its twin
     const specific = archiveRedirects();
     for (const r of specific) {
       assert.equal(r.statusCode, 301, r.source);
@@ -134,6 +134,75 @@ async function main() {
     assert.ok(generic >= specific.length, 'per-post rules before the dated-post rule');
     // every published post has its old path covered, in the generated data the page reads
     for (const p of WP_ARCHIVE_POSTS) assert.ok(specific.some((r) => r.source === p.oldPath && r.destination.endsWith(`/${p.slug}`)), p.slug);
+    // switch off: no per-article rule at all (Production unchanged)
+    for (const p of WP_ARCHIVE_POSTS) assert.ok(!legacyRedirects(false).some((r) => r.source === p.oldPath), `${p.slug}: no specific 301 when off`);
+  });
+
+  await test('WordPress archive: editorial decisions of 2026-12-21 (5 excluded, no image, links, tracking, notes, author)', async () => {
+    const { WP_ARCHIVE_POSTS } = await import('../content/archive/wp-posts');
+    const { WP_ARCHIVE_REDIRECTS, WP_ARCHIVE_EXCLUDED } = await import('../content/archive/wp-redirects');
+    const { archiveRedirects, legacyRedirects } = await import('../lib/legacy-redirects');
+    const { EXCLUDED, BROKEN_LINKS_2026_12_17, CONTEXT_NOTES } = await import('./archive/wp-editorial-decisions');
+    const excludedSlugs = Object.keys(EXCLUDED);
+    assert.equal(excludedSlugs.length, 5);
+    assert.deepEqual(Object.values(EXCLUDED).sort(), ['C1', 'C3', 'C5', 'C7', 'C8']);
+    assert.equal(WP_ARCHIVE_EXCLUDED.length, 5);
+    for (const slug of excludedSlugs) {
+      assert.ok(!WP_ARCHIVE_POSTS.some((p) => p.slug === slug), `${slug}: no page`);
+      assert.ok(!WP_ARCHIVE_REDIRECTS.some((r) => r.slug === slug || r.source.endsWith(`/${slug}`)), `${slug}: no specific 301`);
+      assert.ok(WP_ARCHIVE_EXCLUDED.some((s) => s.endsWith(`/${slug}`)), `${slug}: listed as excluded`);
+      for (const p of WP_ARCHIVE_POSTS) assert.ok(!p.html.includes(`/archivio/${slug}"`), `${p.slug} links ${slug}`);
+    }
+    // excluded old URLs fall through to the generic dated-post rule → /it/news, switch on or off
+    const generic = legacyRedirects(true).find((r) => r.source.startsWith('/:year(\\d{4})/:month(\\d{2})/:day'));
+    assert.equal(generic?.destination, '/it/news');
+    for (const s of WP_ARCHIVE_EXCLUDED) assert.ok(!archiveRedirects().some((r) => r.source === s), s);
+    const removedUrls = BROKEN_LINKS_2026_12_17.map((u) => u.replace(/&/g, '&amp;'));
+    for (const p of WP_ARCHIVE_POSTS) {
+      assert.ok(!('image' in p), `${p.slug}: no WordPress image field`);
+      assert.ok(!/<img\b|<figure>\s*<\/figure>/i.test(p.html), `${p.slug}: <img> in body`);
+      assert.ok(!p.html.includes('/archive/wp/'), `${p.slug}: /archive/wp/ reference`);
+      // wp-content is allowed only inside a Wayback copy URL (web.archive.org/web/<ts>/https://nuvolab.com/wp-content/…)
+      assert.ok(!/wp-content/i.test(p.html.replace(/https:\/\/web\.archive\.org\/web\/\d+\/[^"]+/g, '')), `${p.slug}: wp-content reference`);
+      for (const u of removedUrls) assert.ok(!p.html.includes(`href="${u}"`), `${p.slug}: broken link left ${u}`);
+      assert.ok(!/[?&](?:amp;)?(?:__cft__|__tn__|__eep__|fbclid)/.test(p.html), `${p.slug}: tracking parameter left`);
+      assert.ok(!['admin_rainmakers', 'admin'].includes(p.author), `${p.slug}: generic author`);
+      assert.equal(p.contextNote, CONTEXT_NOTES[p.slug] ?? null, p.slug);
+    }
+    const bySlug = (s: string) => WP_ARCHIVE_POSTS.find((p) => p.slug === s)!;
+    assert.ok(bySlug('exit-instilla').html.includes('href="https://www.facebook.com/instilla/"'));
+    assert.ok(bySlug('come-il-collaborative-rainmaking-aiuta-lo-sviluppo-dei-progetti-dinnovazione').html.includes('contattaci qui.'), 'A3: text kept');
+    assert.ok(!bySlug('come-il-collaborative-rainmaking-aiuta-lo-sviluppo-dei-progetti-dinnovazione').html.includes('Fabrizio Bosio, Ceo'), 'A3: photo caption gone');
+    assert.ok(bySlug('in-tribe-we-trust').html.includes('href="https://web.archive.org/web/20170917183820/http://crowdchicken.com/"'));
+    assert.equal(bySlug('exit-coppalandini-e-crowdchicken').author, 'Redazione Rainmakers');
+    assert.equal(Object.keys(CONTEXT_NOTES).length, 7);
+    // the served image copies are gone
+    const { existsSync } = await import('node:fs');
+    const path = await import('node:path');
+    assert.ok(!existsSync(path.resolve(process.cwd(), 'public', 'archive', 'wp')), 'public/archive/wp deleted');
+  });
+
+  await test('WordPress archive: sitemap lists the archive (list + 25 articles) only with the switch on', async () => {
+    const prev = process.env.RM_WP_ARCHIVE;
+    const { default: sitemap } = await import('../app/sitemap');
+    const { site } = await import('../content/shared');
+    try {
+      process.env.RM_WP_ARCHIVE = '0';
+      const off = sitemap().map((e) => e.url);
+      assert.ok(!off.some((u) => u.includes('/archivio')), 'off: no archive URL');
+      assert.equal(off.length, 4);
+      process.env.RM_WP_ARCHIVE = '1';
+      const on = sitemap().map((e) => e.url);
+      const archive = on.filter((u) => u.includes('/it/news/archivio'));
+      assert.equal(archive.length, 26);
+      assert.ok(on.includes(`${site.url}/it/news/archivio`));
+      assert.ok(on.includes(`${site.url}/it/news/archivio/in-tribe-we-trust`));
+      assert.ok(!on.some((u) => u.endsWith('/zanzexvi')));
+      assert.deepEqual(on.filter((u) => !u.includes('/archivio')), off);
+    } finally {
+      if (prev === undefined) delete process.env.RM_WP_ARCHIVE;
+      else process.env.RM_WP_ARCHIVE = prev;
+    }
   });
 
   await test('WordPress archive: sanitizer strips script/style/iframe, on* and style attributes, unsafe URLs', async () => {
@@ -167,7 +236,6 @@ async function main() {
       }
       assert.ok(!/rainmakers\.it\/\d{4}\/\d{2}\/\d{2}\//.test(p.html), `${p.slug}: old dated link left`);
       assert.ok(!/wp-content\/uploads/.test(p.html.replace(/https?:\/\/(?!www\.rainmakers\.it|rainmakers\.it)[^"]+/g, '')), `${p.slug}: old image left`);
-      if (p.image) assert.match(p.image.src, /^\/archive\/wp\/[\w.-]+\.webp$/);
     }
   });
 

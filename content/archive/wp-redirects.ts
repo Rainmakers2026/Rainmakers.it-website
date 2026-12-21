@@ -20,10 +20,6 @@ export const WP_ARCHIVE_REDIRECTS: WpArchiveRedirect[] = [
     "slug": "in-tribe-we-trust"
   },
   {
-    "source": "/2017/06/07/zanzexvi",
-    "slug": "zanzexvi"
-  },
-  {
     "source": "/2017/07/01/this-is-not-a-new-tribes-startup",
     "slug": "this-is-not-a-new-tribes-startup"
   },
@@ -40,10 +36,6 @@ export const WP_ARCHIVE_REDIRECTS: WpArchiveRedirect[] = [
     "slug": "exit-coppalandini-e-crowdchicken"
   },
   {
-    "source": "/2018/01/10/mce4x4-2018-le-startup-che-innovano-la-mobilita-incontrano-le-corporate",
-    "slug": "mce4x4-2018-le-startup-che-innovano-la-mobilita-incontrano-le-corporate"
-  },
-  {
     "source": "/2018/02/02/this-is-not-a-round",
     "slug": "this-is-not-a-round"
   },
@@ -56,20 +48,8 @@ export const WP_ARCHIVE_REDIRECTS: WpArchiveRedirect[] = [
     "slug": "mapadore-round-dinvestimento-di-1-milione-per-gartner-e-al-top-mondiale-fra-le-soluzioni-per-ottimizzare-le-vendite"
   },
   {
-    "source": "/2018/06/08/un-anno-di-zanze-xvi-losteria-moderna-dove-la-cucina-stellata-sposa-la-tecnologia",
-    "slug": "un-anno-di-zanze-xvi-losteria-moderna-dove-la-cucina-stellata-sposa-la-tecnologia"
-  },
-  {
     "source": "/2018/07/03/abitare-in-sceglie-mapadore-meno-telefonate-e-piu-conversioni-dal-55-all87",
     "slug": "abitare-in-sceglie-mapadore-meno-telefonate-e-piu-conversioni-dal-55-all87"
-  },
-  {
-    "source": "/2018/09/12/nuvolab-investe-in-dis-primo-progetto-fashiontech-della-tribu-e-lancio-del-crowdfunding-su-mamacrowd",
-    "slug": "nuvolab-investe-in-dis-primo-progetto-fashiontech-della-tribu-e-lancio-del-crowdfunding-su-mamacrowd"
-  },
-  {
-    "source": "/2018/11/21/design-italian-shoes-crowdfunding-di-successo-raccolto-il-264-dellobiettivo-e-lancia-la-partnership-con-mamacrowd",
-    "slug": "design-italian-shoes-crowdfunding-di-successo-raccolto-il-264-dellobiettivo-e-lancia-la-partnership-con-mamacrowd"
   },
   {
     "source": "/2018/12/18/le-startup-faticano-a-trovare-risposte",
@@ -132,4 +112,13 @@ export const WP_ARCHIVE_REDIRECTS: WpArchiveRedirect[] = [
 /** old posts not republished (MIGRATION_PLAN.md priority D): they keep the generic 301 → /it/news */
 export const WP_ARCHIVE_RETIRED: string[] = [
   "/2017/02/01/incubatori-certificati-con-lobbligo-di-metratura-a-500mq-il-mise-certifica-la-sua-visione-superficiale-del-mondo-startup"
+];
+
+/** articles excluded by the editorial decisions of 2026-12-21: they keep the generic 301 → /it/news */
+export const WP_ARCHIVE_EXCLUDED: string[] = [
+  "/2017/06/07/zanzexvi",
+  "/2018/01/10/mce4x4-2018-le-startup-che-innovano-la-mobilita-incontrano-le-corporate",
+  "/2018/06/08/un-anno-di-zanze-xvi-losteria-moderna-dove-la-cucina-stellata-sposa-la-tecnologia",
+  "/2018/09/12/nuvolab-investe-in-dis-primo-progetto-fashiontech-della-tribu-e-lancio-del-crowdfunding-su-mamacrowd",
+  "/2018/11/21/design-italian-shoes-crowdfunding-di-successo-raccolto-il-264-dellobiettivo-e-lancia-la-partnership-con-mamacrowd"
 ];

@@ -7,10 +7,12 @@ import { buildMetadata, localeUrl } from '@/lib/seo';
 import { archiveByYear, archivePosts, formatArchiveDate } from '@/lib/archive/posts';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { ArchiveCover } from '@/components/archive/ArchiveCover';
 
 /**
  * Archive of the historical WordPress articles (2016–2021), Italian only: /en/news/archivio is a 404 (no untranslated
- * content). Only with NEXT_PUBLIC_WP_ARCHIVE on (Preview); noindex and out of the sitemap until the editorial approval.
+ * content). Only with NEXT_PUBLIC_WP_ARCHIVE on; then indexable (editorial approval of 2026-12-21; noindex outside
+ * Production through buildMetadata) and in app/sitemap.ts.
  */
 const PATH = '/news/archivio';
 
@@ -22,7 +24,6 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     description: 'Gli articoli pubblicati sul precedente sito Rainmakers tra il 2016 e il 2021, con la loro data originale.',
     // Italian only: canonical to itself, no EN alternate
     alternates: { canonical: localeUrl('it', PATH) },
-    robots: { index: false, follow: true },
   });
 }
 
@@ -57,6 +58,7 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
               <div className="news__grid">
                 {posts.map((p) => (
                   <article className="news-card" key={p.slug}>
+                    <ArchiveCover year={year} size="small" />
                     <h3>
                       <Link href={`/it/news/archivio/${p.slug}`}>{p.title}</Link>
                     </h3>

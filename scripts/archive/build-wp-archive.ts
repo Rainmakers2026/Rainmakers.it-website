@@ -2,30 +2,40 @@
  * WordPress archive generator: content-archive/wordpress (posts.json + images/ + MIGRATION_PLAN.md, read-only export of
  * the old site) → the files the site reads, committed to Git (content-archive/ itself is never deployed):
  *
- *   content/archive/wp-posts.ts      the 30 republishable articles (priorities A/B/C), cleaned + sanitised HTML
- *   content/archive/wp-redirects.ts  old dated path → archive slug (D duplicate → its twin; D retired post left out)
- *   public/archive/wp/*.webp         the images used, max 1200 px wide, WebP q80 (animated GIFs stay animated)
+ *   content/archive/wp-posts.ts      the 25 published articles (priorities A/B/C), cleaned + sanitised HTML
+ *   content/archive/wp-redirects.ts  old dated path → archive slug (D duplicate → its twin; D retired post and the
+ *                                    excluded articles left out: they keep the generic 301 → /it/news)
  *   content-archive/wordpress/PREPARATION_REPORT.md   per-article report for the editorial review
  *
- * Text is kept verbatim: only markup is cleaned (lib/archive/sanitize-html.ts), links to the old domain are pointed at
- * the archive pages, images at the local copies. The pages stay behind NEXT_PUBLIC_WP_ARCHIVE (lib/feature-switches.ts).
+ * Editorial decisions of 2026-12-21 (scripts/archive/wp-editorial-decisions.ts): 5 articles excluded, no WordPress
+ * image (neutral cover on the site; images and figures in the text removed, public/archive/wp/ deleted), broken links
+ * replaced / unlinked, Facebook tracking parameters removed, context notes, "Redazione Rainmakers" for generic authors.
+ * Text is otherwise verbatim: only markup is cleaned (lib/archive/sanitize-html.ts), links to the old domain are pointed
+ * at the archive pages. The pages stay behind NEXT_PUBLIC_WP_ARCHIVE (lib/feature-switches.ts).
  *
  * Run: npm run -s archive:build            (add -- --check-links to HEAD-check the external links, 5 s each)
  */
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import sharp from 'sharp';
 import { decodeEntities, htmlToText, sanitizeHtml, type LinkRewrite } from '../../lib/archive/sanitize-html';
-import type { ArchivePriority, WpArchiveImage, WpArchivePost, WpArchiveRedirect } from '../../content/archive/types';
+import type { ArchivePriority, WpArchivePost, WpArchiveRedirect } from '../../content/archive/types';
 import { EDITORIAL_NOTES } from './wp-archive-notes';
+import {
+  CONTEXT_NOTES,
+  DECISIONS_DATE,
+  EDITORIAL_AUTHOR,
+  EXCLUDED,
+  GENERIC_AUTHORS,
+  LINK_REPLACEMENTS,
+  WORDPRESS_IMAGES_ALLOWED,
+  isTrackingParam,
+} from './wp-editorial-decisions';
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const SRC = path.join(ROOT, 'content-archive', 'wordpress');
-const OUT_IMG_DIR = path.join(ROOT, 'public', 'archive', 'wp');
-const OUT_IMG_URL = '/archive/wp';
+/** WebP copies served until 2026-12-21: deleted (images with unverified rights must not stay publicly reachable) */
+const OLD_IMG_DIR = path.join(ROOT, 'public', 'archive', 'wp');
 const ARCHIVE_URL = '/it/news/archivio';
-const MAX_WIDTH = 1200;
 const CHECK_LINKS = process.argv.includes('--check-links');
 
 interface RawPost {
@@ -81,26 +91,21 @@ function normaliseHeadings(html: string) {
   return html.replace(/<(\/?)h([1-6])\b/gi, (_, slash: string, n: string) => `<${slash}h${Math.min(4, Math.max(2, Number(n) - offset))}`);
 }
 
-async function convertImage(archived: string, cache: Map<string, WpArchiveImage>) {
-  const hit = cache.get(archived);
-  if (hit) return hit;
-  const input = path.join(SRC, archived);
-  const base = path.basename(archived).replace(/\.[^.]+$/, '');
-  const animated = /\.gif$/i.test(archived);
-  const output = path.join(OUT_IMG_DIR, `${base}.webp`);
-  const info = await sharp(input, { animated })
-    .rotate()
-    .resize({ width: MAX_WIDTH, withoutEnlargement: true })
-    .webp({ quality: 80, effort: 5 })
-    .toFile(output);
-  // animated: info.height is the height of the whole strip of frames; metadata() of the file reads one frame
-  const meta = await sharp(output).metadata();
-  const img: WpArchiveImage = { src: `${OUT_IMG_URL}/${base}.webp`, width: meta.width ?? info.width, height: meta.height ?? info.height, alt: '' };
-  cache.set(archived, img);
-  return img;
+/** figures with an image (and their caption, which describes it) and any other image: removed (no WordPress image) */
+function removeImages(html: string) {
+  if (WORDPRESS_IMAGES_ALLOWED) return html;
+  return html.replace(/<figure\b[^>]*>[\s\S]*?<\/figure>/gi, (fig) => (/<img\b/i.test(fig) ? '' : fig)).replace(/<img\b[^>]*>/gi, '');
 }
 
-type LinkStat = { rewritten: number; external: Set<string>; footnotes: number };
+/** href without the Facebook click-tracking parameters (__cft__[0], __tn__, __eep__, fbclid) */
+function stripTracking(href: string) {
+  if (!/[?&](?:__|fbclid=)/.test(href)) return href;
+  const url = new URL(href);
+  for (const name of [...url.searchParams.keys()]) if (isTrackingParam(name)) url.searchParams.delete(name);
+  return url.href;
+}
+
+type LinkStat = { rewritten: number; external: Set<string>; footnotes: number; replaced: number; unlinked: number; tracking: number };
 
 async function main() {
   const { posts } = JSON.parse(await readFile(path.join(SRC, 'posts.json'), 'utf8')) as { posts: RawPost[] };
@@ -108,16 +113,20 @@ async function main() {
   const missing = posts.filter((p) => !plan.has(p.slug)).map((p) => p.slug);
   if (missing.length) throw new Error(`not in MIGRATION_PLAN.md: ${missing.join(', ')}`);
 
-  const published = posts.filter((p) => plan.get(p.slug)!.priority !== 'D');
+  const unknownExcluded = Object.keys(EXCLUDED).filter((slug) => !posts.some((p) => p.slug === slug));
+  if (unknownExcluded.length) throw new Error(`excluded slug not in posts.json: ${unknownExcluded.join(', ')}`);
+  const published = posts.filter((p) => plan.get(p.slug)!.priority !== 'D' && !(p.slug in EXCLUDED));
   const publishedSlugs = new Set(published.map((p) => p.slug));
 
   // old dated path → archive slug: every published post, plus D duplicates pointing at their twin
   const redirects: WpArchiveRedirect[] = [];
   const retired: string[] = [];
+  const excluded: string[] = [];
   const slugTarget = new Map<string, string>();
-  for (const p of posts) {
+  for (const p of [...posts].sort((a, b) => a.date.localeCompare(b.date))) {
     const row = plan.get(p.slug)!;
-    if (row.priority !== 'D') slugTarget.set(p.slug, p.slug);
+    if (p.slug in EXCLUDED) excluded.push(stripSlash(p.path));
+    else if (row.priority !== 'D') slugTarget.set(p.slug, p.slug);
     else {
       const twin = row.destination.match(/\/it\/news\/archivio\/([a-z0-9-]+)/)?.[1];
       if (twin && publishedSlugs.has(twin)) slugTarget.set(p.slug, twin);
@@ -129,48 +138,39 @@ async function main() {
     if (target) redirects.push({ source: stripSlash(p.path), slug: target });
   }
 
-  // archived copy of every image URL of the old site
-  const archivedByUrl = new Map<string, string>();
-  for (const p of posts) {
-    if (p.featured_image?.archived) archivedByUrl.set(p.featured_image.url, p.featured_image.archived);
-    for (const i of p.inline_images) archivedByUrl.set(i.url, i.archived);
-  }
-  const imageKey = (u: string) => u.replace(/^https?:\/\/(www\.)?rainmakers\.it/i, '');
-  const archivedByPath = new Map([...archivedByUrl].map(([u, a]) => [imageKey(u), a]));
-
-  await rm(OUT_IMG_DIR, { recursive: true, force: true });
-  await mkdir(OUT_IMG_DIR, { recursive: true });
-  const cache = new Map<string, WpArchiveImage>();
+  // no image is generated any more: remove the copies served until 2026-12-21
+  await rm(OLD_IMG_DIR, { recursive: true, force: true });
+  const usedReplacements = new Set<string>();
 
   const out: WpArchivePost[] = [];
-  const stats = new Map<string, { images: number; links: LinkStat; embedsRemoved: number; issues: string[] }>();
+  const stats = new Map<string, { imagesRemoved: number; links: LinkStat; embedsRemoved: number; issues: string[] }>();
 
   for (const p of published) {
-    const link: LinkStat = { rewritten: 0, external: new Set(), footnotes: 0 };
+    const link: LinkStat = { rewritten: 0, external: new Set(), footnotes: 0, replaced: 0, unlinked: 0, tracking: 0 };
     const issues: string[] = [];
-    const usedImages: string[] = [];
+    const imagesRemoved = (p.content_html.match(/<img\b/gi) ?? []).length + (p.featured_image ? 1 : 0);
+    const content = removeImages(p.content_html);
 
-    // images used in the text: convert first (the sanitizer callback is synchronous)
-    const inlineSrcs = [...p.content_html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/gi)].map((m) => decodeEntities(m[1]));
-    const inline = new Map<string, WpArchiveImage>();
-    for (const src of inlineSrcs) {
-      const archived = archivedByPath.get(imageKey(src));
-      if (!archived) {
-        issues.push(`immagine nel testo senza copia locale, rimossa: ${src}`);
-        continue;
+    const rewriteHref = (raw: string): LinkRewrite | string | null => {
+      // editorial decisions first: broken links replaced or unlinked (text kept), tracking parameters removed
+      if (raw in LINK_REPLACEMENTS) {
+        usedReplacements.add(raw);
+        const replacement = LINK_REPLACEMENTS[raw];
+        if (replacement === null) {
+          link.unlinked++;
+          return null;
+        }
+        link.replaced++;
+        link.external.add(replacement);
+        return replacement;
       }
-      inline.set(src, await convertImage(archived, cache));
-      usedImages.push(archived);
-    }
-    // links to image files of the old site
-    const linkedUploads = new Map<string, string>();
-    for (const m of p.content_html.matchAll(/<a\b[^>]*\bhref="([^"]+)"/gi)) {
-      const href = decodeEntities(m[1]);
-      const archived = archivedByPath.get(imageKey(href));
-      if (archived && /rainmakers\.it\/wp-content\//i.test(href)) linkedUploads.set(href, (await convertImage(archived, cache)).src);
-    }
-
-    const rewriteHref = (href: string): LinkRewrite | string | null => {
+      let href = raw;
+      try {
+        href = stripTracking(raw);
+      } catch {
+        /* invalid URL: handled below */
+      }
+      if (href !== raw) link.tracking++;
       let url: URL;
       try {
         url = new URL(href, 'https://www.rainmakers.it/');
@@ -188,16 +188,19 @@ async function main() {
         return { href: `#${ftn[1]}${ftn[2]}`, id: `${back}${ftn[2]}` };
       }
       if (/^(www\.)?rainmakers\.it$/i.test(url.hostname)) {
-        const local = linkedUploads.get(href);
-        if (local) {
-          link.rewritten++;
-          return local;
+        if (/^\/wp-content\//i.test(url.pathname)) {
+          issues.push(`link a un file del vecchio sito rimosso: ${href}`);
+          return null;
         }
         const dated = stripSlash(url.pathname).match(/^\/\d{4}\/\d{2}\/\d{2}\/([^/]+)$/);
         const target = dated && slugTarget.get(dated[1]);
         if (target) {
           link.rewritten++;
           return `${ARCHIVE_URL}/${target}`;
+        }
+        if (dated) {
+          issues.push(`link a un articolo non ripubblicato → /it/news: ${href}`);
+          return '/it/news';
         }
         if (url.pathname === '/' || url.pathname === '') {
           link.rewritten++;
@@ -210,16 +213,10 @@ async function main() {
       link.external.add(url.href);
       return href;
     };
-    const rewriteSrc = (src: string) => inline.get(decodeEntities(src)) ?? null;
+    const rewriteSrc = () => null;
 
-    const embedsRemoved = (p.content_html.match(/<iframe\b/gi) ?? []).length;
-    const html = sanitizeHtml(normaliseHeadings(p.content_html), { rewriteHref, rewriteSrc });
-
-    let image: WpArchiveImage | null = null;
-    if (p.featured_image?.archived && existsSync(path.join(SRC, p.featured_image.archived))) {
-      image = { ...(await convertImage(p.featured_image.archived, cache)), alt: decodeEntities(p.featured_image.alt ?? '').trim() };
-      usedImages.unshift(p.featured_image.archived);
-    } else if (p.featured_image) issues.push('immagine in evidenza senza copia locale');
+    const embedsRemoved = (content.match(/<iframe\b/gi) ?? []).length;
+    const html = sanitizeHtml(normaliseHeadings(content), { rewriteHref, rewriteSrc });
 
     const title = decodeEntities(p.title).trim();
     const excerpt = excerptText(p.excerpt);
@@ -235,14 +232,18 @@ async function main() {
       excerpt,
       seoTitle,
       seoDescription,
-      author: p.author.display_name,
+      author: GENERIC_AUTHORS.has(p.author.display_name) ? EDITORIAL_AUTHOR : p.author.display_name,
       priority: plan.get(p.slug)!.priority as ArchivePriority,
-      image,
+      contextNote: CONTEXT_NOTES[p.slug] ?? null,
       html,
       words: p.words,
     });
-    stats.set(p.slug, { images: usedImages.length, links: link, embedsRemoved, issues });
+    stats.set(p.slug, { imagesRemoved, links: link, embedsRemoved, issues });
   }
+  const unusedNotes = Object.keys(CONTEXT_NOTES).filter((slug) => !out.some((o) => o.slug === slug));
+  if (unusedNotes.length) throw new Error(`context note for an unpublished slug: ${unusedNotes.join(', ')}`);
+  const unusedLinks = Object.keys(LINK_REPLACEMENTS).filter((u) => !usedReplacements.has(u));
+  if (unusedLinks.length) throw new Error(`link replacement never applied (check the exact href): ${unusedLinks.join(', ')}`);
   out.sort((a, b) => b.date.localeCompare(a.date) || a.slug.localeCompare(b.slug));
 
   const header = '// GENERATED by scripts/archive/build-wp-archive.ts from content-archive/wordpress — do not edit by hand.\n';
@@ -256,7 +257,9 @@ async function main() {
       `/** old dated path → archive slug (the 301s are built in lib/legacy-redirects.ts, only when the archive switch is on) */\n` +
       `export const WP_ARCHIVE_REDIRECTS: WpArchiveRedirect[] = ${JSON.stringify(redirects, null, 2)};\n\n` +
       `/** old posts not republished (MIGRATION_PLAN.md priority D): they keep the generic 301 → /it/news */\n` +
-      `export const WP_ARCHIVE_RETIRED: string[] = ${JSON.stringify(retired, null, 2)};\n`,
+      `export const WP_ARCHIVE_RETIRED: string[] = ${JSON.stringify(retired, null, 2)};\n\n` +
+      `/** articles excluded by the editorial decisions of ${DECISIONS_DATE}: they keep the generic 301 → /it/news */\n` +
+      `export const WP_ARCHIVE_EXCLUDED: string[] = ${JSON.stringify(excluded, null, 2)};\n`,
   );
 
   // ── optional: HEAD check of the external links (5 s each, 8 at a time) ──
@@ -271,7 +274,7 @@ async function main() {
   }
 
   await writeFile(path.join(SRC, 'PREPARATION_REPORT.md'), report(out, posts, plan, slugTarget, stats, linkResults));
-  console.log(`archive: ${out.length} articles, ${redirects.length} redirects, ${retired.length} retired, ${cache.size} images${CHECK_LINKS ? `, ${linkResults.size} links checked` : ''}`);
+  console.log(`archive: ${out.length} articles, ${redirects.length} redirects, ${retired.length} retired, ${excluded.length} excluded, ${usedReplacements.size} link decisions applied${CHECK_LINKS ? `, ${linkResults.size} links checked` : ''}`);
 }
 
 /** "ok" | "rotto (404)" | "non verificabile (403)" … */
@@ -294,7 +297,7 @@ function report(
   posts: RawPost[],
   plan: Map<string, { priority: string; destination: string }>,
   slugTarget: Map<string, string>,
-  stats: Map<string, { images: number; links: LinkStat; embedsRemoved: number; issues: string[] }>,
+  stats: Map<string, { imagesRemoved: number; links: LinkStat; embedsRemoved: number; issues: string[] }>,
   linkResults: Map<string, string>,
 ) {
   const rows = [...posts].sort((a, b) => a.date.localeCompare(b.date));
@@ -302,43 +305,51 @@ function report(
   const lines: string[] = [];
   lines.push('# Archivio WordPress — rapporto di preparazione');
   lines.push('');
-  lines.push(`Generato da \`scripts/archive/build-wp-archive.ts\` (${new Date().toISOString().slice(0, 10)}). **Nessun articolo è pubblico in Production**:`);
-  lines.push('le pagine `/it/news/archivio` esistono solo con `NEXT_PUBLIC_WP_ARCHIVE` attivo (default: acceso in Preview e in locale, spento in');
-  lines.push('Production), sono tutte `noindex` e fuori dalla sitemap fino all’approvazione editoriale. Testi verbatim: solo il markup è');
-  lines.push('stato ripulito (stili, classi, commenti wp-block, iframe di embed, paragrafi vuoti).');
+  lines.push(`Generato da \`scripts/archive/build-wp-archive.ts\` (${new Date().toISOString().slice(0, 10)}), con le decisioni editoriali di Charlotte del`);
+  lines.push(`${DECISIONS_DATE} (\`scripts/archive/wp-editorial-decisions.ts\`). Le pagine \`/it/news/archivio\` esistono solo con`);
+  lines.push('`NEXT_PUBLIC_WP_ARCHIVE` attivo (default: acceso in Preview e in locale, spento in Production); con l’interruttore acceso');
+  lines.push('sono indicizzabili (in Production) e in sitemap. Testi verbatim: solo il markup è stato ripulito (stili, classi, commenti');
+  lines.push('wp-block, iframe di embed, paragrafi vuoti) e sono state applicate le decisioni sotto.');
   lines.push('');
-  lines.push(`- Articoli preparati: **${out.length}** (A ${out.filter((p) => p.priority === 'A').length}, B ${out.filter((p) => p.priority === 'B').length}, C ${out.filter((p) => p.priority === 'C').length}); D: 2 (1 duplicato → 301 al gemello, 1 non ripubblicato → 301 generico a /it/news).`);
-  lines.push(`- Immagini: ${new Set(out.flatMap((p) => (p.image ? [p.image.src] : []))).size} in evidenza + immagini nel testo, convertite in WebP (max ${MAX_WIDTH} px, q80) in \`public/archive/wp/\`.`);
+  lines.push(`- Articoli pubblicati: **${out.length}** (A ${out.filter((p) => p.priority === 'A').length}, B ${out.filter((p) => p.priority === 'B').length}, C ${out.filter((p) => p.priority === 'C').length}); esclusi: ${Object.keys(EXCLUDED).length} (${Object.values(EXCLUDED).join(', ')}: 301 generico a /it/news); D: 2 (1 duplicato → 301 al gemello, 1 non ripubblicato → 301 generico a /it/news).`);
+  lines.push(`- Immagini: **nessuna immagine WordPress** (diritti non verificati): copertina neutra uguale per tutti (\`components/archive/ArchiveCover.tsx\`), immagini nel testo rimosse, \`public/archive/wp/\` eliminata. Le copie originali restano solo in \`content-archive/wordpress/images\` (non pubblicato).`);
+  lines.push(`- Link: tabella \`BROKEN_LINKS_REPLACEMENTS.md\` applicata (nuovi URL, copie Wayback, link tolti con testo mantenuto); parametri di tracciamento Facebook rimossi.`);
   lines.push(`- Link esterni: ${linkResults.size ? `verificati con HEAD (timeout 5 s) il ${new Date().toISOString().slice(0, 10)}; "non verificabile" = il sito rifiuta HEAD o risponde lento, non per forza rotto.` : 'non verificati (rilanciare con `--check-links`).'}`);
-  lines.push('- Diritti immagini: **nessuna verificata**. Le note sotto segnalano quelle che sembrano foto di stampa, di terzi o stock.');
   lines.push('- Quasi tutti gli articoli parlano di Nuvolab (nome precedente) e della "Tribù": contesto storico, testo non modificato.');
-  lines.push(`- Alt text: ${out.filter((p) => p.image && !p.image.alt).length} immagini in evidenza su ${out.filter((p) => p.image).length} non avevano un alt su WordPress: rese decorative (\`alt=""\`), il titolo è subito sopra. Da scrivere se l’immagine viene tenuta.`);
-  lines.push('- SEO: i title/description Yoast erano quelli generici del sito (tranne 1): usati titolo ed estratto dell’articolo.');
+  lines.push('- SEO: i title/description Yoast erano quelli generici del sito (tranne 1): usati titolo ed estratto dell’articolo; immagine di condivisione = quella del sito.');
   lines.push('');
-  lines.push('| # | Pr. | Slug | Nuovo URL | Immagini | Link riscritti | Problemi |');
+  lines.push('Le note "immagine: …" vengono dalla revisione del 2026-12-17 e restano come storico: nessuna di quelle immagini è pubblicata.');
+  lines.push('');
+  lines.push('| # | Pr. | Slug | Nuovo URL | Immagini tolte | Link riscritti | Problemi / decisioni |');
   lines.push('|---|---|---|---|---|---|---|');
   rows.forEach((p, i) => {
     const pr = plan.get(p.slug)!.priority;
     const target = slugTarget.get(p.slug);
     const s = stats.get(p.slug);
+    const card = EXCLUDED[p.slug];
     const issues: string[] = [];
-    if (pr === 'D') issues.push(target ? `duplicato: non ripubblicato, 301 → \`${ARCHIVE_URL}/${target}\`` : 'non ripubblicato: resta il 301 generico → `/it/news`');
+    if (card) issues.push(`**escluso** (decisione del ${DECISIONS_DATE}, ${card}): resta il 301 generico → \`/it/news\``);
+    else if (pr === 'D') issues.push(target ? `duplicato: non ripubblicato, 301 → \`${ARCHIVE_URL}/${target}\`` : 'non ripubblicato: resta il 301 generico → `/it/news`');
     issues.push(...(EDITORIAL_NOTES[p.slug] ?? []));
     if (s) {
+      const art = out.find((o) => o.slug === p.slug)!;
+      if (art.contextNote) issues.push(`nota in testa: "${art.contextNote}"`);
+      if (s.links.replaced) issues.push(`${s.links.replaced} link sostituiti (nuovo URL o Wayback)`);
+      if (s.links.unlinked) issues.push(`${s.links.unlinked} link tolti (testo mantenuto)`);
+      if (s.links.tracking) issues.push(`${s.links.tracking} link ripuliti dai parametri di tracciamento`);
       if (s.embedsRemoved) issues.push(`${s.embedsRemoved} embed (iframe) rimossi: resta il link testuale`);
       if (s.links.footnotes) issues.push(`${s.links.footnotes} link di note puntavano a un dominio di test (nuvolab.noonicbeta.com): resi ancore interne`);
       issues.push(...s.issues);
-      const art = out.find((o) => o.slug === p.slug)!;
-      if (!art.image) issues.push('nessuna immagine in evidenza');
-      if (art.author !== 'Redazione Rainmakers') issues.push(`autore mostrato "${art.author}" (nome utente WordPress)`);
+      if (art.author !== EDITORIAL_AUTHOR) issues.push(`autore mostrato "${art.author}"`);
+      else if (GENERIC_AUTHORS.has(p.author.display_name)) issues.push(`firma "${EDITORIAL_AUTHOR}" (su WordPress: ${p.author.display_name})`);
       const broken = [...s.links.external].filter((u) => linkResults.get(u)?.startsWith('rotto'));
       const unknown = [...s.links.external].filter((u) => linkResults.get(u)?.startsWith('non verificabile'));
       if (broken.length) issues.push(`link rotti: ${broken.map((u) => `${new URL(u).hostname} ${linkResults.get(u)!.replace('rotto ', '')}`).join(', ')}`);
       if (unknown.length) issues.push(`${unknown.length} link non verificabili`);
     }
-    const url = pr === 'D' ? (target ? `→ ${ARCHIVE_URL}/${target}` : '— (/it/news)') : `${ARCHIVE_URL}/${p.slug}`;
-    const links = s ? `${s.links.rewritten} (esterni ${s.links.external.size})` : '—';
-    lines.push(`| ${i + 1} | ${pr} | \`${p.slug}\` | \`${url}\` | ${s ? s.images : 0} | ${links} | ${esc(issues.join('; ') || '—')} |`);
+    const url = card ? '— (/it/news)' : pr === 'D' ? (target ? `→ ${ARCHIVE_URL}/${target}` : '— (/it/news)') : `${ARCHIVE_URL}/${p.slug}`;
+    const links = s ? `${s.links.rewritten + s.links.replaced} (esterni ${s.links.external.size})` : '—';
+    lines.push(`| ${i + 1} | ${pr} | \`${p.slug}\` | \`${url}\` | ${s ? s.imagesRemoved : 0} | ${links} | ${esc(issues.join('; ') || '—')} |`);
   });
   if (linkResults.size) {
     lines.push('');

@@ -5,8 +5,11 @@ Copie d'archivio cercate con l'API Wayback Machine (`https://archive.org/wayback
 e con l'indice CDX, scegliendo la copia **più vicina alla data dell'articolo** (non la più recente: per alcuni domini
 scaduti la copia recente mostra un sito diverso o spam).
 
-**Nessuna sostituzione è stata applicata ai testi del sito.** È una proposta: la decisione è di Charlotte, l'applicazione
-la fa lo sviluppo (dati in `content-archive/wordpress/posts.json` → `npm run -s archive:build`).
+**Approvata da Charlotte e applicata il 2026-12-21** (dati in `scripts/archive/wp-editorial-decisions.ts` →
+`npm run -s archive:build`). Righe 2, 3 e 4: non applicate perché riguardano solo articoli esclusi (C1, C3). Riga 15:
+copia Wayback aperta il 2026-12-21 (risposta 200, PDF), quindi usata. Riga 18: usata la copia Wayback (l'alternativa
+interna, zanzexvi, è esclusa). Dalla tabella "non verificabili" sono state applicate solo le copie Wayback di
+crowdchicken.com e del link blog.startupitalia.eu; le altre righe (opzionali) non sono state toccate.
 
 Documento operativo collegato: [`docs/marketing/ARCHIVIO_WORDPRESS_CHARLOTTE.md`](../../docs/marketing/ARCHIVIO_WORDPRESS_CHARLOTTE.md).
 
@@ -51,7 +54,8 @@ web.archive.org · **Rimuovere** = togliere il link, lasciare il testo.
 
 ## Link segnalati come "non verificabili" (non contati nei 23)
 
-Ricontrollati per completezza; nessuno è stato toccato.
+Ricontrollati per completezza. Applicate il 2026-12-21 solo le righe crowdchicken.com e blog.startupitalia.eu (copie
+Wayback); le altre non sono state toccate.
 
 | Link | Articoli | Esito oggi | Proposta |
 |---|---|---|---|

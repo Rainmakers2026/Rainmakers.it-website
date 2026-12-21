@@ -50,7 +50,8 @@ export const archivePath = (slug: string) => `/it/news/archivio/${slug}`;
 
 /**
  * One 301 per republished post (content/archive/wp-redirects.ts, generated): /YYYY/MM/DD/<slug> → its archive page; the
- * MIGRATION_PLAN duplicate points at its twin, the retired post is not listed (it keeps the generic rule). Exact paths,
+ * MIGRATION_PLAN duplicate points at its twin, the retired post and the 5 articles excluded on 2026-12-21 are not
+ * listed (they keep the generic rule → /it/news). Exact paths,
  * so they must come before the generic dated-post rule; the trailing-slash form is reduced by middleware.ts first.
  */
 export const archiveRedirects = (): LegacyRedirect[] => WP_ARCHIVE_REDIRECTS.map(({ source, slug }) => r(source, archivePath(slug)));
