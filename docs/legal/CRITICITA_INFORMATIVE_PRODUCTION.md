@@ -4,6 +4,11 @@ Data: 17 dicembre 2026. Oggetto: https://www.rainmakers.it/it/privacy, /it/cooki
 servono il testo del commit `c625cf8` (`content/it/legal.ts`, `content/en/legal.ts`, segnaposto da
 `content/governance.ts`, resi da `components/PhText.tsx` con il riquadro tratteggiato "placeholder").
 
+**Aggiornamento 21 dicembre 2026.** Con l'approvazione esplicita del titolare sono state pubblicate in Production
+(commit `85085b7`) le sole correzioni fattuali C01, C02, C05, C07, C11, C12 e C13, con le frasi della bozza; il
+banner BOZZA resta. Ancora aperte: C03, C04, C06, C08, C09, C10 (rimozione banner), C14, C15. Nessuna validazione
+legale ricevuta.
+
 **Avvertenza.** Chi scrive non è un legale. Ogni voce è una **possibile criticità da valutare** con il referente legale,
 non un parere. Nessuna validazione legale è stata ricevuta. Per il contesto e le decisioni richieste vedi
 `docs/legal/DOSSIER_REFERENTE_LEGALE.md` (codici D01–D17).

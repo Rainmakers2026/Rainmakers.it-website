@@ -8,7 +8,7 @@ titolare (istruzione del 2026-12-17)** — il protocollo auto-deploy resta valid
 
 | Ambiente | Versione | Contenuto | Verifica |
 |---|---|---|---|
-| **Production** https://www.rainmakers.it | `335b756` (dpl_6n3vP4ZRXhuYZTiUZwuCmRDsC9zJ, 21/12; rollback c625cf8) | sito pubblico; cifre ecosistema da IRF PUBLIC (1123 / 975); form in fallback email; recensioni, mappa IRF, archivio WP, sync CRM, invii email spenti; firewall 429 attivo; informative = testo con segnaposto (vedi criticità) | `X-Rm-Build: 335b756` su www |
+| **Production** https://www.rainmakers.it | `85085b7` (dpl_ELPsZ3R4WJFM3WvEmKHtQHgTaQir, 21/12; rollback 335b756) | sito pubblico; cifre ecosistema da IRF PUBLIC (1123 / 975); form in fallback email; recensioni, mappa IRF, archivio WP, sync CRM, invii email spenti; firewall 429 attivo; informative = testo pubblicato con correzioni fattuali C01, C02, C05, C07, C11–C13 (21/12), BOZZA mantenuta, restano i segnaposto conservazione e garanzie extra-UE | `X-Rm-Build: 85085b7` su www |
 | **Preview** https://rainmakers-preview.vercel.app/it | `335b756` (dpl_4JWXAMBGc9JcNYMJyQnJpCXZw79w, 21/12), alias storico allineato | in più: cifre ecosistema dalla vista IRF PUBLIC (1123 / 975), bozza informative (interruttore `NEXT_PUBLIC_LEGAL_DRAFT`), archivio WordPress (30 articoli, noindex), mappa IRF ufficiale, form attivi con dati `is_test` | `npm run -s preview:verify -- --all --commit <sha>` |
 
 **Rollback Production:** `npm run release:promote -- --rollback https://rainmakers-bcl69dzw8-rainmakers3.vercel.app`
@@ -47,7 +47,7 @@ titolare (istruzione del 2026-12-17)** — il protocollo auto-deploy resta valid
 |---|---|---|---|---|---|
 | B1 | Migrazione B2 sul database condiviso | accesso amministrativo al DB | **Tobia** | — | 15 min (verifica post-check) |
 | B2 | Pubblicazione informative definitive (togliere BOZZA) | validazione legale D01, D02, D06, D08, D15 | **Referente legale**, poi titolare | — | 45 min |
-| B3 | Correzioni puramente fattuali delle informative in Production (C01, C02, C05, C07, C11–C13) | decisione del titolare (si possono pubblicare con BOZZA senza attendere il legale?) | **Titolare** | — | 30 min + rilascio approvato |
+| B3 | ✅ FATTO 21/12 (85085b7, approvato dal titolare) — Correzioni puramente fattuali delle informative in Production (C01, C02, C05, C07, C11–C13) | decisione del titolare (si possono pubblicare con BOZZA senza attendere il legale?) | **Titolare** | — | 30 min + rilascio approvato |
 | B4 | Test E2E reali dei form (17 email, solo Preview) | indirizzi QA autorizzati | **Titolare** | B1 | 1 h 30 |
 | B5 | Riattivazione form in Production | B2 eseguita, test E2E superato, validazione legale D03–D05, D07, D09, D14, D16 | **Titolare** (dopo Tobia e legale) | B1, B4, legale | 45 min |
 | B6 | Mappa IRF in Production | validazione legale D12 + approvazione finale | **Referente legale**, poi **titolare** | embed IRF definitivo in Production IRF | 30 min |
