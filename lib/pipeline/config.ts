@@ -67,7 +67,8 @@ export function doiTemplate(): { state: 'off' } | { state: 'on'; id: number } | 
 
 /** Subject used when a template has none ("." placeholder in Brevo) */
 /** Subjects in the language of the template bodies (Italian, Brevo templates 5–9, reviewed 2026-12-17; the same
- *  subjects are set on the templates themselves). English versions of the bodies are not written yet. */
+ *  subjects are set on the templates themselves). The bodies are bilingual (Italian, then English; checked 2026-12-21);
+ *  bilingual subjects are proposal T4 of docs/marketing/BREVO_TEMPLATE_REVIEW_CHARLOTTE.md, pending approval. */
 export const WELCOME_SUBJECT: Record<PipelineTable, string> = {
   corporate_innovation_requests: 'Benvenuto in Rainmakers',
   startup_acceleration_requests: 'Benvenuto in Rainmakers',
