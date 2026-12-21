@@ -37,8 +37,14 @@ export const dynamicParams = true;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  return buildMetadata(getDictionary(locale));
+  return { ...buildMetadata(getDictionary(locale)), verification: { google: GOOGLE_SITE_VERIFICATION } };
 }
+
+/**
+ * Google Search Console, property "https://www.rainmakers.it/" (URL prefix, HTML tag method), created by Charlotte on
+ * 2026-12-21. Public by design (it is printed in every page head); removing it un-verifies the property.
+ */
+const GOOGLE_SITE_VERIFICATION = 'H_EbxgJPu35Vlv0KGajtQQ5L25w522ykgqKrMOBsiuI';
 
 /**
  * Enables reveal animations before first paint, with a failsafe:
