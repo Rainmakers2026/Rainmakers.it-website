@@ -53,7 +53,7 @@ titolare (istruzione del 2026-12-17)** — il protocollo auto-deploy resta valid
 | B6 | Mappa IRF in Production | validazione legale D12 + approvazione finale | **Referente legale**, poi **titolare** | embed IRF definitivo in Production IRF | 30 min |
 | B7 | Archivio WordPress in Production | approvazione editoriale e diritti immagini | **Charlotte** | — | 1 h 30 (immagini, link, attivazione, sitemap) |
 | B8 | Search Console, sitemap, cache anteprime Facebook/LinkedIn | login account Google / Meta / LinkedIn | **Charlotte** | — | 15 min di supporto |
-| B9 | Template Brevo di benvenuto: i corpi sono già bilingui (IT + EN, verificato 21/12); restano 5 correzioni T1–T5 (indirizzo vecchio Via Carducci, frase "newsletter" nei template 6–9, pulsante e oggetti solo IT, frase ripetuta) → `docs/marketing/BREVO_TEMPLATE_REVIEW_CHARLOTTE.md` | approvazione T1–T5 | **Charlotte** | — | 45 min |
+| B9 | ✅ FATTO 21/12 (approvato da Charlotte, applicato in Brevo) — Template Brevo di benvenuto: i corpi sono già bilingui (IT + EN, verificato 21/12); restano 5 correzioni T1–T5 (indirizzo vecchio Via Carducci, frase "newsletter" nei template 6–9, pulsante e oggetti solo IT, frase ripetuta) → `docs/marketing/BREVO_TEMPLATE_REVIEW_CHARLOTTE.md` | approvazione T1–T5 | **Charlotte** | — | 45 min |
 | B10 | UTM: prefisso e integrazione del pacchetto Rainmakers in MMA | decisione prefisso, validazione integrazione | **Matteo** / titolare | standard canonico | 1 h |
 
 ## 5. Ripartizione delle ~8 ore residue

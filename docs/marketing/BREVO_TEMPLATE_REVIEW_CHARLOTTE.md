@@ -1,5 +1,11 @@
 # Email di benvenuto Brevo: revisione per Charlotte
 
+> **Esito 21 dicembre 2026:** Charlotte ha approvato T1–T5, più il link del pulsante verso https://www.rainmakers.it/it
+> (prima `#top`, non portava da nessuna parte) e il pulsante allargato a 430 px. Applicato in Brevo lo stesso giorno
+> (PUT 204, riletto: nessun "Carducci", nessun `#top`, frase newsletter solo nel template 5). Oggetti allineati in
+> `lib/pipeline/config.ts`. Backup dei template prima della modifica: fuori dal repository (scratchpad della sessione).
+> Invio di prova: non ancora fatto, servono gli indirizzi QA autorizzati.
+
 Data: 21 dicembre 2026. Template letti in **sola lettura** dall'API Brevo (5, 6, 7, 8, 9). In Brevo non è stato
 modificato nulla: ogni correzione qui sotto si applica solo dopo la tua approvazione.
 
