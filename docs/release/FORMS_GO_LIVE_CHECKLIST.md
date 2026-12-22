@@ -47,7 +47,9 @@ Se manca anche una sola condizione, non si procede.
    - Gmail di info@rainmakers.it: filtro sull'oggetto "Rainmakers — Lavora con noi" / "Rainmakers — Work with us" →
      invio della risposta predefinita (Charlotte, guidata passo passo);
    - modulo: aggiungere lo stesso contenuto al modello Brevo 9 (WELCOME EMAIL - WORK WITH US). È una modifica a un
-     modello Brevo: serve l'ok esplicito di Charlotte.
+     modello Brevo: **approvata da Charlotte il 22/12/2026**, da eseguire con il testo D19 approvato dal legale
+     (nel blocco italiano del modello; l'inglese dopo la traduzione approvata), poi un invio di prova in Preview a
+     `CRM_TEST_RECIPIENTS` prima della riapertura.
 
 ## D. Rilascio in Production
 
