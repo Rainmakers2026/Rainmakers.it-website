@@ -162,14 +162,15 @@ export function newsletterSubscriberEmail(s: { email: string; locale?: string | 
   const title = 'Nuova iscrizione confermata alla newsletter';
   return teamEmail(
     title,
-    `✉️ Newsletter: nuova iscrizione confermata — ${s.email}`,
+    // same convention as the SMTP triggers (lib/notify/internal.ts): no personal data in the subject, test marker
+    `${process.env.VERCEL_ENV !== 'production' ? '[TEST PREVIEW] ' : ''}[RAINMAKERS] Iscrizione confermata – Gocce di Innovazione`,
     [
       ['Email', s.email],
       ['Lingua', (s.locale ?? '—').toUpperCase()],
       ['Punto di iscrizione', s.source ?? '—'],
     ],
     undefined,
-    'L’indirizzo ha confermato l’iscrizione a Gocce di Innovazione con il doppio opt-in (Supabase → newsletter_subscriptions). Entrerà nella lista Brevo quando la sincronizzazione sarà attivata.',
+    'L’indirizzo ha confermato l’iscrizione a Gocce di Innovazione con il doppio opt-in (Supabase → newsletter_subscribers → lista Brevo 6).',
   );
 }
 
