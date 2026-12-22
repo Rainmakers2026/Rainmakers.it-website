@@ -7,6 +7,13 @@
  * WordPress archive (NEXT_PUBLIC_WP_ARCHIVE, Preview only until approval): see archiveRedirects() below.
  */
 import { WP_ARCHIVE_REDIRECTS } from '../content/archive/wp-redirects';
+import articles from '../content/news/articles.json';
+
+/** Published NEWS articles exist in English too (/en/news/<slug>): the old-site rule must not swallow them */
+const NEWS_SLUGS = (articles as { slug: string; status: string }[])
+  .filter((a) => a.status === 'published' && /^[a-z0-9-]+$/.test(a.slug))
+  .map((a) => a.slug);
+const enNewsSource = NEWS_SLUGS.length ? `/en/news/:path((?!(?:${NEWS_SLUGS.join('|')})$).+)` : '/en/news/:path+';
 
 export interface LegacyRedirect {
   source: string;
@@ -24,7 +31,7 @@ export const LEGACY_REDIRECTS: LegacyRedirect[] = [
   // pages
   r('/news', '/it/news'),
   r('/news/:path+', '/it/news'),
-  r('/en/news/:path+', '/en/news'),
+  r(enNewsSource, '/en/news'), // old English posts → News; current articles (content/news) excluded
   r('/privacy-policy', '/it/privacy'),
   r('/en/privacy-policy', '/en/privacy'),
   r('/cookie-policy', '/it/cookie'),
