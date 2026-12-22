@@ -49,8 +49,10 @@ Le stesse misure di sicurezza valgono per tutti i trattamenti di questa sezione:
   privacy (CV inviati spontaneamente).
 - **Interessati:** candidati.
 - **Dati:** nome, cognome, email, telefono (facoltativo), LinkedIn, messaggio, CV in PDF o link al documento. Nei CV
-  possono comparire dati particolari non richiesti: **da definire con il legale** come gestirli (per esempio un invito a
-  non inserirli).
+  possono comparire dati particolari non richiesti. Proposta al legale (D18): l'informativa e la risposta
+  automatica invitano a non inserirli; se presenti, si trattano solo per valutare la candidatura.
+- **Informazione al candidato (proposta D19):** risposta automatica con il link all'informativa, sia alle email
+  "Lavora con noi" sia al modulo.
 - **Destinatari e trasferimenti:** come al punto 2.1.
 - **Conservazione (proposta):** 12 mesi dal ricevimento, salvo nuovo consenso a conservare i dati più a lungo.
 

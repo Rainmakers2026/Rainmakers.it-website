@@ -1,6 +1,6 @@
 # Rainmakers.it — proposte precompilate per il referente legale
 
-Data: 22 dicembre 2026. Complemento del dossier `docs/legal/DOSSIER_REFERENTE_LEGALE.md` (punti D01–D17).
+Data: 22 dicembre 2026. Complemento del dossier `docs/legal/DOSSIER_REFERENTE_LEGALE.md` (punti D01–D17; D18 e D19 aggiunti il 22/12/2026).
 
 **Che cos'è.** Per ogni punto del dossier trovate qui una **risposta già scritta**: potete confermarla con un "sì",
 correggerla o sostituirla. In fondo c'è il **testo completo** dell'informativa e della cookie policy come
@@ -45,6 +45,8 @@ Per ogni riga: **Sì** (approvate la proposta), **No** + alternativa, oppure il 
 | D15 | Banner BOZZA rimosso dopo la vostra approvazione scritta del testo della Parte 4; data = data dell'approvazione; versione `2026-12-v1`; pagine legali indicizzabili. | |
 | D16 | Frase sui minori della Parte 4, sezione 7; nessuna casella "ho almeno 18 anni". | |
 | D17 | Le tre frasi della Parte 4 (obbligatorietà dei campi, nessuna decisione automatizzata, effetti della revoca). | |
+| **D18** | **Dati particolari nei CV: frase della Parte 4, sezione 2 (invito a non inserirli se non necessari; se presenti, trattati solo per valutare la candidatura).** | |
+| **D19** | **Risposta automatica a chi invia una candidatura, con il link all'informativa: testo nella Parte 4, "Risposta automatica alle candidature". Attivata solo dopo la pubblicazione dell'informativa approvata.** | |
 
 ---
 
@@ -164,6 +166,10 @@ online o già in bozza. Il testo inglese verrà allineato dopo l'approvazione.
   cognome, email, telefono se lo indichi, organizzazione e ruolo, sito web o LinkedIn, informazioni sulla tua attività
   e il tuo messaggio; se lo alleghi, un documento PDF (pitch deck o CV).
 - **Se ci scrivi via email, trattiamo i dati contenuti nel messaggio per risponderti.**
+- **Candidature (D18): ti chiediamo di non inserire nel CV dati particolari (per esempio dati sulla salute, sull'origine
+  etnica, sulle opinioni politiche, sulle convinzioni religiose o sull'appartenenza sindacale) se non sono necessari
+  per la candidatura. Se li inserisci comunque, li trattiamo solo per valutare la candidatura e nei limiti previsti
+  dalla legge.**
 - Per la newsletter: email, lingua scelta e consenso, con data, versione del testo accettato e stato dell'iscrizione.
   L'iscrizione diventa attiva solo dopo la conferma tramite il link nell'email che ti inviamo (double opt-in).
 - Dati tecnici: lingua della pagina, parametri della campagna di provenienza (UTM) e indirizzo IP. L'indirizzo IP non
@@ -272,6 +278,34 @@ online o già in bozza. Il testo inglese verrà allineato dopo l'approvazione.
 - Recensioni (oggi disattivate): "Acconsento alla pubblicazione sul sito della mia recensione con nome, ruolo e
   azienda."
 - Sotto il pulsante del video (D11): "Avviando il video, YouTube (Google) riceve dati dal tuo browser."
+
+### Risposta automatica alle candidature (D19)
+
+Si invia a chi manda una candidatura, in due casi:
+
+- **email a info@rainmakers.it con oggetto "Rainmakers — Lavora con noi"** (oggi, con i moduli chiusi): risposta
+  automatica impostata in Gmail con un filtro sull'oggetto;
+- **modulo "Lavora con noi"** (dopo la riapertura): stesso contenuto nell'email di conferma automatica che il sito già
+  invia ai candidati.
+
+Testo proposto (italiano; l'inglese verrà allineato dopo l'approvazione):
+
+> **Oggetto:** Abbiamo ricevuto la tua candidatura — Rainmakers
+>
+> Ciao,
+>
+> grazie per averci inviato la tua candidatura: l'abbiamo ricevuta. La valuteremo con attenzione e, se il tuo profilo è
+> in linea con le nostre esigenze, ti ricontatteremo.
+>
+> Conserviamo il tuo CV per 12 mesi dal ricevimento, poi lo cancelliamo. Ti chiediamo di non inviarci dati particolari
+> (per esempio sulla salute, sull'origine etnica, sulle opinioni politiche o religiose) se non sono necessari per la
+> candidatura.
+>
+> Come trattiamo i tuoi dati e come esercitare i tuoi diritti: https://www.rainmakers.it/it/privacy
+>
+> Questa è una risposta automatica: non serve rispondere.
+>
+> Il team di Rainmakers
 
 ---
 

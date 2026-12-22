@@ -43,6 +43,11 @@ Se manca anche una sola condizione, non si procede.
 4. **Link all'informativa per i candidati** (decisione di Charlotte, 22/12/2026): sotto "Lavora con noi" (scheda e
    form candidature) aggiungere "Prima di inviare il CV leggi l'informativa privacy" con il link alla sezione candidati
    dell'informativa approvata (IT ed EN). Solo dopo l'approvazione: oggi l'informativa pubblicata non ha quella sezione.
+5. **Risposta automatica alle candidature (D19)**, con il testo approvato dal legale (proposte, Parte 4):
+   - Gmail di info@rainmakers.it: filtro sull'oggetto "Rainmakers — Lavora con noi" / "Rainmakers — Work with us" →
+     invio della risposta predefinita (Charlotte, guidata passo passo);
+   - modulo: aggiungere lo stesso contenuto al modello Brevo 9 (WELCOME EMAIL - WORK WITH US). È una modifica a un
+     modello Brevo: serve l'ok esplicito di Charlotte.
 
 ## D. Rilascio in Production
 
