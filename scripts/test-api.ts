@@ -191,7 +191,10 @@ async function main() {
       process.env.RM_WP_ARCHIVE = '0';
       const off = sitemap().map((e) => e.url);
       assert.ok(!off.some((u) => u.includes('/archivio')), 'off: no archive URL');
-      assert.equal(off.length, 4);
+      // 4 pages + the published NEWS articles in IT and EN (Italian Rainforest launch, 2026-12-22)
+      assert.equal(off.length, 6);
+      assert.ok(off.includes(`${site.url}/it/news/nasce-italian-rainforest`) && off.includes(`${site.url}/en/news/nasce-italian-rainforest`));
+      assert.ok(!off.includes(`${site.url}/it/news`), '/news itself stays out (noindex)');
       process.env.RM_WP_ARCHIVE = '1';
       const on = sitemap().map((e) => e.url);
       const archive = on.filter((u) => u.includes('/it/news/archivio'));

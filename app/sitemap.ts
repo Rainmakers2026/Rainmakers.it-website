@@ -1,9 +1,11 @@
 import type { MetadataRoute } from 'next';
 import { site } from '@/content/shared';
 import { ARCHIVE_CONTENT_DATE, archivePosts } from '@/lib/archive/posts';
+import { publishedArticles } from '@/lib/news';
 
 /**
- * Indexable pages only. /news is left out (placeholder, noindex) until real articles exist;
+ * Indexable pages only. /news itself is left out (still noindex: placeholder cards), its published articles are listed
+ * (IT + EN, content/news/articles.json; since 2026-12-22);
  * privacy/cookie are noindex until the legal text is validated.
  * lastModified: date of the last content change — update it when a page's copy changes
  * (a build-time date would tell crawlers every page changed on every deploy).
@@ -38,5 +40,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
       },
     })),
   );
-  return [...pages, ...archive];
+  // lastModified = last edit of the text (publishedAt); the live figures change without a new date on purpose
+  const news = publishedArticles().flatMap((a) =>
+    locales.map((locale) => ({
+      url: `${site.url}/${locale}/news/${a.slug}`,
+      lastModified: a.publishedAt ?? a.date,
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+      alternates: {
+        languages: {
+          ...Object.fromEntries(locales.map((alternate) => [alternate, `${site.url}/${alternate}/news/${a.slug}`])),
+          'x-default': `${site.url}/it/news/${a.slug}`,
+        },
+      },
+    })),
+  );
+  return [...pages, ...news, ...archive];
 }
