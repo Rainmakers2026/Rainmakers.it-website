@@ -8,7 +8,7 @@ titolare (istruzione del 2026-12-17)** — il protocollo auto-deploy resta valid
 
 | Ambiente | Versione | Contenuto | Verifica |
 |---|---|---|---|
-| **Production** https://www.rainmakers.it | `2891a0a` (dpl_7brSGHUWLCLmbns8hcdAZUy48Kkd, 22/12; rollback ff9f45a = rainmakers-covafyvn7) | articolo News "nasce Italian Rainforest" (IT + EN) con cifre IRF PUBLIC automatiche (oggi 1.128 / 21 / 20 / 177); archivio WordPress online; cifre ecosistema da IRF PUBLIC; form in fallback email; recensioni, mappa IRF, sync CRM, uscite CRM, invii email spenti; firewall 429 attivo; informative = testo pubblicato con correzioni fattuali (21/12), BOZZA mantenuta | `X-Rm-Build: 2891a0a` su www |
+| **Production** https://www.rainmakers.it | `f591506` (dpl_4YZBhLZH8ANPRZb5ati2JKueGKck, 22/12; rollback 2891a0a = rainmakers-kpy0m6l5k) | articolo News (anche in sitemap) "nasce Italian Rainforest" (IT + EN) con cifre IRF PUBLIC automatiche (oggi 1.128 / 21 / 20 / 177); archivio WordPress online; cifre ecosistema da IRF PUBLIC; form in fallback email; recensioni, mappa IRF, sync CRM, uscite CRM, invii email spenti; firewall 429 attivo; informative = testo pubblicato con correzioni fattuali (21/12), BOZZA mantenuta | `X-Rm-Build: f591506` su www |
 | **Preview** https://rainmakers-preview.vercel.app/it | `335b756` (dpl_4JWXAMBGc9JcNYMJyQnJpCXZw79w, 21/12), alias storico allineato | in più: cifre ecosistema dalla vista IRF PUBLIC (1123 / 975), bozza informative (interruttore `NEXT_PUBLIC_LEGAL_DRAFT`), archivio WordPress (30 articoli, noindex), mappa IRF ufficiale, form attivi con dati `is_test` | `npm run -s preview:verify -- --all --commit <sha>` |
 
 **Rollback Production:** `npm run release:promote -- --rollback https://rainmakers-bcl69dzw8-rainmakers3.vercel.app`
