@@ -97,14 +97,15 @@ async function main() {
   });
 
   // ── WordPress archive (NEXT_PUBLIC_WP_ARCHIVE): per-post 301s, switch, sanitizer ──
-  await test('WordPress archive: switch defaults (on outside Production, off in Production, explicit values win)', async () => {
+  await test('WordPress archive: switch defaults (on everywhere since 2026-12-21, explicit values win)', async () => {
     const { resolveWpArchive } = await import('../lib/feature-switches');
-    assert.equal(resolveWpArchive(undefined, 'production'), false);
+    assert.equal(resolveWpArchive(undefined, 'production'), true);
+    assert.equal(resolveWpArchive('off', 'production'), false);
     assert.equal(resolveWpArchive(undefined, 'preview'), true);
     assert.equal(resolveWpArchive(undefined, undefined), true);
     assert.equal(resolveWpArchive('on', 'production'), true);
     assert.equal(resolveWpArchive('off', 'preview'), false);
-    assert.equal(resolveWpArchive('maybe', 'production'), false);
+    assert.equal(resolveWpArchive('maybe', 'production'), true);
   });
 
   await test('WordPress archive: every per-post 301 lands on a generated article, before the generic rule, only when on', async () => {

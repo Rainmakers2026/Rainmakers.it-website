@@ -40,9 +40,10 @@ const REQUIRED = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'BREVO_API_KEY', 
 for (const n of REQUIRED) check(names.has(n), `${n} set`);
 // switched off until their own approval, or never in Production
 const ABSENT = ['CRM_SYNC_BREVO_ENABLED', 'CRM_WELCOME_ENABLED', 'CRM_SYNC_AIRTABLE_ENABLED', 'CRM_MASTER_TRANSFER_ENABLED', 'BREVO_WEBHOOK_SECRET', 'BREVO_DOI_TEMPLATE_ID', 'NEXT_PUBLIC_RAINFOREST_EMBED', 'NEXT_PUBLIC_REVIEWS_FORM', 'LEGACY_FORMS_ENABLED', 'LEADS_MOCK', 'CRM_EMAIL_DRY_RUN', 'INTERNAL_NOTIFICATION_DRY_RUN', 'CRM_TEST_RECIPIENTS', 'CRM_MASTER_TARGET_TABLE_ID',
-  // gated until their own approval (lib/feature-switches.ts: off in Production by default): forms (B2 + E2E), WordPress archive
-  // (editorial approval), privacy/cookie draft (legal validation + owner approval)
-  'NEXT_PUBLIC_FORMS', 'NEXT_PUBLIC_WP_ARCHIVE', 'NEXT_PUBLIC_LEGAL_DRAFT'];
+  // gated until their own approval (lib/feature-switches.ts: off in Production by default): forms (B2 + E2E), privacy/cookie
+  // draft (legal validation + owner approval). The WordPress archive is on by default since 2026-12-21 (approved); its
+  // NEXT_PUBLIC_WP_ARCHIVE is no longer checked here, so it can be set to "off" in an emergency.
+  'NEXT_PUBLIC_FORMS', 'NEXT_PUBLIC_LEGAL_DRAFT'];
 for (const n of ABSENT) check(!names.has(n), `${n} not set (feature off / not for Production)`);
 
 // exit code is the contract with deploy-production.mjs: non-zero on ANY failed check
