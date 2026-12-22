@@ -6,7 +6,7 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { NewsletterSignup } from './NewsletterSignup';
 import { substack } from '@/content/shared';
-import { formatDate, publishedArticles, textFor } from '@/lib/news';
+import { filledText, formatDate, publishedArticles, textFor } from '@/lib/news';
 import { wpArchiveEnabled } from '@/lib/feature-switches';
 
 const categories = {
@@ -14,7 +14,7 @@ const categories = {
   en: ['Articles', 'Tech news', 'Events', 'Open venture builder'],
 } as const;
 
-export function NewsPage({ locale }: { locale: Locale }) {
+export function NewsPage({ locale, figures = {} }: { locale: Locale; figures?: Record<string, number | undefined> }) {
   const dict = getDictionary(locale);
   const it = locale === 'it';
   const titles = it
@@ -48,9 +48,11 @@ export function NewsPage({ locale }: { locale: Locale }) {
             ))}
           </div>
           <div className="news__grid">
-            {/* Gocce di Innovazione issues published through the editorial workflow (lib/news.ts); none → nothing */}
+            {/* articles of content/news/articles.json (lib/news.ts): Gocce issues and, since 2026-12-22, the Italian Rainforest
+                launch press release, which replaced the "Anteprima" card; live IRF figures filled in (lib/news.ts) */}
             {publishedArticles().map((a) => {
-              const { text, lang } = textFor(a, locale);
+              const { text: raw, lang } = textFor(a, locale);
+              const text = filledText(raw, figures, lang);
               return (
                 <article className="news-card" id={`news-${a.slug}`} key={a.id} lang={lang}>
                   <span className="news-tag">{a.category}</span>
@@ -64,17 +66,6 @@ export function NewsPage({ locale }: { locale: Locale }) {
                 </article>
               );
             })}
-            {/* 2026-11-27 (team request): preview of the Italian Rainforest website launch (15 December 2026) */}
-            <article className="news-card news-card--featured" id="news-italian-rainforest">
-              <span className="news-tag">{it ? 'Anteprima' : 'Preview'}</span>
-              <h2>{it ? 'Il 15 dicembre arriva il sito di Italian Rainforest' : 'The Italian Rainforest website arrives on 15 December'}</h2>
-              <p>
-                {it
-                  ? 'Il 15 dicembre 2026 va online il nuovo sito di Italian Rainforest, la mappa dell’ecosistema italiano dell’innovazione che Rainmakers ha creato come iniziativa di Giveback: organizzazioni, dati e infografiche per rendere la Rainforest italiana più trasparente, aperta e interconnessa.'
-                  : 'On 15 December 2026 the new Italian Rainforest website goes live: the map of Italy’s innovation ecosystem that Rainmakers created as a Giveback initiative, with organisations, data and infographics to make the Italian Rainforest more transparent, open and connected.'}
-              </p>
-              <time className="news-card__date" dateTime="2026-12-15">{it ? '15 dicembre 2026' : '15 December 2026'}</time>
-            </article>
             {titles.map(([category, description], index) => (
               <article className="news-card" id={`news-${index}`} key={category}>
                 <span className="news-tag">{categories[locale][index]}</span>

@@ -40,6 +40,7 @@ export const FIELDS = {
   mainType: 'fldttsE7zsXOawAk4', // MAIN TYPE
   region: 'fldTj44oQ1wDmHOnn', // REGION (an Italian region, or the country of an organisation based abroad)
   status: 'fldO4kT2U9TouEXy3', // STATUS: ACTIVE / INACTIVE
+  city: 'fldeDZECDXs7ab0Qb', // CITY
 } as const;
 
 export interface KpiCount {
@@ -62,6 +63,9 @@ export interface EcosystemKpi {
   regions?: KpiCount[];
   /** Countries of the organisations based abroad, largest first */
   countries?: KpiCount[];
+  /** Distinct cities of the perimeter (CITY, case/accents/spaces ignored, as Italian Rainforest counts them);
+   *  absent in snapshots older than 2026-12-22 */
+  cities?: number;
   /** ISO date-time of the successful read (snapshot: its verification date) */
   asOf: string;
   source: 'airtable' | 'snapshot';
@@ -83,6 +87,8 @@ export const isItalianRegion = (v: unknown) => placeOf(text(v)).kind === 'italy'
 const sorted = (m: Map<string, number>, order: string[] = []) =>
   [...m.entries()].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count || order.indexOf(a.key) - order.indexOf(b.key) || a.key.localeCompare(b.key));
 const bump = (m: Map<string, number>, k: string) => m.set(k, (m.get(k) ?? 0) + 1);
+/** "Milano", "MILANO ", "milano" → one city; accents and apostrophes ignored */
+const cityKey = (v: string) => v.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
 
 /** Pure computation (tested in scripts/test-kpi.ts) */
 export function computeKpi(rows: Row[], asOf = new Date().toISOString()): EcosystemKpi {
@@ -90,6 +96,7 @@ export function computeKpi(rows: Row[], asOf = new Date().toISOString()): Ecosys
   const types = new Map<string, number>();
   const regions = new Map<string, number>();
   const countries = new Map<string, number>();
+  const cities = new Set<string>();
   const unmapped = new Set<string>();
   const unknownStatus = new Set<string>();
   const excluded = { noName: 0, startups: 0, holding: 0, unknownType: 0, noType: 0, inactive: 0, duplicates: 0 };
@@ -137,6 +144,10 @@ export function computeKpi(rows: Row[], asOf = new Date().toISOString()): Ecosys
       international++;
       bump(countries, place.country);
     } else unlocated++;
+    // distinct CITY values of the whole perimeter, as Italian Rainforest counts them (foreign cities included;
+    // checked 2026-12-22: same figure as its home page)
+    const city = cityKey(text(r.fields[FIELDS.city]));
+    if (city) cities.add(city);
   }
   return {
     activeOrganisations: total,
@@ -146,6 +157,7 @@ export function computeKpi(rows: Row[], asOf = new Date().toISOString()): Ecosys
     categories: sorted(types, PLAYER_TYPES.map((t) => t.key)),
     regions: sorted(regions),
     countries: sorted(countries),
+    cities: cities.size,
     asOf,
     source: 'airtable',
     recordsRead: rows.length,
@@ -169,7 +181,7 @@ function config() {
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Reads every page of the view (only the 4 fields needed). Throws on any error: the caller keeps the last valid data. */
+/** Reads every page of the view (only the fields needed). Throws on any error: the caller keeps the last valid data. */
 async function readView(cfg: NonNullable<ReturnType<typeof config>>, useFormula = true): Promise<Row[]> {
   const rows: Row[] = [];
   let offset: string | undefined;
