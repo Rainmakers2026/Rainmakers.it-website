@@ -1,6 +1,6 @@
 # Supabase realign — handover for Tobia (B2, 2026-12-16)
 
-Authorised by the team on 2026-12-16 (execution: **Tobia only**; Claude prepared and checked, executed nothing).
+**Done on 2026-12-22 by Charlotte (with Claude), see RAINMAKERS_CRM_IMPLEMENTATION_STATUS.md.** Authorised by the team on 2026-12-16 (execution: **Tobia only**; Claude prepared and checked, executed nothing).
 Project **Rainmakers `wxdocfsqonmhkmhokfhf`**. Never Italian Rainforest (`qwdajoztlpisrzieziup`): its go-live is
 2026-12-17 09:00 CET — do this work outside 08:00–10:00 CET on the 17th, and nothing here touches Italian Rainforest.
 

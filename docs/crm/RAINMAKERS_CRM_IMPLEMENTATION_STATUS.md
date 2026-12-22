@@ -221,3 +221,15 @@ deployment, commit). Supersedes the "legacy URL as permanent" entry above.
 - E2E option 1 chosen; definitive approval text + 2 addresses to confirm in docs/release/E2E_REAL_TEST_PLAN_2026-12-17.md §6.
 - Firewall: dashboard not accessible from this session; no evidence the rule acts yet (API: 0 events).
 - Production release prepared (clean worktree build OK, `scripts/release/production-preflight.mjs`), not executed.
+
+## B2 applied (2026-12-22)
+
+- Executed by Charlotte in the Supabase SQL Editor of `wxdocfsqonmhkmhokfhf` (team decision of 2026-12-22: B2 done by
+  Charlotte + Claude instead of Tobia), guided step by step; Claude executed nothing on the database.
+- Pre-flight 08:05 UTC: 0 rows on the five tables, migrations 0001–0004, 0 policies. Backup: last daily dashboard backup
+  of the night of 2026-12-22 (daily only, no PITR); 0 rows, so no data at risk; rollback = the two `_down.sql` files.
+- Ran `supabase/realign/B2_EXECUTE_ALL_IN_ONE.sql` (regenerated, identical to the committed bundle): final select
+  3 rows × registry_columns = 3, no PRECHECK/POSTCHECK error. File 3 (preview scheduler) NOT run.
+- Validation: `npm run -s supabase:verify` → PASS (15/15, 3/3, 16/16, rows 0); RLS true on the five tables, 0 policies,
+  5 idempotency/email indexes. `reviews` still absent (review form stays off, §7 of the handover).
+- Next: Security Advisor check, then the real E2E test on the Preview (docs/release/E2E_REAL_TEST_PLAN_2026-12-17.md).
