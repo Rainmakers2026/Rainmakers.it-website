@@ -13,11 +13,10 @@ export const revalidate = 21600;
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   if (!isLocale(locale)) return {};
-  // Placeholder content only: not indexed (and not in the sitemap) until real articles are published
+  // Indexed since 2026-12-22: real articles only (the placeholder cards were removed)
   return buildMetadata(getDictionary(locale), '/news', {
     title: 'News | Rainmakers',
     description: locale === 'it' ? 'Articoli, tech news, eventi e open venture builder dall’ecosistema Rainmakers.' : 'Articles, tech news, events and open venture-building from the Rainmakers ecosystem.',
-    robots: { index: false, follow: true },
   });
 }
 

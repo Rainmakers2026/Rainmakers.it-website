@@ -4,8 +4,7 @@ import { ARCHIVE_CONTENT_DATE, archivePosts } from '@/lib/archive/posts';
 import { publishedArticles } from '@/lib/news';
 
 /**
- * Indexable pages only. /news itself is left out (still noindex: placeholder cards), its published articles are listed
- * (IT + EN, content/news/articles.json; since 2026-12-22);
+ * Indexable pages only. /news and its published articles (IT + EN, content/news/articles.json) since 2026-12-22;
  * privacy/cookie are noindex until the legal text is validated.
  * lastModified: date of the last content change — update it when a page's copy changes
  * (a build-time date would tell crawlers every page changed on every deploy).
@@ -15,6 +14,7 @@ import { publishedArticles } from '@/lib/news';
 const PAGES: { path: string; lastModified: string }[] = [
   { path: '', lastModified: '2026-10-12' },
   { path: '/join', lastModified: '2026-10-12' },
+  { path: '/news', lastModified: '2026-12-22' },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
