@@ -266,3 +266,4 @@ pre-test state (no lists, FIRSTNAME/LASTNAME only), contact B deleted (did not e
 Preview variables restored: CRM_EMAIL_DRY_RUN=1, INTERNAL_NOTIFICATION_DRY_RUN=1, BREVO_DOI_TEMPLATE_ID=18;
 CRM_TEST_RECIPIENTS now holds A and B (the previous single nuvolab.com address could not be read back).
 No Production deploy or Production variable change.
+- Inbox check (Charlotte, 2026-12-22): all E2E and "[PROVA 5–9]" emails received in team@ / info@, none in spam.
