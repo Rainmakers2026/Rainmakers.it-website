@@ -2229,6 +2229,10 @@ html:not(.js) .netmap__spoke {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
   }
+  /* the category filters used to sit between the intro and the cards (removed 2026-12-22): keep that breathing room */
+  .news-page .lead + .news__grid {
+    margin-top: 32px;
+  }
   .news-card {
     display: flex;
     flex-direction: column;
