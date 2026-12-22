@@ -16,7 +16,10 @@ delete process.env.CRM_MASTER_REAL_TARGET_APPROVED;
 const BASE = 'appvqTL4nbC6uzOQ6';
 const MASTER = 'tblrIdWOLLeGADUuP';
 const ISOLATED = 'tblISOLATEDTEST01';
-const STAGING = { corporate_innovation_requests: 'tblEqAtJKrziauUJd', startup_acceleration_requests: 'tbl5nT4GMYFWI9zVK', giveback_requests: 'tblUCvnHUpEafb4sO' };
+const STAGING = { corporate_innovation_requests: 'tblEqAtJKrziauUJd', startup_acceleration_requests: 'tbl5nT4GMYFWI9zVK', giveback_requests: 'tblUCvnHUpEafb4sO', job_applications: 'tblpvKSsOcEYRclYn' };
+const USERS_OUT = 'tblauVDOKjisCAmKb';
+const brevoCalls: { path: string; body: unknown }[] = [];
+const storageDeletes: unknown[] = [];
 type Rec = { id: string; fields: Record<string, unknown> };
 const at: Record<string, Rec[]> = {};
 const sb: Record<string, Record<string, unknown>[]> = {};
@@ -40,11 +43,21 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(String(input));
   const method = init?.method ?? 'GET';
   const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+  if (url.host === 'api.brevo.com') {
+    brevoCalls.push({ path: url.pathname, body });
+    return json({ contacts: { success: [] } });
+  }
   if (url.host === 'project.supabase.test') {
+    if (url.pathname.startsWith('/storage/')) {
+      storageDeletes.push(body);
+      return json([]);
+    }
     const [, , , table] = url.pathname.split('/');
     const id = (url.searchParams.get('id') ?? '').replace(/^eq\./, '');
-    const rows = (sb[table] ??= []).filter((r) => r.id === id);
+    const isTest = url.searchParams.get('is_test');
+    const rows = (sb[table] ??= []).filter((r) => r.id === id && (!isTest || String(r.is_test) === isTest.replace(/^eq\./, '')));
     if (method === 'PATCH') rows.forEach((r) => Object.assign(r, body));
+    if (method === 'DELETE') sb[table] = sb[table].filter((r) => !rows.includes(r));
     return json(rows);
   }
   assert.equal(url.host, 'api.airtable.com');
@@ -57,6 +70,11 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   const recs = (at[table] ??= []);
   if (method !== 'GET') writes.push({ method, table });
   if (method === 'POST') {
+    if (Array.isArray(body.records)) {
+      const created = body.records.map((x: { fields: Record<string, unknown> }) => ({ id: `rec${String(++n).padStart(14, '0')}`, fields: x.fields }));
+      recs.push(...created);
+      return json({ records: created });
+    }
     const r = { id: `rec${String(++n).padStart(14, '0')}`, fields: body.fields };
     recs.push(r);
     return json(r);
@@ -79,7 +97,10 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   const f = url.searchParams.get('filterByFormula') ?? '';
   let list = recs;
-  if (f.includes('{MASTER RECORD ID}=""')) list = recs.filter((r) => r.fields['APPROVAZIONE MANUALE'] === true && !r.fields['MASTER RECORD ID']);
+  const key = /\{OUT KEY\}="([^"]+)"/.exec(f);
+  if (key) list = recs.filter((r) => r.fields['OUT KEY'] === key[1]);
+  else if (f.includes('"REJECT"')) list = recs.filter((r) => ['REJECT', 'DELETE'].includes(String(r.fields['MASTER ACTION'] ?? '').trim().toUpperCase()));
+  else if (f.includes('{MASTER RECORD ID}=""')) list = recs.filter((r) => r.fields['APPROVAZIONE MANUALE'] === true && !r.fields['MASTER RECORD ID']);
   else if (f.includes('{MASTER SYNC STATUS}="SYNCED"'))
     list = recs.filter((r) => r.fields['APPROVAZIONE MANUALE'] === true && r.fields['MASTER SYNC STATUS'] === 'SYNCED' && r.fields['MASTER RECORD ID']);
   return json({ records: list });
@@ -207,6 +228,85 @@ await test('cleanup refuses without registry, without master record, with an err
   assert.match(r, /error_pending/);
   for (const x of [noRegistry, noMaster, withError]) assert.ok(at[STAGING.startup_acceleration_requests].includes(x));
   delete process.env.CRM_STAGING_CLEANUP;
+});
+
+console.log('exits → RM - USERS OUT');
+process.env.SUPABASE_URL = 'https://project.supabase.test';
+process.env.BREVO_API_KEY = 'xkeysib-test-only';
+process.env.CRM_SYNC_BREVO_ENABLED = '1';
+const outRecs = () => at[USERS_OUT] ?? [];
+const exitStart = writes.length; // earlier tests wrote to the real master on purpose (explicit authorisation)
+await test('exits are off by default; the transfer skips REJECT / DELETE without touching them', async () => {
+  assert.equal((await m.runUsersOut()).enabled, false);
+  const r = staging('giveback_requests', { 'SUPABASE ID': 'x0', 'SUPABASE TABLE': 'giveback_requests', 'APPROVAZIONE MANUALE': true, 'MASTER ACTION': 'reject', REVIEWER: 'Ch' });
+  const t = await m.runMasterTransfer();
+  assert.match(JSON.stringify(t), /skip:exit_action/);
+  assert.equal(r.fields['MASTER SYNC STATUS'], undefined);
+  at[STAGING.giveback_requests].splice(at[STAGING.giveback_requests].indexOf(r), 1);
+});
+process.env.CRM_USERS_OUT_ENABLED = '1';
+const T = '[TEST PREVIEW] Innova la tua azienda';
+await test('REJECT: OUT record (RIFIUTATA, with notes), staging deleted, Supabase row kept and marked', async () => {
+  const row = supa('corporate_innovation_requests', 'r1');
+  Object.assign(row, { is_test: true, created_at: '2026-12-01T10:00:00Z', email: 'a@example.com', staging_deleted_at: null });
+  const rec = staging('corporate_innovation_requests', { 'SUPABASE ID': 'r1', FORM: T, 'MASTER ACTION': 'REJECT', REVIEWER: 'Charlotte', 'ORGANIZZAZIONE DICHIARATA': 'Acme', EMAIL: 'a@example.com', 'NOTE INTERNE': 'fuori target' });
+  const r = await m.runUsersOut(new Date('2026-12-22T09:00:00Z'));
+  assert.match(JSON.stringify(r), /moved\(rifiutata\)/);
+  const out = outRecs().find((x) => x.fields['OUT KEY'] === 'corporate_innovation_requests:r1')!;
+  assert.equal(out.fields.MOTIVO, 'RIFIUTATA');
+  assert.equal(out.fields.ORGANIZZAZIONE, 'Acme');
+  assert.equal(out.fields['NOTE REVISORE'], 'fuori target');
+  assert.equal(out.fields['DATA RICHIESTA'], '2026-12-01T10:00:00Z');
+  assert.ok(String(out.fields.Name).startsWith('[TEST PREVIEW] RIFIUTATA'));
+  assert.ok(!at[STAGING.corporate_innovation_requests].includes(rec), 'staging deleted');
+  assert.ok(sb.corporate_innovation_requests.includes(row) && row.staging_deleted_at, 'Supabase row kept and marked');
+  assert.equal(brevoCalls.length, 0, 'REJECT never touches Brevo');
+});
+await test('DELETE: OUT record without personal data; Brevo list removal, document, Supabase row and staging erased', async () => {
+  const row = supa('job_applications', 'd1');
+  Object.assign(row, { is_test: true, created_at: '2026-12-02T10:00:00Z', email: 'b@example.com', cv_storage_path: 'job/d1/cv.pdf' });
+  const rec = staging('job_applications', { 'SUPABASE ID': 'd1', 'SUPABASE TABLE': 'job_applications', FORM: '[TEST PREVIEW] Lavora con noi', 'MASTER ACTION': 'Delete', REVIEWER: 'Charlotte', EMAIL: 'b@example.com', 'INTERNAL NOTES': 'richiesta via mail' });
+  await m.runUsersOut();
+  const out = outRecs().find((x) => x.fields['OUT KEY'] === 'job_applications:d1')!;
+  assert.equal(out.fields.MOTIVO, 'CANCELLAZIONE');
+  const blob = JSON.stringify(out.fields);
+  assert.ok(!blob.includes('b@example.com') && !blob.includes('richiesta via mail') && !('EMAIL' in out.fields), 'no personal data');
+  assert.deepEqual(brevoCalls.map((c) => c.path), ['/v3/contacts/lists/12/contacts/remove'], 'only the form list (12), contact never deleted');
+  assert.deepEqual(storageDeletes, [{ prefixes: ['job/d1/cv.pdf'] }]);
+  assert.ok(!sb.job_applications.some((x) => x.id === 'd1'), 'Supabase row deleted');
+  assert.ok(!at[STAGING.job_applications].includes(rec), 'staging deleted');
+});
+await test('idempotent and safe: an OUT record already there is reused; a failed step leaves ERROR and the staging record', async () => {
+  // retry after a crash between "OUT created" and "staging deleted": no second OUT record
+  const prior = { id: 'recOUTPRIOR000001', fields: { 'OUT KEY': 'giveback_requests:i1', MOTIVO: 'RIFIUTATA' } };
+  (at[USERS_OUT] ??= []).push(prior);
+  supa('giveback_requests', 'i1').is_test = true;
+  const rec = staging('giveback_requests', { 'SUPABASE ID': 'i1', 'SUPABASE TABLE': 'giveback_requests', FORM: T, 'MASTER ACTION': 'REJECT', REVIEWER: 'Ch' });
+  const before = outRecs().length;
+  await m.runUsersOut();
+  assert.equal(outRecs().length, before, 'no duplicate');
+  assert.ok(!at[STAGING.giveback_requests].includes(rec));
+  // no REVIEWER → NOT READY, nothing written elsewhere
+  const noRev = staging('giveback_requests', { 'SUPABASE ID': 'i2', 'SUPABASE TABLE': 'giveback_requests', FORM: T, 'MASTER ACTION': 'DELETE' });
+  await m.runUsersOut();
+  assert.equal(noRev.fields['MASTER SYNC STATUS'], 'NOT READY');
+  assert.equal(outRecs().length, before);
+  // Supabase row of the other environment → ERROR, nothing erased
+  supa('giveback_requests', 'i3').is_test = false;
+  const other = staging('giveback_requests', { 'SUPABASE ID': 'i3', 'SUPABASE TABLE': 'giveback_requests', FORM: T, 'MASTER ACTION': 'DELETE', REVIEWER: 'Ch' });
+  await m.runUsersOut();
+  assert.equal(other.fields['MASTER SYNC STATUS'], 'ERROR');
+  assert.ok(sb.giveback_requests.some((x) => x.id === 'i3'));
+});
+await test('Preview handles only "[TEST PREVIEW]" records; the master and other tables are never written', async () => {
+  const real = staging('startup_acceleration_requests', { 'SUPABASE ID': 'p1', 'SUPABASE TABLE': 'startup_acceleration_requests', FORM: 'Accelera la tua startup', 'MASTER ACTION': 'DELETE', REVIEWER: 'Ch' });
+  const r = await m.runUsersOut();
+  assert.match(JSON.stringify(r), /skip:other_environment/);
+  assert.ok(at[STAGING.startup_acceleration_requests].includes(real));
+  const allowed = new Set([...Object.values(STAGING), USERS_OUT, ISOLATED]);
+  const mine = writes.slice(exitStart);
+  assert.ok(mine.every((w) => allowed.has(w.table)), `writes only to staging, USERS OUT, isolated target: ${[...new Set(mine.map((w) => w.table))]}`);
+  assert.ok(!mine.some((w) => w.table === MASTER));
 });
 
 console.log(`\n${passed} master tests passed`);

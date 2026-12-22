@@ -43,3 +43,7 @@ export async function getRow<T>(table: PipelineTable, id: string): Promise<T | n
 
 export const updateRow = <T>(table: PipelineTable, id: string, patch: Record<string, unknown>, extraFilter = '') =>
   call<T[]>('PATCH', `${table}?id=eq.${encodeURIComponent(id)}${extraFilter}`, patch, 'return=representation');
+
+/** Delete one row, only within the given extra filter (e.g. `&is_test=eq.true`). Returns the deleted rows. */
+export const deleteRow = <T>(table: PipelineTable, id: string, extraFilter = '') =>
+  call<T[]>('DELETE', `${table}?id=eq.${encodeURIComponent(id)}${extraFilter}`, undefined, 'return=representation');

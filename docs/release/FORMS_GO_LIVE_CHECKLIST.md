@@ -29,6 +29,8 @@ Se manca anche una sola condizione, non si procede.
 | B2 | Mail di benvenuto automatiche (modelli 5–9) attive dal primo giorno? | Sì: provate il 22/12 |
 | B3 | Trasferimento automatico alla tabella principale Airtable | **No**: resta spento, decisione separata |
 | B4 | Form recensioni | Resta spento: la tabella `reviews` non esiste |
+| B4b | Spostamento dei disiscritti di Gocce in NEWSLETTER RM UNSUBSCRIBED USERS (`CRM_NEWSLETTER_UNSUB_MOVE_ENABLED=1`) | Sì, insieme ad Airtable: provato sulla Preview il 22/12 |
+| B4c | Uscite in RM - USERS OUT (REJECT / DELETE, `CRM_USERS_OUT_ENABLED=1`) | Sì, dopo che il legale ha indicato per quanto conservare i registri |
 | B5 | Destinatario delle notifiche interne | info@rainmakers.it (già così) |
 
 ## C. Preparazione sulla Preview
@@ -45,7 +47,7 @@ Se manca anche una sola condizione, non si procede.
 2. Variabili Production su Vercel (mai stampare i valori):
    - `NEXT_PUBLIC_FORMS=on`
    - secondo le decisioni B1–B2: `CRM_SYNC_AIRTABLE_ENABLED=1`, `CRM_SYNC_BREVO_ENABLED=1`, `CRM_WELCOME_ENABLED=1`,
-     `BREVO_RM_ATTRIBUTES=1`
+     `BREVO_RM_ATTRIBUTES=1`; secondo B4b–B4c: `CRM_NEWSLETTER_UNSUB_MOVE_ENABLED=1`, `CRM_USERS_OUT_ENABLED=1`
    - **non** impostare: `CRM_EMAIL_DRY_RUN`, `INTERNAL_NOTIFICATION_DRY_RUN`, `CRM_TEST_RECIPIENTS`,
      `CRM_MASTER_TRANSFER_ENABLED`, `NEXT_PUBLIC_REVIEWS_FORM`, `LEGACY_FORMS_ENABLED`, `BREVO_DOI_TEMPLATE_ID`
      (in Production si usa la conferma HTML: il modello 18 non è attivo).

@@ -30,6 +30,11 @@ export const AIRTABLE_TABLE: Record<PipelineTable, string> = {
   job_applications: 'tblpvKSsOcEYRclYn', // WORK WITH US
   newsletter_subscribers: 'tblCMip5XHCfEcv03', // NEWSLETTER SUBSCRIBED USERS
 };
+/** History tables of the staging base (Charlotte, 2026-12-22): written only by the code paths below, never the master.
+ *  NEWSLETTER RM UNSUBSCRIBED USERS ← Gocce unsubscribes ("move" from NEWSLETTER RM SUBSCRIBED USERS, lib/pipeline/airtable.ts);
+ *  RM - USERS OUT ← requests rejected (MASTER ACTION = REJECT) or erased on request (DELETE), lib/pipeline/master.ts. */
+export const AIRTABLE_NEWSLETTER_UNSUB_TABLE = 'tblUKilcUieNgTvtd';
+export const AIRTABLE_USERS_OUT_TABLE = 'tblauVDOKjisCAmKb';
 /** Never written by the sync: the master RAINMAKERS OS (filled only through the manual approval in Airtable) */
 export const AIRTABLE_FORBIDDEN = new Set(['tblrIdWOLLeGADUuP']);
 
@@ -87,6 +92,10 @@ export const welcomeEnabled = () => on(process.env.CRM_WELCOME_ENABLED, false) &
  * created in Brevo (RM_ORGANIZATION, RM_LANGUAGE, RM_SOURCE, RM_FORM, RM_SUPABASE_ID, RM_NEWSLETTER_CONSENT).
  */
 export const rmAttributesEnabled = () => on(process.env.BREVO_RM_ATTRIBUTES, false);
+/** Gocce unsubscribe → record moved from SUBSCRIBED to UNSUBSCRIBED in Airtable (default off; on in Preview) */
+export const unsubMoveEnabled = () => on(process.env.CRM_NEWSLETTER_UNSUB_MOVE_ENABLED, false) && airtableEnabled();
+/** REJECT / DELETE review actions → RM - USERS OUT (default off; on in Preview) */
+export const usersOutEnabled = () => on(process.env.CRM_USERS_OUT_ENABLED, false) && !!airtableToken();
 /** Write token for the staging base (never the read-only KPI token) */
 export const airtableToken = () => process.env.AIRTABLE_SYNC_PAT || '';
 

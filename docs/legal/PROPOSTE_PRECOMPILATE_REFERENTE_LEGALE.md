@@ -61,6 +61,9 @@ Per ogni riga: **Sì** (approvate la proposta), **No** + alternativa, oppure il 
 | Email ricevute su info@rainmakers.it | 24 mesi, salvo rapporto in corso | cancellazione |
 | Recensioni pubblicate | fino alla revoca del consenso | rimozione dal sito |
 | Log tecnici di hosting (Vercel) | fino a 30 giorni, come stabilito dal fornitore (Parte 3.1) | cancellazione automatica del fornitore |
+| **Registro delle richieste rifiutate** (tabella Airtable "RM - USERS OUT", motivo RIFIUTATA: organizzazione, email, note del revisore) | **da definire con voi** (aggiunto il 22/12/2026) | — |
+| **Registro delle cancellazioni** ("RM - USERS OUT", motivo CANCELLAZIONE: solo identificativi tecnici, date e revisore, nessun dato personale dell'interessato) | **da definire con voi**: serve a dimostrare di aver eseguito la richiesta | — |
+| **Storico dei disiscritti dalla newsletter** (tabella "NEWSLETTER RM UNSUBSCRIBED USERS": email, nome, date di consenso e disiscrizione) | **da definire con voi** | — |
 
 Oggi non esiste una cancellazione automatica: con i periodi approvati il team introdurrà una cancellazione periodica
 (fino ad allora, manuale ogni tre mesi).
@@ -132,6 +135,9 @@ Inc. (USA), Brevo CRM Solutions (India), Eldar IT (Serbia). La frase sui trasfer
 5. **Italian Rainforest**: chi è il titolare della mappa e dell'account Brevo condiviso (stessa società o soggetto
    distinto). Se distinto, serve un accordo (contitolarità o responsabile) oppure la separazione degli account.
 6. **Incaricato delle richieste privacy** (D14): nome della persona che le gestisce.
+7. **Registri di uscita** (22/12/2026): il sito ora conserva in Airtable un registro delle richieste rifiutate, uno
+   delle cancellazioni eseguite (senza dati personali) e uno storico dei disiscritti dalla newsletter. Per i primi e
+   l'ultimo serve un periodo di conservazione (Parte 2) e, se necessario, una riga nell'informativa.
 
 ---
 

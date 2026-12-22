@@ -21,7 +21,9 @@ Next.js 15 (App Router) one-page site, IT/EN (`app/[locale]`), deployed on Verce
 - **Approval → master → cleanup** (`lib/pipeline/master.ts`, `GET /api/cron/crm-master`): the only code allowed to write
   to the master; 3 player tables only, APPROVAZIONE MANUALE + MASTER ACTION CREATE/UPDATE, duplicate check, staging
   deleted ≥ 24 h after a verified transfer. `CRM_MASTER_TRANSFER_ENABLED` off and `CRM_STAGING_CLEANUP=dry-run` by
-  default; outside Production only an isolated `CRM_MASTER_TARGET_TABLE_ID`. Preview scheduler: Supabase pg_cron
+  default; outside Production only an isolated `CRM_MASTER_TARGET_TABLE_ID`. Exits (2026-12-22): MASTER ACTION REJECT /
+  DELETE → table RM - USERS OUT (`CRM_USERS_OUT_ENABLED`); Gocce unsubscribe moves the record to NEWSLETTER RM
+  UNSUBSCRIBED USERS (`CRM_NEWSLETTER_UNSUB_MOVE_ENABLED`); both off by default, on in Preview. Preview scheduler: Supabase pg_cron
   (`supabase/realign/2026-12-02_preview_scheduler.sql`).
 - **Airtable RAINMAKERS OS → site figures** (read-only, `lib/kpi/rainmakers-os.ts`, PRD §27): organisations mapped and
   based in Italy (Italian Rainforest card and stats). Perimeter = the Italian Rainforest public projection

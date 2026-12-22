@@ -1,6 +1,8 @@
 import 'server-only';
-import { AIRTABLE_BASE, AIRTABLE_TABLE, airtableToken, isTestEnvironment, type RequestTable } from './config';
-import { getRow, updateRow } from './store';
+import { AIRTABLE_BASE, AIRTABLE_FORBIDDEN, AIRTABLE_TABLE, AIRTABLE_USERS_OUT_TABLE, BREVO_LIST, airtableToken, brevoEnabled, isTestEnvironment, usersOutEnabled, type RequestTable } from './config';
+import { removeFromList } from './brevo';
+import { deleteRow, getRow, updateRow } from './store';
+import { deleteJoinDocument } from '@/lib/supabase/storage';
 
 /**
  * Flow C of the CRM overview: Airtable staging → manual review → authorised transfer to the master RAINMAKERS OS →
@@ -230,6 +232,8 @@ async function transferOne(
   if (text(rec.fields['SUPABASE TABLE']) && text(rec.fields['SUPABASE TABLE']) !== table) return fail('SUPABASE TABLE non coerente con la tabella staging');
   if (target.real && text(rec.fields.FORM).startsWith('[TEST PREVIEW]')) return fail('record di test: solo verso una tabella isolata');
   const action = text(rec.fields['MASTER ACTION']).toUpperCase();
+  // REJECT / DELETE are exits, handled by runUsersOut (never a master write)
+  if (EXIT_ACTIONS.has(action)) return { record: rec.id, outcome: 'skip:exit_action' };
   if (action !== 'CREATE' && action !== 'UPDATE') return fail('MASTER ACTION deve essere CREATE o UPDATE', 'NOT READY');
   const built = buildMasterFields(rec.fields, masterSchema);
   if (!built.ok) return fail(built.error);
@@ -308,4 +312,132 @@ export async function runStagingCleanup(now = Date.now()): Promise<{ mode: strin
     tables[table] = reports;
   }
   return { mode, tables };
+}
+
+// ── Exits: RM - USERS OUT (Charlotte, 2026-12-22) ──────────────────────────────────────────────────────────────────────
+/**
+ * A reviewer sets MASTER ACTION in one of the four request staging tables (and writes their name in REVIEWER):
+ *   REJECT → request rejected: a record in RM - USERS OUT (MOTIVO RIFIUTATA, with organisation, email and the reviewer's
+ *            notes), then the staging record is deleted. The Supabase row stays (it is the register of what arrived).
+ *   DELETE → erasure on request (GDPR): a record in RM - USERS OUT WITHOUT personal data (MOTIVO CANCELLAZIONE, ids and
+ *            dates only), then the contact is removed from that form's Brevo list (never deleted: the account is shared
+ *            with Italian Rainforest), the private document is deleted, the Supabase row is deleted, the staging record
+ *            is deleted. A Gocce subscription with the same address is NOT touched (separate consent, own unsubscribe).
+ * Order is safe and idempotent: the OUT record is looked up by OUT KEY (table:id) before being created and read back
+ * before anything is erased; any failure → MASTER SYNC STATUS = ERROR + reason, retried at the next run.
+ * Each environment only handles its own records ("[TEST PREVIEW]" / is_test in Preview). Switch CRM_USERS_OUT_ENABLED.
+ */
+export const EXIT_ACTIONS = new Set(['REJECT', 'DELETE']);
+export const EXIT_TABLES: RequestTable[] = ['corporate_innovation_requests', 'startup_acceleration_requests', 'giveback_requests', 'job_applications'];
+const STAGING_NAME: Record<RequestTable, string> = {
+  corporate_innovation_requests: 'INNOVATE YOUR COMPANY',
+  startup_acceleration_requests: 'ACCELERATE YOUR STARTUP',
+  giveback_requests: 'JOIN THE GIVEBACK',
+  job_applications: 'WORK WITH US',
+};
+
+type ExitRow = { id: string; created_at?: string; email?: string; is_test?: boolean; company_name?: string | null; pitch_storage_path?: string | null; cv_storage_path?: string | null; staging_deleted_at?: string | null };
+
+/** Fields of the RM - USERS OUT record. CANCELLAZIONE carries no personal data (ids, dates, reviewer only). */
+export function usersOutFields(table: RequestTable, rec: AtRecord, action: 'REJECT' | 'DELETE', row: ExitRow | null, now: string): Record<string, unknown> {
+  const supabaseId = text(rec.fields['SUPABASE ID']);
+  const mark = text(rec.fields.FORM).startsWith('[TEST PREVIEW]') ? '[TEST PREVIEW] ' : '';
+  const common = {
+    'OUT KEY': `${table}:${supabaseId}`,
+    'SOURCE TABLE': STAGING_NAME[table],
+    'SUPABASE TABLE': table,
+    'SUPABASE ID': supabaseId,
+    'STAGING RECORD ID': rec.id,
+    'DATA RICHIESTA': row?.created_at ?? null,
+    'DATA USCITA': now,
+    REVIEWER: text(rec.fields.REVIEWER),
+  };
+  if (action === 'DELETE') return { ...common, Name: `${mark}CANCELLAZIONE – ${STAGING_NAME[table]}`, MOTIVO: 'CANCELLAZIONE' };
+  const org = text(rec.fields['ORGANIZZAZIONE DICHIARATA']) || text(row?.company_name);
+  const email = text(rec.fields.EMAIL) || text(row?.email);
+  return {
+    ...common,
+    Name: `${mark}RIFIUTATA – ${org || email || STAGING_NAME[table]}`,
+    MOTIVO: 'RIFIUTATA',
+    ORGANIZZAZIONE: org,
+    EMAIL: email || null,
+    'NOTE REVISORE': text(rec.fields['NOTE INTERNE']) || text(rec.fields['INTERNAL NOTES']),
+  };
+}
+
+export async function runUsersOut(now = new Date()): Promise<{ enabled: boolean; tables: Record<string, TransferReport[] | string> }> {
+  if (!usersOutEnabled()) return { enabled: false, tables: {} };
+  if (AIRTABLE_FORBIDDEN.has(AIRTABLE_USERS_OUT_TABLE)) return { enabled: true, tables: { error: 'table_not_allowed' } };
+  const sch = await schema();
+  if (!sch) return { enabled: true, tables: { error: 'schema_unavailable' } };
+  const tables: Record<string, TransferReport[] | string> = {};
+  for (const table of EXIT_TABLES) {
+    const stagingId = AIRTABLE_TABLE[table];
+    const pending = await listAll(stagingId, `OR(UPPER(TRIM({MASTER ACTION}))="REJECT", UPPER(TRIM({MASTER ACTION}))="DELETE")`);
+    if (!pending) {
+      tables[table] = 'list_error';
+      continue;
+    }
+    const reports: TransferReport[] = [];
+    for (const rec of pending) reports.push(await exitOne(table, stagingId, sch.get(stagingId) ?? new Map(), rec, now.toISOString()));
+    tables[table] = reports;
+  }
+  return { enabled: true, tables };
+}
+
+async function exitOne(table: RequestTable, stagingId: string, stagingSchema: Map<string, AtField>, rec: AtRecord, now: string): Promise<TransferReport> {
+  const fail = async (outcome: string, status = 'ERROR') => {
+    if (text(rec.fields['MASTER SYNC STATUS']) !== status || text(rec.fields['MASTER SYNC ERROR']) !== outcome)
+      await writeStaging(stagingId, rec.id, stagingSchema, { 'MASTER SYNC STATUS': status, 'MASTER SYNC ERROR': outcome });
+    return { record: rec.id, outcome: `${status.toLowerCase()}:${outcome}` };
+  };
+  const action = text(rec.fields['MASTER ACTION']).toUpperCase() as 'REJECT' | 'DELETE';
+  const isTestRecord = text(rec.fields.FORM).startsWith('[TEST PREVIEW]');
+  // each environment handles only its own records (Preview: test records only; Production: never test records)
+  if (isTestRecord !== isTestEnvironment()) return { record: rec.id, outcome: 'skip:other_environment' };
+  const supabaseId = text(rec.fields['SUPABASE ID']);
+  if (!supabaseId) return fail('SUPABASE ID mancante');
+  if (text(rec.fields['SUPABASE TABLE']) && text(rec.fields['SUPABASE TABLE']) !== table) return fail('SUPABASE TABLE non coerente con la tabella staging');
+  if (!text(rec.fields.REVIEWER)) return fail('REVIEWER mancante: chi rifiuta o cancella deve firmare', 'NOT READY');
+  const row = await getRow<ExitRow>(table, supabaseId);
+  if (row && row.is_test !== isTestEnvironment()) return fail('riga Supabase di un altro ambiente');
+
+  // 1. the OUT record (looked up first: a retry never duplicates it and keeps the first exit date)
+  const key = `${table}:${supabaseId}`;
+  const existing = await listAll(AIRTABLE_USERS_OUT_TABLE, `{OUT KEY}="${esc(key)}"`, 5);
+  if (!existing) return fail('lettura RM - USERS OUT non riuscita');
+  let outId = existing[0]?.id;
+  if (!outId) {
+    const fields = Object.fromEntries(Object.entries(usersOutFields(table, rec, action, row, now)).filter(([, v]) => v !== null && v !== undefined && v !== ''));
+    const c = await at<{ records: { id: string }[] }>('POST', `${AIRTABLE_BASE}/${AIRTABLE_USERS_OUT_TABLE}`, { records: [{ fields }], typecast: true });
+    if (!c.ok || !c.data.records?.[0]?.id) return fail(`creazione in RM - USERS OUT non riuscita (${c.ok ? 'no_id' : c.error})`);
+    outId = c.data.records[0].id;
+  }
+  const check = await at<{ id: string }>('GET', `${AIRTABLE_BASE}/${AIRTABLE_USERS_OUT_TABLE}/${outId}`);
+  if (!check.ok) return fail(`record ${outId} in RM - USERS OUT non verificabile (${check.error})`);
+
+  if (action === 'DELETE') {
+    // 2. Brevo: out of this form's list only (the contact and its other lists stay: shared account)
+    const email = text(row?.email) || text(rec.fields.EMAIL);
+    if (email && brevoEnabled()) {
+      const b = await removeFromList(email, BREVO_LIST[table]);
+      if (!b.ok) return fail(`rimozione dalla lista Brevo ${BREVO_LIST[table]} non riuscita (${b.error})`);
+    }
+    // 3. private document, 4. Supabase row (only this environment's)
+    if (row) {
+      const doc = row.pitch_storage_path || row.cv_storage_path;
+      if (doc && !(await deleteJoinDocument(doc))) return fail('cancellazione del documento non riuscita');
+      const d = await deleteRow(table, supabaseId, `&is_test=eq.${isTestEnvironment()}`);
+      if (!d.ok) return fail(`cancellazione della riga Supabase non riuscita (${d.status})`);
+    }
+  } else if (row && 'staging_deleted_at' in row) {
+    // REJECT: the Supabase row stays; mark it so the sync never recreates the staging record (player tables)
+    const m = await updateRow(table, supabaseId, { staging_deleted_at: now });
+    if (!m.ok) return fail(`registro Supabase non aggiornato (${m.status})`);
+  }
+
+  // 5. staging record last (it carries the action and the error state until everything else is done)
+  const del = await at<{ deleted: boolean }>('DELETE', `${AIRTABLE_BASE}/${stagingId}/${rec.id}`);
+  if (!del.ok && del.status !== 404) return fail(`cancellazione del record staging non riuscita (${del.error})`);
+  return { record: rec.id, outcome: action === 'DELETE' ? 'deleted(cancellazione)' : 'moved(rifiutata)', master: outId };
 }

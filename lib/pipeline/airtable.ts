@@ -1,5 +1,5 @@
 import 'server-only';
-import { AIRTABLE_BASE, AIRTABLE_FORBIDDEN, AIRTABLE_TABLE, airtableToken, type PipelineTable } from './config';
+import { AIRTABLE_BASE, AIRTABLE_FORBIDDEN, AIRTABLE_NEWSLETTER_UNSUB_TABLE, AIRTABLE_TABLE, airtableToken, type PipelineTable } from './config';
 import type { RequestRow } from './requests';
 import type { SubscriberRow } from './newsletter';
 
@@ -141,4 +141,72 @@ export async function upsertAirtable(table: PipelineTable, row: RequestRow | Sub
   } catch {
     return { ok: false, error: 'network_error', retryable: true };
   }
+}
+
+/** Fields of NEWSLETTER RM UNSUBSCRIBED USERS (same set as the Italian Rainforest twin table, read 2026-12-22) */
+export function unsubscribedFields(s: SubscriberRow): Record<string, unknown> {
+  return {
+    'UNSUB KEY': `${s.id}:${s.unsubscribed_at ?? ''}`,
+    'SUPABASE ID': s.id,
+    Name: `${testMark(s)}${[s.first_name, s.last_name].filter(Boolean).join(' ') || s.email}`,
+    EMAIL: s.email,
+    'FIRST NAME': s.first_name ?? '',
+    'LAST NAME': s.last_name ?? '',
+    'SOURCE FORM': 'GOCCE DI INNOVAZIONE',
+    LANGUAGE: lang(s),
+    'ORIGINAL CONSENT DATE': s.newsletter_consent_at,
+    'CONSENT VERSION': s.newsletter_consent_version,
+    'PRIVACY VERSION': s.privacy_notice_version,
+    'REGISTRATION DATE': (s.created_at as string | undefined) ?? null,
+    'UNSUBSCRIBE DATE': s.unsubscribed_at,
+    // the link and the Brevo webhook both go through unsubscribe(): the channel is not stored in Supabase
+    'UNSUBSCRIBE CHANNEL': 'LINK DISISCRIZIONE O BREVO',
+    'UNSUBSCRIBE REASON': 'UNSUBSCRIBED',
+    'STATUS 2': 'UNSUBSCRIBED',
+    'BREVO CONTACT ID': s.brevo_contact_id ? String(s.brevo_contact_id) : '',
+  };
+}
+
+type Call = { ok: true; status: number; json: Record<string, unknown> | null } | { ok: false; status: number; json: Record<string, unknown> | null };
+async function call(method: string, path: string, body?: unknown): Promise<Call> {
+  try {
+    const res = await fetch(`https://api.airtable.com/v0/${AIRTABLE_BASE}/${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${airtableToken()}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
+      cache: 'no-store',
+    });
+    const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    return { ok: res.ok, status: res.status, json };
+  } catch {
+    return { ok: false, status: 0, json: null };
+  }
+}
+const callError = (c: Call) => ({ error: `http_${c.status}`, retryable: c.status === 0 || c.status === 429 || c.status >= 500 });
+
+/**
+ * Gocce unsubscribe, "move" (Charlotte, 2026-12-22): 1. upsert the history record in UNSUBSCRIBED on UNSUB KEY
+ * (subscriber id + unsubscribe date: a retry never duplicates it, a later re-subscribe → unsubscribe adds a new one);
+ * 2. read it back; 3. only then delete the subscriber's record(s) from SUBSCRIBED (by SUPABASE ID; none left = done).
+ * A failure at any step leaves SUBSCRIBED untouched or half-cleaned, and the retry job runs the same steps again.
+ */
+export async function moveUnsubscribed(s: SubscriberRow): Promise<AirtableOutcome> {
+  const subscribed = AIRTABLE_TABLE.newsletter_subscribers;
+  if (AIRTABLE_FORBIDDEN.has(AIRTABLE_NEWSLETTER_UNSUB_TABLE) || AIRTABLE_FORBIDDEN.has(subscribed)) return { ok: false, error: 'table_not_allowed', retryable: false };
+  if (!s.unsubscribed_at) return { ok: false, error: 'unsubscribed_at_missing', retryable: false };
+  const fields = Object.fromEntries(Object.entries(unsubscribedFields(s)).filter(([, v]) => v !== null && v !== undefined));
+  const up = await call('PATCH', AIRTABLE_NEWSLETTER_UNSUB_TABLE, { records: [{ fields }], performUpsert: { fieldsToMergeOn: ['UNSUB KEY'] }, typecast: true });
+  const id = (up.json?.records as { id: string }[] | undefined)?.[0]?.id;
+  if (!up.ok || !id) return { ok: false, ...callError(up) };
+  const check = await call('GET', `${AIRTABLE_NEWSLETTER_UNSUB_TABLE}/${id}`);
+  if (!check.ok) return { ok: false, error: `unsub_record_not_verified_${check.status}`, retryable: true };
+  const q = new URLSearchParams({ filterByFormula: `{SUPABASE ID}="${s.id.replace(/"/g, '')}"`, pageSize: '10' });
+  const found = await call('GET', `${subscribed}?${q}`);
+  if (!found.ok) return { ok: false, ...callError(found) };
+  for (const rec of (found.json?.records as { id: string }[] | undefined) ?? []) {
+    const d = await call('DELETE', `${subscribed}/${rec.id}`);
+    if (!d.ok && d.status !== 404) return { ok: false, ...callError(d) };
+  }
+  return { ok: true, recordId: id };
 }

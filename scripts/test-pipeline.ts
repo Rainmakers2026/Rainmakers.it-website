@@ -92,7 +92,10 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       failAirtable--;
       return json({ error: { type: 'SERVER_ERROR' } }, 503);
     }
-    return json({ records: [{ id: `rec${body.records[0].fields['SUPABASE ID'].slice(-6)}` }] });
+    if (body?.records) return json({ records: [{ id: `rec${body.records[0].fields['SUPABASE ID'].slice(-6)}` }] });
+    // move of an unsubscribed record: read-back, lookup by SUPABASE ID in SUBSCRIBED, delete
+    if (method === 'GET' && url.searchParams.has('filterByFormula')) return json({ records: [{ id: 'recSUBSCRIBED0001' }] });
+    return json({ id: url.pathname.split('/').at(-1), deleted: method === 'DELETE' });
   }
   // ── Brevo ──
   if (url.host === 'api.brevo.com') {
@@ -831,6 +834,63 @@ async function main() {
     smtp.setTestTransport(null);
     for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
     Object.assign(process.env, saved);
+  });
+
+  await test('34. unsubscribe with CRM_NEWSLETTER_UNSUB_MOVE_ENABLED: history record in UNSUBSCRIBED, read back, then removed from SUBSCRIBED; failure → ERROR, SUBSCRIBED untouched', async () => {
+    process.env.CRM_NEWSLETTER_UNSUB_MOVE_ENABLED = '1';
+    const mk = (email: string) => {
+      const row: Row = {
+        id: newId(), created_at: '2026-12-01T10:00:00.000Z', email, first_name: 'Ada', last_name: 'Move', locale: 'en', is_test: true,
+        newsletter_consent: true, newsletter_consent_at: '2026-12-01T10:00:00.000Z', newsletter_consent_version: 'v1', privacy_notice_version: 'p1',
+        subscription_status: 'SUBSCRIBED', double_opt_in_confirmed: true, airtable_record_id: 'recSUBSCRIBED0001', airtable_sync_status: 'SYNCED', airtable_sync_attempts: 1,
+        brevo_contact_id: 77, brevo_sync_status: 'SYNCED', brevo_sync_attempts: 1, welcome_status: 'SENT', welcome_attempts: 1, next_retry_at: null,
+      };
+      (db.newsletter_subscribers ??= []).push(row);
+      return row;
+    };
+    const unsub = async (row: Row) => {
+      const u = new URL(links.unsubscribeUrl('https://site.example.test', 'en', row.id)!);
+      assert.equal((await (await unsubRoute.POST(postJson('/api/newsletter/unsubscribe', { c: u.searchParams.get('c'), t: u.searchParams.get('t') }))).json()).state, 'unsubscribed');
+      await settle();
+    };
+    const row = mk('move@example.com');
+    const start = calls.length;
+    await unsub(row);
+    const at = calls.slice(start).filter((c) => c.url.includes('api.airtable.com'));
+    assert.deepEqual(at.map((c) => `${c.method} ${new URL(c.url).pathname.split('/')[3]}`), [
+      'PATCH tblUKilcUieNgTvtd', 'GET tblUKilcUieNgTvtd', 'GET tblCMip5XHCfEcv03', 'DELETE tblCMip5XHCfEcv03',
+    ]);
+    const fields = (at[0].body as { records: { fields: Record<string, unknown> }[]; performUpsert: { fieldsToMergeOn: string[] } });
+    assert.deepEqual(fields.performUpsert.fieldsToMergeOn, ['UNSUB KEY']);
+    const f = fields.records[0].fields;
+    assert.equal(f['UNSUB KEY'], `${row.id}:${row.unsubscribed_at}`);
+    assert.equal(f['STATUS 2'], 'UNSUBSCRIBED');
+    assert.equal(f.LANGUAGE, 'EN');
+    assert.equal(f['ORIGINAL CONSENT DATE'], '2026-12-01T10:00:00.000Z');
+    assert.equal(f['REGISTRATION DATE'], '2026-12-01T10:00:00.000Z');
+    assert.equal(f['BREVO CONTACT ID'], '77');
+    assert.equal(row.airtable_sync_status, 'SYNCED');
+    assert.equal(row.airtable_record_id, null, 'no record left in SUBSCRIBED: a re-subscribe creates a new one');
+    // the UNSUBSCRIBED write fails → ERROR, nothing deleted from SUBSCRIBED; the retry job completes the move
+    const row2 = mk('move2@example.com');
+    const s2 = calls.length;
+    failAirtable = 1;
+    await unsub(row2);
+    assert.equal(row2.airtable_sync_status, 'ERROR');
+    assert.ok(!calls.slice(s2).some((c) => c.url.includes('api.airtable.com') && c.method === 'DELETE'), 'SUBSCRIBED untouched');
+    row2.next_retry_at = null;
+    const s3 = calls.length;
+    await cron.GET(new Request('https://site.example.test/api/cron/crm-sync', { headers: { authorization: 'Bearer cron-test-only' } }));
+    assert.equal(row2.airtable_sync_status, 'SYNCED');
+    assert.ok(calls.slice(s3).some((c) => c.url.includes('/tblCMip5XHCfEcv03/') && c.method === 'DELETE'), 'moved on retry');
+    // switch off: the record in SUBSCRIBED is updated instead (STATUS 2 = UNSUBSCRIBED), never moved
+    delete process.env.CRM_NEWSLETTER_UNSUB_MOVE_ENABLED;
+    const row3 = mk('move3@example.com');
+    const s4 = calls.length;
+    await unsub(row3);
+    const at3 = calls.slice(s4).filter((c) => c.url.includes('api.airtable.com'));
+    assert.equal(at3.length, 1);
+    assert.ok(at3[0].url.includes('tblCMip5XHCfEcv03') && at3[0].method === 'PATCH');
   });
 
   console.error = origError;

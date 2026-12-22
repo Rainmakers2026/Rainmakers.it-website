@@ -246,7 +246,43 @@ GIVEBACK (`recwfJ2vx61RqACP7`, creato a mano il 26/11, senza MASTER ACTION né C
 | ACCELERATE YOUR STARTUP | DELETE AFTER | assente | formula (come JOIN THE GIVEBACK) | regola 24 h |
 | 3 player | MASTER ACTION, MASTER SYNC STATUS | testo | single select (NONE/CREATE/UPDATE; NOT READY/PENDING/SYNCED/ERROR) | facoltativo: il codice accetta il testo |
 | WORK WITH US | REVISION DATE | checkbox | data | tipo errato |
-| NEWSLETTER RM UNSUBSCRIBED USERS | — | tabella vuota (campi del modello) | storico disiscritti (proposta) | facoltativo: oggi lo storico è in Supabase e in STATUS 2 |
+| NEWSLETTER RM UNSUBSCRIBED USERS | — | collegata il 22/12/2026 (§17): campi aggiunti via API | — | — |
+
+## 17. Uscite: disiscritti Gocce e RM - USERS OUT (2026-12-22, decisione di Charlotte)
+
+| Tabella staging | Id | Chi scrive | Quando |
+|---|---|---|---|
+| NEWSLETTER RM UNSUBSCRIBED USERS | `tblUKilcUieNgTvtd` | `moveUnsubscribed` (`lib/pipeline/airtable.ts`), dal passo Airtable del processo / cron `crm-sync` | un iscritto confermato si disiscrive (link o webhook Brevo) |
+| RM - USERS OUT | `tblauVDOKjisCAmKb` | `runUsersOut` (`lib/pipeline/master.ts`), cron `crm-master` | il revisore scrive MASTER ACTION = REJECT o DELETE (+ REVIEWER) in una delle 4 tabelle richieste |
+
+**Disiscritti ("sposta").** 1. upsert in UNSUBSCRIBED su `UNSUB KEY` = id Supabase + data di disiscrizione (un nuovo
+tentativo non duplica; una nuova iscrizione e una nuova disiscrizione aggiungono un altro record di storico); 2. rilettura
+del record; 3. solo dopo, cancellazione del record (o dei record) con lo stesso SUPABASE ID da NEWSLETTER RM SUBSCRIBED
+USERS. In Supabase: `airtable_sync_status = SYNCED`, `airtable_record_id = null` (una nuova iscrizione crea un nuovo
+record in SUBSCRIBED). Errore → `ERROR` + backoff, la cron completa lo spostamento. Campi: gli stessi della tabella gemella
+di Italian Rainforest (letta, mai modificata) + `UNSUB KEY`. `UNSUBSCRIBE CHANNEL` = "LINK DISISCRIZIONE O BREVO": il
+canale non è salvato in Supabase. Interruttore `CRM_NEWSLETTER_UNSUB_MOVE_ENABLED` (spento di default; acceso in Preview).
+Spento → comportamento precedente (record in SUBSCRIBED aggiornato con STATUS 2 = UNSUBSCRIBED).
+
+**RM - USERS OUT.** Il revisore scrive `MASTER ACTION` = `REJECT` (rifiutata) o `DELETE` (cancellazione dati su
+richiesta) e il proprio nome in `REVIEWER` (senza REVIEWER → `NOT READY`). WORK WITH US ha ricevuto i campi MASTER
+ACTION / MASTER SYNC STATUS / MASTER SYNC ERROR (non va mai nel master: solo REJECT / DELETE). Il trasferimento al master
+ignora REJECT / DELETE (`skip:exit_action`).
+- REJECT → record OUT con MOTIVO `RIFIUTATA`, SOURCE TABLE, SUPABASE TABLE/ID, STAGING RECORD ID, DATA RICHIESTA
+  (`created_at`), DATA USCITA, ORGANIZZAZIONE, EMAIL, REVIEWER, NOTE REVISORE (NOTE INTERNE / INTERNAL NOTES) → riletto →
+  riga Supabase tenuta (registro) e marcata `staging_deleted_at` (tabelle player) → record staging cancellato.
+- DELETE → record OUT con MOTIVO `CANCELLAZIONE` **senza dati personali** (id, date, revisore) → riletto → contatto tolto
+  dalla sola lista Brevo del form (9–12; il contatto non viene mai cancellato: account condiviso con Italian Rainforest)
+  → documento privato cancellato (`join-documents`) → riga Supabase cancellata (solo del proprio ambiente) → record
+  staging cancellato. Un'iscrizione a Gocce con lo stesso indirizzo **non** viene toccata (consenso separato).
+- Idempotente: il record OUT è cercato per `OUT KEY` (`tabella:id`) prima di crearlo; ogni passo è ripetibile; un errore
+  scrive `MASTER SYNC STATUS = ERROR` + motivo nel record staging, che resta finché tutto è fatto.
+- Ambienti: in Preview solo i record `[TEST PREVIEW]` (righe `is_test`), in Production mai.
+- Interruttore `CRM_USERS_OUT_ENABLED` (spento di default; acceso in Preview). Conservazione dei registri: punto aperto per
+  il legale (`docs/legal/PROPOSTE_PRECOMPILATE_REFERENTE_LEGALE.md`, Parte 2).
+- Campi aggiunti via API il 22/12/2026: MOTIVO, OUT KEY, SOURCE TABLE, SUPABASE TABLE, SUPABASE ID, STAGING RECORD ID,
+  DATA RICHIESTA, DATA USCITA, ORGANIZZAZIONE, EMAIL, REVIEWER, NOTE REVISORE. I campi del modello (Name, Notes,
+  Assignee, Status, Attachments…) e i 3 record di esempio di ciascuna tabella sono stati lasciati.
 
 ## 16. Google Docs → copy del sito (live copy sync, 2026-12-08)
 

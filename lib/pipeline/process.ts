@@ -10,10 +10,11 @@ import {
   mayEmail,
   nextRetry,
   rmAttributesEnabled,
+  unsubMoveEnabled,
   welcomeEnabled,
   type PipelineTable,
 } from './config';
-import { upsertAirtable } from './airtable';
+import { moveUnsubscribed, upsertAirtable } from './airtable';
 import { findSentByTag, removeFromList, sendTemplate, upsertContactInList } from './brevo';
 import { getRow, selectRows, updateRow } from './store';
 import type { RequestRow } from './requests';
@@ -43,18 +44,23 @@ async function airtableStep(table: PipelineTable, row: Row): Promise<string> {
   if (!['PENDING', 'ERROR'].includes(row.airtable_sync_status) || row.airtable_sync_attempts >= MAX_ATTEMPTS) return 'done';
   // transferred to the master and removed from staging (lib/pipeline/master.ts): never recreate the staging record
   if ((row as { staging_deleted_at?: string | null }).staging_deleted_at) return 'done(transferred)';
+  let move = false;
   if (isNewsletter(table)) {
     const s = row as SubscriberRow;
-    // only confirmed subscribers go to Airtable; an unsubscribe updates the record already there
-    if (s.subscription_status !== 'SUBSCRIBED' && !(s.subscription_status === 'UNSUBSCRIBED' && s.airtable_record_id)) return 'waiting';
+    // a confirmed subscriber who unsubscribes: moved to NEWSLETTER RM UNSUBSCRIBED USERS (switch), else the record in
+    // SUBSCRIBED is updated (STATUS 2 = UNSUBSCRIBED)
+    move = s.subscription_status === 'UNSUBSCRIBED' && (!!s.airtable_record_id || s.double_opt_in_confirmed === true) && unsubMoveEnabled();
+    // only confirmed subscribers go to Airtable; an unsubscribe updates (or moves) the record already there
+    if (!move && s.subscription_status !== 'SUBSCRIBED' && !(s.subscription_status === 'UNSUBSCRIBED' && s.airtable_record_id)) return 'waiting';
   }
-  const r = await upsertAirtable(table, row);
+  const r = move ? await moveUnsubscribed(row as SubscriberRow) : await upsertAirtable(table, row);
   const attempts = row.airtable_sync_attempts + 1;
   await updateRow(table, row.id, r.ok
-    ? { airtable_sync_status: 'SYNCED', airtable_record_id: r.recordId, airtable_synced_at: new Date().toISOString(), airtable_sync_error: null, airtable_sync_attempts: attempts }
+    ? // after a move the subscriber has no record left in SUBSCRIBED: a later re-subscribe creates a new one
+      { airtable_sync_status: 'SYNCED', airtable_record_id: move ? null : r.recordId, airtable_synced_at: new Date().toISOString(), airtable_sync_error: null, airtable_sync_attempts: attempts }
     : { airtable_sync_status: 'ERROR', airtable_sync_error: r.error.slice(0, 200), airtable_sync_attempts: r.retryable ? attempts : MAX_ATTEMPTS, next_retry_at: nextRetry(attempts) });
   if (!r.ok) console.error('[pipeline] airtable', table, r.error);
-  return r.ok ? 'synced' : `error:${r.error}`;
+  return r.ok ? (move ? 'moved' : 'synced') : `error:${r.error}`;
 }
 
 /** Rainmakers-only Brevo attributes (never Italian Rainforest's SUPABASE_ID / SOURCE_FORM). A form request is not a

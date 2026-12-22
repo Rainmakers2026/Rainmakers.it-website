@@ -6,7 +6,7 @@ import { NEWSLETTER_CONSENT_VERSION } from '@/lib/options';
 import { brevoConfig } from '@/lib/brevo/client';
 import { sendTransactional } from '@/lib/brevo/transactional';
 import { confirmationEmail } from '@/lib/brevo/templates';
-import { doiTemplate, isTestEnvironment, mayEmail } from './config';
+import { doiTemplate, isTestEnvironment, mayEmail, unsubMoveEnabled } from './config';
 import { sendTemplate } from './brevo';
 import { getRow, insertRow, selectRows, updateRow } from './store';
 
@@ -233,7 +233,8 @@ export async function unsubscribe(subscriberId: string): Promise<{ action: 'unsu
     unsubscribed_at: new Date().toISOString(),
     brevo_sync_status: 'PENDING',
     brevo_sync_attempts: 0,
-    airtable_sync_status: row.airtable_record_id ? 'PENDING' : row.airtable_sync_status,
+    // a confirmed subscriber is (or should be) in Airtable: its record is updated, or moved to UNSUBSCRIBED (switch)
+    airtable_sync_status: row.airtable_record_id || (unsubMoveEnabled() && row.subscription_status === 'SUBSCRIBED') ? 'PENDING' : row.airtable_sync_status,
     airtable_sync_attempts: 0,
     next_retry_at: null,
   });
