@@ -165,7 +165,8 @@ function givebackItems(dict: Dictionary, locale: Locale, kpi?: EcosystemKpi): Lo
     tag: t.giveback.typeLabel,
     // logo-only cards have no copy; initiatives awaiting their copy show "Da completare" instead of the raw placeholder
     summary: !g.summary ? '' : isPlaceholder(g.summary[locale]) ? dict.ui.placeholderBadge : fillTokens(g.summary[locale], live),
-    sections: g.description ? [{ icon: 'document', title: t.cards.project, text: [g.description[locale]] }] : [],
+    // a description still to be supplied is not shown (2026-12-22: the raw "[CONTENT TO BE PROVIDED]" appeared in the popup)
+    sections: g.description && !isPlaceholder(g.description[locale]) ? [{ icon: 'document', title: t.cards.project, text: [g.description[locale]] }] : [],
     // Italian Rainforest: its site and, when enabled (lib/rainforest-config.ts: off by default in Production until its
     // go-live), the map; with the embed off the popup simply has no map section
     url: g.slug === 'italian-rainforest' ? rainforest.urlFor(locale) : (g.website ?? undefined),
