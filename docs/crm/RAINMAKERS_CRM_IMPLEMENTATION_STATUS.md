@@ -268,3 +268,26 @@ CRM_TEST_RECIPIENTS now holds A and B (the previous single nuvolab.com address c
 No Production deploy or Production variable change.
 - Inbox check (Charlotte, 2026-12-22): all E2E and "[PROVA 5–9]" emails received in team@ / info@, none in spam.
   Welcome button opens https://www.rainmakers.it/it (checked by Charlotte).
+
+## Exits connected: NEWSLETTER RM UNSUBSCRIBED USERS + RM - USERS OUT (2026-12-22)
+
+- Decision (Charlotte): unsubscribes are *moved* from SUBSCRIBED to UNSUBSCRIBED; RM - USERS OUT holds both rejected
+  requests (MASTER ACTION = REJECT) and erasures on request (DELETE). Design and fields:
+  `docs/crm/RAINMAKERS_CRM_INTEGRATIONS_AND_AUTOMATIONS.md` §17. Commit fa68eaa.
+- Airtable schema (meta API, 22/12): 11 fields + MOTIVO on RM - USERS OUT, 16 fields on NEWSLETTER RM UNSUBSCRIBED
+  USERS, MASTER ACTION / MASTER SYNC STATUS / MASTER SYNC ERROR on WORK WITH US. Template fields and the 3 sample records
+  of each of the two tables left untouched.
+- Switches: `CRM_NEWSLETTER_UNSUB_MOVE_ENABLED`, `CRM_USERS_OUT_ENABLED` — off by default, set to 1 on Vercel Preview
+  (branch preview/rainmakers) on 22/12; in the Production preflight ABSENT list.
+- Tests: test:pipeline 35 (new #34: move, failure → ERROR + retry by cron, switch off), test:master 14 (5 new: off by
+  default + transfer skips exits, REJECT, DELETE without personal data, idempotency / NOT READY / other environment,
+  allowlist); full `npm test`, typecheck, lint (0 errors), build OK.
+- Real check (synthetic data, local run of the same code against the real staging services, emails simulated — the
+  Preview CRON_SECRET is a sensitive variable that cannot be read back, so the cron endpoint was not called): Gocce
+  subscriber synced to SUBSCRIBED → unsubscribe → moved (UNSUBSCRIBED record created, SUBSCRIBED record deleted, row
+  airtable_record_id null / SYNCED); corporate REJECT → OUT record RIFIUTATA (with organisation, email, notes), staging
+  deleted, Supabase row kept with staging_deleted_at; job DELETE → OUT record CANCELLAZIONE without personal data, list 12
+  removal (address unknown to Brevo, no contact created), CV object, Supabase row and staging record deleted.
+  Cleanup: 2 OUT records, 1 UNSUBSCRIBED record and the 2 remaining Supabase rows deleted; supabase:verify rows 0, PASS.
+- Open: retention period of the exit registers (legal doc, Part 2); UNSUBSCRIBE CHANNEL cannot tell link from Brevo
+  webhook (not stored in Supabase); a DELETE does not touch a Gocce subscription with the same address.
