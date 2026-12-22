@@ -74,5 +74,4 @@ Wayback); le altre non sono state toccate.
 | URL originale | Articolo | Problema | Sostituzione (approvata da Charlotte) |
 |---|---|---|---|
 | `http://www.impresaperimpresa.com/` e `…/#ancora_partecipa` | industria-4-0-e-open-innovation-impresa-x-impresa-… | dominio scaduto: rimanda a una pagina di parcheggio pubblicitaria | https://web.archive.org/web/20201014082740/http://www.impresaperimpresa.com/ (copia del 14/10/2020, "Impresa per Impresa di Confindustria Verona") |
-
-Ancora da ricontrollare: `https://www.synapsees.com/` (errore 500 anche il 22/12; se persiste → copia Wayback 2019).
+| `https://www.synapsees.com/` | venture-acceleration-come-sviluppare-una-startup-da-1-a-10 | errore 500 (ricontrollato due volte il 22/12) | https://web.archive.org/web/20191207040434/https://www.synapsees.com/ (copia del 07/12/2019) |
