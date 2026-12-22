@@ -124,8 +124,8 @@ Inc. (USA), Brevo CRM Solutions (India), Eldar IT (Serbia). La frase sui trasfer
    contenessero offerte o promozioni, servirebbe il consenso.
 3. **DPA**: per Vercel, Supabase e Brevo è accettato con i termini del servizio. Per **Airtable va firmato** con il
    modulo www.airtable.com/dpaform: verificare se è già stato fatto, altrimenti farlo prima di riattivare i moduli. Per
-   **Google Workspace** verificare nella Console di amministrazione che il Cloud Data Processing Addendum risulti
-   accettato. **Regione del progetto Supabase**: confermarla nel pannello (i file locali indicano eu-west-1,
+   **Google Workspace**: Cloud Data Processing Addendum **verificato come accettato** nella Console di amministrazione
+   (Charlotte, 22/12/2026). **Regione del progetto Supabase**: confermarla nel pannello (i file locali indicano eu-west-1,
    Irlanda). Li verifica chi ha accesso amministrativo agli account.
 4. **DPO**: confermare che non è stato nominato.
 5. **Italian Rainforest**: chi è il titolare della mappa e dell'account Brevo condiviso (stessa società o soggetto
