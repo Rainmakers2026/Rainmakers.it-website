@@ -66,6 +66,10 @@ export interface EcosystemKpi {
   /** Distinct cities of the perimeter (CITY, case/accents/spaces ignored, as Italian Rainforest counts them);
    *  absent in snapshots older than 2026-12-22 */
   cities?: number;
+  /** Organisations per city (same city key as `cities`), largest first; absent in snapshots */
+  cityCounts?: KpiCount[];
+  /** Organisations per Italian region and public type: { lombardia: { vc: 98, … } }; absent in snapshots */
+  regionTypes?: Record<string, Record<string, number>>;
   /** ISO date-time of the successful read (snapshot: its verification date) */
   asOf: string;
   source: 'airtable' | 'snapshot';
@@ -96,7 +100,8 @@ export function computeKpi(rows: Row[], asOf = new Date().toISOString()): Ecosys
   const types = new Map<string, number>();
   const regions = new Map<string, number>();
   const countries = new Map<string, number>();
-  const cities = new Set<string>();
+  const cities = new Map<string, number>();
+  const regionTypes: Record<string, Record<string, number>> = {};
   const unmapped = new Set<string>();
   const unknownStatus = new Set<string>();
   const excluded = { noName: 0, startups: 0, holding: 0, unknownType: 0, noType: 0, inactive: 0, duplicates: 0 };
@@ -139,7 +144,11 @@ export function computeKpi(rows: Row[], asOf = new Date().toISOString()): Ecosys
     const place = placeOf(text(r.fields[FIELDS.region]));
     if (place.kind === 'italy') {
       italy++;
-      if (place.region) bump(regions, place.region);
+      if (place.region) {
+        bump(regions, place.region);
+        const rt = (regionTypes[place.region] ??= {});
+        rt[cls.type.key] = (rt[cls.type.key] ?? 0) + 1;
+      }
     } else if (place.kind === 'abroad') {
       international++;
       bump(countries, place.country);
@@ -147,7 +156,7 @@ export function computeKpi(rows: Row[], asOf = new Date().toISOString()): Ecosys
     // distinct CITY values of the whole perimeter, as Italian Rainforest counts them (foreign cities included;
     // checked 2026-12-22: same figure as its home page)
     const city = cityKey(text(r.fields[FIELDS.city]));
-    if (city) cities.add(city);
+    if (city) bump(cities, city);
   }
   return {
     activeOrganisations: total,
@@ -158,6 +167,8 @@ export function computeKpi(rows: Row[], asOf = new Date().toISOString()): Ecosys
     regions: sorted(regions),
     countries: sorted(countries),
     cities: cities.size,
+    cityCounts: sorted(cities),
+    regionTypes,
     asOf,
     source: 'airtable',
     recordsRead: rows.length,
@@ -227,7 +238,7 @@ export const refreshSeconds = () => {
   return Math.round((Number.isFinite(h) && h >= 1 && h <= 168 ? h : 6) * 3600);
 };
 
-const cachedKpi = unstable_cache(loadKpiFromAirtable, ['rainmakers-os-kpi', 'v2'] /* v2 (2026-12-10): Italian Rainforest perimeter; old cached figures (1,776) dropped */, { revalidate: refreshSeconds(), tags: [KPI_TAG] });
+const cachedKpi = unstable_cache(loadKpiFromAirtable, ['rainmakers-os-kpi', 'v3'] /* v3 (2026-12-22): cities, per-city and region×type counts for the NEWS article; v2 (2026-12-10): Italian Rainforest perimeter */, { revalidate: refreshSeconds(), tags: [KPI_TAG] });
 
 /** Last successful read seen by this server instance (fallback before the dated snapshot). */
 let lastGood: EcosystemKpi | null = null;

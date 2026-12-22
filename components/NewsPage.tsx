@@ -6,7 +6,7 @@ import { Header } from './Header';
 import { Footer } from './Footer';
 import { NewsletterSignup } from './NewsletterSignup';
 import { substack } from '@/content/shared';
-import { filledText, formatDate, publishedArticles, textFor } from '@/lib/news';
+import { filledText, formatDate, publishedArticles, textFor, type IrfFigures } from '@/lib/news';
 import { wpArchiveEnabled } from '@/lib/feature-switches';
 
 const categories = {
@@ -14,7 +14,7 @@ const categories = {
   en: ['Articles', 'Tech news', 'Events', 'Open venture builder'],
 } as const;
 
-export function NewsPage({ locale, figures = {} }: { locale: Locale; figures?: Record<string, number | undefined> }) {
+export function NewsPage({ locale, figures = () => undefined }: { locale: Locale; figures?: IrfFigures }) {
   const dict = getDictionary(locale);
   const it = locale === 'it';
   const titles = it

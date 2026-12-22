@@ -254,6 +254,19 @@ async function main() {
     assert.equal(shown.source, 'airtable');
   });
 
+  await test('NEWS article figures: live tokens filled, fallback when the figures are a snapshot or unknown', async () => {
+    const news = await import('../lib/news');
+    const live = { activeOrganisations: 1128, italy: 900, international: 23, categories: [{ key: 'vc', count: 157 }, { key: 'events', count: 134 }, { key: 'cvc', count: 39 }], regions: [{ key: 'lombardia', count: 392 }], cities: 177, cityCounts: [{ key: 'MILANO', count: 330 }], regionTypes: { lombardia: { vc: 91, incubator: 10, 'private-incubator': 30 } }, asOf: '2026-12-22T10:00:00Z', source: 'airtable' as const };
+    const f = news.irfFigures(live);
+    const s = '{{IRF_PLAYERS|1120}} · {{IRF_TYPES|21}} · {{IRF_REGIONS|20}} · {{IRF_CITIES|179}} · {{IRF_ABROAD|22}} · {{IRF_TYPE:vc|156}} · {{IRF_FAMILY:financial|351}} · {{IRF_REGION:lombardia|386}} · {{IRF_CITY:MILANO|324}} · {{IRF_REGION_TYPE:lombardia:incubator+private-incubator|38}} · {{IRF_TYPE:nope|5}}';
+    assert.equal(news.fillFigures(s, f, 'it'), '1.128 · 3 · 1 · 177 · 23 · 157 · 196 · 392 · 330 · 40 · 5');
+    assert.equal(news.fillFigures('{{IRF_PLAYERS|1120}}', f, 'en'), '1,128');
+    assert.equal(news.fillFigures(s, news.irfFigures({ ...live, source: 'snapshot' }), 'it'), '1.120 · 21 · 20 · 179 · 22 · 156 · 351 · 386 · 324 · 38 · 5');
+    const a = news.publishedArticles().find((x) => x.id === 'irf-launch-2026-12');
+    assert.ok(a, 'Italian Rainforest article published');
+    for (const t of [a!.it, a!.en!]) assert.ok(!/\{\{/.test(JSON.stringify(news.filledText(t, f, 'it'))), 'no unfilled token');
+  });
+
   console.error = origError;
   console.log(`\n${n} KPI tests passed`);
 }
