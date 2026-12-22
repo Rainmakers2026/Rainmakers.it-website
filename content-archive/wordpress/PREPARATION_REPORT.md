@@ -1,6 +1,6 @@
 # Archivio WordPress — rapporto di preparazione
 
-Generato da `scripts/archive/build-wp-archive.ts` (2026-12-21), con le decisioni editoriali di Charlotte del
+Generato da `scripts/archive/build-wp-archive.ts` (2026-12-22), con le decisioni editoriali di Charlotte del
 2026-12-21 (`scripts/archive/wp-editorial-decisions.ts`). Le pagine `/it/news/archivio` esistono solo con
 `NEXT_PUBLIC_WP_ARCHIVE` attivo (default: acceso in Preview e in locale, spento in Production); con l’interruttore acceso
 sono indicizzabili (in Production) e in sitemap. Testi verbatim: solo il markup è stato ripulito (stili, classi, commenti
@@ -47,6 +47,6 @@ Le note "immagine: …" vengono dalla revisione del 2026-12-17 e restano come st
 | 28 | B | `round-da-580-mila-euro-per-la-startup-della-tribe-rainmakers-kampaay` | `/it/news/archivio/round-da-580-mila-euro-per-la-startup-della-tribe-rainmakers-kampaay` | 1 | 0 (esterni 2) | round 2020; 1 embed (iframe) rimossi: resta il link testuale; firma "Redazione Rainmakers" (su WordPress: admin_rainmakers) |
 | 29 | B | `round-di-200-mila-euro-per-cop-chi-odia-paga` | `/it/news/archivio/round-di-200-mila-euro-per-cop-chi-odia-paga` | 1 | 0 (esterni 2) | firma "Redazione Rainmakers" (su WordPress: admin_rainmakers) |
 | 30 | A | `rainmakers-perche-con-imprenditoria-e-innovazione-possiamo-cambiare-la-nostra-nazione-in-una-sola-generazione` | `/it/news/archivio/rainmakers-perche-con-imprenditoria-e-innovazione-possiamo-cambiare-la-nostra-nazione-in-una-sola-generazione` | 1 | 1 (esterni 9) | contenuto di tesi ancora attuale; "prossimi 10 anni" dal 2021 |
-| 31 | A | `industria-4-0-e-open-innovation-impresa-x-impresa-unopportunita-per-tutto-il-paese` | `/it/news/archivio/industria-4-0-e-open-innovation-impresa-x-impresa-unopportunita-per-tutto-il-paese` | 1 | 1 (esterni 4) | call for ideas con scadenza "15 ottobre" chiusa; stime Roland Berger 2014; immagine: sembra stock/terzi, diritti da verificare (illustrazione); nota in testa: "Articolo pubblicato nel 2021: la call descritta è chiusa."; 1 link sostituiti (nuovo URL o Wayback) |
+| 31 | A | `industria-4-0-e-open-innovation-impresa-x-impresa-unopportunita-per-tutto-il-paese` | `/it/news/archivio/industria-4-0-e-open-innovation-impresa-x-impresa-unopportunita-per-tutto-il-paese` | 1 | 3 (esterni 3) | call for ideas con scadenza "15 ottobre" chiusa; stime Roland Berger 2014; immagine: sembra stock/terzi, diritti da verificare (illustrazione); nota in testa: "Articolo pubblicato nel 2021: la call descritta è chiusa."; 3 link sostituiti (nuovo URL o Wayback) |
 | 32 | B | `nasce-ncode-startup-italiana-nocode-nata-da-rainmakers` | `/it/news/archivio/nasce-ncode-startup-italiana-nocode-nata-da-rainmakers` | 1 | 0 (esterni 1) | previsioni Forrester/Gartner al 2024–2025 ormai passate; immagine: foto di persone di una startup del portfolio, consenso/diritti da verificare; nota in testa: "Articolo pubblicato nel 2021: previsioni e riferimenti si riferiscono a quel periodo." |
 

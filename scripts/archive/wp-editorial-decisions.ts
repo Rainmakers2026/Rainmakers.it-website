@@ -81,6 +81,10 @@ export const LINK_REPLACEMENTS: Record<string, string | null> = {
   'http://crowdchicken.com/': 'https://web.archive.org/web/20170917183820/http://crowdchicken.com/',
   'http://blog.startupitalia.eu/82446-20170120-francesco-inguscio-nuvolab-magia-startup-fare-soldi-call':
     'https://web.archive.org/web/20170123150348/http://blog.startupitalia.eu/82446-20170120-francesco-inguscio-nuvolab-magia-startup-fare-soldi-call',
+  // 2026-12-22 (Charlotte): the domain now redirects to a parked advertising page → Wayback copy of 14/10/2020 (opened:
+  // "Impresa per Impresa di Confindustria Verona")
+  'http://www.impresaperimpresa.com/': 'https://web.archive.org/web/20201014082740/http://www.impresaperimpresa.com/',
+  'http://www.impresaperimpresa.com/#ancora_partecipa': 'https://web.archive.org/web/20201014082740/http://www.impresaperimpresa.com/',
 };
 
 /** The 23 broken URLs of BROKEN_LINKS_REPLACEMENTS.md (rows 1–23): none may remain in the archive (scripts/test-api.ts) */

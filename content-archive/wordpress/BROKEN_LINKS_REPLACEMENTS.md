@@ -68,3 +68,11 @@ Wayback); le altre non sono state toccate.
 | `http://blogs.wsj.com/accelerators/2013/06/24/steve-blank-the-6-types-of-startups-2/` | ogni-startup-innovativa-occupa-solo-tre-persone | redirect al nuovo URL WSJ, poi 401 (contenuto a pagamento) | nessuna: il contenuto esiste dietro paywall |
 | `http://www.chiodiapaga.it/` | rainmakers-perche-… | 403 (protezione anti-bot) | verificare a mano nel browser; copia 2021: https://web.archive.org/web/20210209102054/https://www.chiodiapaga.it/ |
 | `https://www.designitalianshoes.com/it` | design-italian-shoes-…, lindustria-del-fashion-… | 403 (protezione anti-bot) | verificare a mano nel browser; copia 2018: https://web.archive.org/web/20180929152846/https://www.designitalianshoes.com/it |
+
+## Aggiornamento 2026-12-22 (controllo link sul sito ufficiale)
+
+| URL originale | Articolo | Problema | Sostituzione (approvata da Charlotte) |
+|---|---|---|---|
+| `http://www.impresaperimpresa.com/` e `…/#ancora_partecipa` | industria-4-0-e-open-innovation-impresa-x-impresa-… | dominio scaduto: rimanda a una pagina di parcheggio pubblicitaria | https://web.archive.org/web/20201014082740/http://www.impresaperimpresa.com/ (copia del 14/10/2020, "Impresa per Impresa di Confindustria Verona") |
+
+Ancora da ricontrollare: `https://www.synapsees.com/` (errore 500 anche il 22/12; se persiste → copia Wayback 2019).
