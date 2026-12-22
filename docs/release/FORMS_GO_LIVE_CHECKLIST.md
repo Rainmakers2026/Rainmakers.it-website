@@ -40,6 +40,9 @@ Se manca anche una sola condizione, non si procede.
 2. Typecheck, lint, test, build. Commit unico. Push di `preview/rainmakers`, poi allineare l'indirizzo legacy e
    lanciare `preview:verify --all --commit <sha>`.
 3. Charlotte rilegge informativa e cookie policy sulla Preview (IT ed EN) e conferma.
+4. **Link all'informativa per i candidati** (decisione di Charlotte, 22/12/2026): sotto "Lavora con noi" (scheda e
+   form candidature) aggiungere "Prima di inviare il CV leggi l'informativa privacy" con il link alla sezione candidati
+   dell'informativa approvata (IT ed EN). Solo dopo l'approvazione: oggi l'informativa pubblicata non ha quella sezione.
 
 ## D. Rilascio in Production
 
@@ -71,6 +74,12 @@ Con un indirizzo di prova di Charlotte. Dati riconoscibili: nome `E2E`, cognome 
 | E2 | Iscrizione a Gocce in italiano | Mail di conferma; dopo il clic: "Iscrizione confermata", lista Brevo 6, mail di benvenuto (modello 5) |
 | E3 | Firewall: 12 invii in un minuto dallo stesso indirizzo | Dall'11° in poi risposta 429. Le persone vere non arrivano mai a 10 invii al minuto |
 | E4 | Recensioni, `/api/lead`, `/api/community` | 404 |
+
+**Richieste di iscrizione arrivate via email** (dal 22/12/2026 il sito, con i form chiusi, promette "ti manderemo
+un'email con il link per confermare l'iscrizione"): subito dopo E2, inserire ogni indirizzo che ha scritto a
+info@rainmakers.it con oggetto "Iscrizione a Gocce di Innovazione" nel form Gocce del sito ufficiale, nella lingua
+della richiesta. Ognuno riceve la mail di conferma (double opt-in): è iscritto solo se clicca. Mai aggiungerli
+direttamente alla lista Brevo 6. Segnare nel foglio delle richieste data e indirizzo.
 
 Pulizia subito dopo: cancellare le righe di prova per id esatto (Supabase), i record nello staging Airtable, il contatto
 di prova dalle liste Brevo. Controllare che le tabelle tornino a 0 righe, salvo richieste vere arrivate nel frattempo.

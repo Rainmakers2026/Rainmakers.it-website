@@ -161,7 +161,9 @@ export function NewsletterSignup({
   const done = status === 'pending' || status === 'pending_recent' || status === 'already';
   const problem = status === 'email_failed' || status === 'invalid' || status === 'rate_limited' || status === 'error';
 
-  // forms switched off (Production before the Supabase realign): an e-mail link instead of the form, nothing lost
+  // forms switched off (Production before the Supabase realign): an e-mail link instead of the form, nothing lost.
+  // No subscription without proof of consent (2026-12-22): whoever writes gets the double opt-in e-mail once the form
+  // opens (FORMS_GO_LIVE_CHECKLIST.md), never a direct subscription.
   if (!formsEnabled()) {
     const it = locale === 'it';
     const href = formsMailto(it ? 'Iscrizione a Gocce di Innovazione' : 'Gocce di Innovazione subscription');
@@ -177,7 +179,9 @@ export function NewsletterSignup({
         <p>
           {it ? 'Per ricevere Gocce di Innovazione scrivici a ' : 'To receive Gocce di Innovazione, write to '}
           <a href={href}>{FORMS_FALLBACK_EMAIL}</a>
-          {it ? ': ti iscriviamo noi.' : ': we will subscribe you.'}
+          {it
+            ? ': ti manderemo un’email con il link per confermare l’iscrizione.'
+            : ': we will send you an email with a link to confirm your subscription.'}
         </p>
       </div>
     );
