@@ -48,6 +48,8 @@ Se manca anche una sola condizione, non si procede.
    - `NEXT_PUBLIC_FORMS=on`
    - secondo le decisioni B1–B2: `CRM_SYNC_AIRTABLE_ENABLED=1`, `CRM_SYNC_BREVO_ENABLED=1`, `CRM_WELCOME_ENABLED=1`,
      `BREVO_RM_ATTRIBUTES=1`; secondo B4b–B4c: `CRM_NEWSLETTER_UNSUB_MOVE_ENABLED=1`, `CRM_USERS_OUT_ENABLED=1`
+   - con Airtable acceso: `AIRTABLE_SYNC_PAT` (il token ruotato il 22/12, "Rainmakers sito – sync staging"), copiato dal
+     file `.env.local` senza mostrarlo; oggi esiste solo in Preview
    - **non** impostare: `CRM_EMAIL_DRY_RUN`, `INTERNAL_NOTIFICATION_DRY_RUN`, `CRM_TEST_RECIPIENTS`,
      `CRM_MASTER_TRANSFER_ENABLED`, `NEXT_PUBLIC_REVIEWS_FORM`, `LEGACY_FORMS_ENABLED`, `BREVO_DOI_TEMPLATE_ID`
      (in Production si usa la conferma HTML: il modello 18 non è attivo).

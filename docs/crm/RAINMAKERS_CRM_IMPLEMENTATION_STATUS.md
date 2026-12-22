@@ -10,7 +10,7 @@ _Last update: 2026-12-08_
 | # | Phase | State | Notes |
 |---|---|---|---|
 | 1 | Audit | done | Git: local `preview/rainmakers` 3 commits ahead of origin (push needs the user's Git credentials). Supabase: the 5 tables still lack the tracking columns. Vercel: deployments target `rainmakers3/rainmakers.it`; Preview crons are not run by Vercel. |
-| 2 | Credentials and Preview isolation | done (rotation pending) | `AIRTABLE_SYNC_PAT` in `.env.local` / Vercel Preview is the token exposed in a screenshot → replace before final activation. `.env.local` is git-ignored. Preview: `is_test` rows, emails only to `CRM_TEST_RECIPIENTS`, `CRM_EMAIL_DRY_RUN=1`, `INTERNAL_NOTIFICATION_DRY_RUN=1`. |
+| 2 | Credentials and Preview isolation | done | `AIRTABLE_SYNC_PAT` rotated 2026-12-22 (new token "Rainmakers sito – sync staging (22-12-2026)", base IRF only, scopes data.records:read/write + schema.bases:read; old "Rainmakers Website Integration" revoked by Charlotte). `.env.local` is git-ignored. Preview: `is_test` rows, emails only to `CRM_TEST_RECIPIENTS`, `CRM_EMAIL_DRY_RUN=1`, `INTERNAL_NOTIFICATION_DRY_RUN=1`. |
 | 3 | Website → Supabase | code done, blocked live | Needs `supabase/realign/2026-12-01_crm_tracking_columns.sql` applied (blocked twice by the permission system: the user runs it in the SQL editor). Until then the forms answer 500 and store nothing. |
 | 4 | 5 SMTP triggers | done (simulated) | `lib/notify`. SMTP connect/STARTTLS/auth verified from local and from Vercel Preview. Real test sends wait for the user's approval and a verified sender `info@rainmakers.it`. |
 | 5 | Supabase → Airtable | done in code; live-tested with synthetic records (then deleted) | Field mapping on the real field names; upsert on SUPABASE ID; review/master fields never written. |
@@ -158,7 +158,7 @@ follow the branch, add it as a project domain with Git branch `preview/rainmaker
 | 4 separate commits + push = Preview deploy + `preview:verify` | to do | user approval (GitHub login) |
 | SQL: tracking columns, master transfer, pg_cron/pg_net + Vault + scheduler, reviews/site_annotations | blocked | Tobia |
 | Real E2E tests: 5 forms + DOI IT/EN + unsubscribe (dry runs off temporarily) | blocked by SQL | user approval after Tobia |
-| Rotate AIRTABLE_SYNC_PAT (exposed); assess Preview CRON_SECRET | to do | user |
+| Rotate AIRTABLE_SYNC_PAT (exposed) — done 2026-12-22; assess Preview CRON_SECRET | partly done | user |
 | Google Cloud + WIF for copy sync (cloud automation stays suspended) | to do | user, step by step |
 | Optional: website Brevo key Webhooks permission → None | optional | user |
 
@@ -299,3 +299,12 @@ No Production deploy or Production variable change.
   (only SUPABASE ID and status fields; the Supabase rows no longer exist). Tables now empty: INNOVATE YOUR COMPANY,
   ACCELERATE YOUR STARTUP, JOIN THE GIVEBACK, WORK WITH US, NEWSLETTER RM SUBSCRIBED USERS, NEWSLETTER RM UNSUBSCRIBED
   USERS, RM - USERS OUT. Master, RM OS TEST and IRF tables untouched.
+
+## AIRTABLE_SYNC_PAT rotated (2026-12-22)
+
+- New token created by Charlotte ("Rainmakers sito – sync staging (22-12-2026)", base IRF `appvqTL4nbC6uzOQ6` only,
+  data.records:read/write + schema.bases:read), pasted by her into `.env.local`; copied by Claude to Vercel Preview from
+  the file (value never shown). Production has no `AIRTABLE_SYNC_PAT` (CRM sync off): set it at the forms go-live.
+- Checks: read, schema and a write/delete probe OK; Preview rebuilt (9f6740c) and one synthetic "Lavora con noi"
+  submission → Airtable + Brevo SYNCED with the new token, welcome BLOCKED (not allowlisted), then deleted (Supabase row,
+  Airtable record, Brevo contact). Old token "Rainmakers Website Integration" revoked by Charlotte.
