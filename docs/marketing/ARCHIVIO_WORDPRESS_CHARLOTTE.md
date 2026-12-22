@@ -416,6 +416,8 @@ solo una ha una fonte verificata (Pixabay, A4). Quindi **31 immagini hanno dirit
 > **Stato 21 dicembre 2026:** passi 1–3 fatti. Proprietà `https://www.rainmakers.it/` verificata con tag HTML (non
 > rimuovere `GOOGLE_SITE_VERIFICATION` da `app/[locale]/layout.tsx`), sitemap inviata, indicizzazione richiesta per le
 > 4 pagine. Resta il passo 4 (vecchi URL WordPress) fra 2–4 settimane, e i passi sull'archivio dopo la sua approvazione.
+> **22 dicembre 2026:** archivio online (ff9f45a). Sitemap reinviata (30 pagine); indicizzazione richiesta per l'elenco
+> dell'archivio e per 4 articoli (A6, A1, A2, A5). Resta il passo 4 sui vecchi URL WordPress, circa 5–19 gennaio 2027.
 
 Search Console è lo strumento gratuito di Google per vedere come Google legge il sito: https://search.google.com/search-console
 
