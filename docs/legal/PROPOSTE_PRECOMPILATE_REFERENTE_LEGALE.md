@@ -122,8 +122,9 @@ Inc. (USA), Brevo CRM Solutions (India), Eldar IT (Serbia). La frase sui trasfer
 2. **Email di benvenuto**: oggi i testi (template Brevo 5–9, aggiornati il 21/12/2026) contengono solo ringraziamento,
    conferma di ricezione e "ti ricontatteremo", più il pulsante "Scopri Rainmakers" verso il sito. Se in futuro
    contenessero offerte o promozioni, servirebbe il consenso.
-3. **DPA**: per Vercel, Supabase e Brevo è accettato con i termini del servizio. Per **Airtable va firmato** con il
-   modulo www.airtable.com/dpaform: verificare se è già stato fatto, altrimenti farlo prima di riattivare i moduli. Per
+3. **DPA**: per Vercel, Supabase e Brevo è accettato con i termini del servizio. Per **Airtable** il modulo
+   www.airtable.com/dpaform è stato inviato il 22/12/2026 (Charlotte); il DPA arriva via DocuSign al firmatario
+   (Francesco): **firma in attesa**, da completare prima di riattivare i moduli. Per
    **Google Workspace**: Cloud Data Processing Addendum **verificato come accettato** nella Console di amministrazione
    (Charlotte, 22/12/2026). **Regione del progetto Supabase**: confermarla nel pannello (i file locali indicano eu-west-1,
    Irlanda). Li verifica chi ha accesso amministrativo agli account.
