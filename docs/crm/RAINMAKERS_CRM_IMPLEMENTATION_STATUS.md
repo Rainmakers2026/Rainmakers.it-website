@@ -233,3 +233,36 @@ deployment, commit). Supersedes the "legacy URL as permanent" entry above.
 - Validation: `npm run -s supabase:verify` → PASS (15/15, 3/3, 16/16, rows 0); RLS true on the five tables, 0 policies,
   5 idempotency/email indexes. `reviews` still absent (review form stays off, §7 of the handover).
 - Next: Security Advisor check, then the real E2E test on the Preview (docs/release/E2E_REAL_TEST_PLAN_2026-12-17.md).
+
+## Real E2E on Preview (2026-12-22)
+
+Approved by Charlotte (Preview only, option 1 of `docs/release/E2E_REAL_TEST_PLAN_2026-12-17.md`). Test inboxes
+A = team@rainmakers.it, B = team+e2e@rainmakers.it. Preview deployment under test: dpl_B2oA2JHXusD69neDdkj9jx3Vxu7H
+(fbf33a0), diagnostics during the run: both simulations off, allowlist 2 (rainmakers.it), DOI template off (HTML).
+
+| # | Test | Result |
+|---|---|---|
+| 1 | Innova la tua azienda | PASS — 200; row is_test, Airtable SYNCED, Brevo SYNCED (list 9), welcome 6 SENT, info@ notified |
+| 2 | Accelera + PDF | PASS — row + `join-documents` object, welcome 7 SENT, info@ notified |
+| 3 | Giveback | PASS — welcome 8 SENT, info@ notified |
+| 4 | Lavora con noi + CV | PASS — row + object, welcome 9 SENT, info@ notified |
+| 5 | #1 resubmitted (same idempotency key) | PASS — `duplicate: true`, still one row, no extra email |
+| 6 | Request form + Gocce box | PASS — `newsletter: pending`, PENDING row, HTML confirmation to A |
+| 7 | Gocce IT | PASS — pending → confirmation email → confirm page 200 → `confirmed`, SUBSCRIBED, Airtable + list 6, welcome 5 |
+| 8 | Gocce EN (B re-subscribes after #10) | PASS — EN confirmation email, EN confirm page, `confirmed` |
+| 9 | Same address again | PASS — `already` |
+| 10 | Unsubscribe link from #7 | PASS — page 200, `unsubscribed` |
+| 11 | Validation / honeypot / too fast / wrong origin | PASS — 422 / silent 200 (nothing stored) / silent 200 / 403 |
+| 12 | `/api/review`, `/api/lead`, `/api/community` | PASS — 404 |
+| 13 | `GET /api/cron/crm-sync` (Bearer) | PASS — 200, 0 rows due, nothing else touched |
+| 14 | `/api/notify/health` (Bearer) | PASS — SMTP connected, STARTTLS + auth OK, dryRun false |
+
+Note: the "Newsletter: nuova iscrizione confermata" notification (legacy `lib/brevo/notify.ts`) has no
+`[TEST PREVIEW]` prefix, unlike the five SMTP triggers.
+
+Cleanup (same session): 7 Supabase rows deleted by id + `is_test=true` (rows back to 0, `supabase:verify` PASS),
+2 storage objects deleted, 6 Airtable staging records deleted (never the master), Brevo contact A restored to its
+pre-test state (no lists, FIRSTNAME/LASTNAME only), contact B deleted (did not exist before). Transactional logs stay.
+Preview variables restored: CRM_EMAIL_DRY_RUN=1, INTERNAL_NOTIFICATION_DRY_RUN=1, BREVO_DOI_TEMPLATE_ID=18;
+CRM_TEST_RECIPIENTS now holds A and B (the previous single nuvolab.com address could not be read back).
+No Production deploy or Production variable change.
