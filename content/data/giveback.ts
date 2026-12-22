@@ -61,13 +61,16 @@ export const giveback: GivebackInitiative[] = [
   {
     slug: 'imprenditori-anonimi',
     name: 'Imprenditori anonimi',
-    website: null,
-    // summary from the 2026-11-23 copy review; the longer description is still to be supplied
+    website: 'https://www.imprenditorianonimi.it',
+    // summary from the 2026-11-23 copy review; description supplied by the team on 2026-12-22 (IT), EN translation to approve
     summary: s(
       'Gruppo di auto aiuto tra imprenditori che devono risolvere problemi connessi alla propria scelta di vita.',
       'A self-help group for entrepreneurs facing problems connected with their choice of life.',
     ),
-    description: s(PH.provided, PH.provided),
+    description: s(
+      'Fare impresa può essere un percorso solitario. Imprenditori Anonimi è un gruppo di mutuo aiuto in cui founder e imprenditori condividono, senza filtri e senza giudizio, le difficoltà del proprio percorso, dallo stress all’ansia, e le soluzioni che hanno trovato. Ci si incontra di persona e ci si sostiene ogni giorno in un gruppo WhatsApp. Per entrare basta un primo passo: chiedere aiuto.',
+      'Building a business can be a lonely journey. Imprenditori Anonimi is a mutual-aid group where founders and entrepreneurs share, openly and without judgement, the difficulties of their journey, from stress to anxiety, and the solutions they have found. Members meet in person and support each other every day in a WhatsApp group. Joining takes just one first step: asking for help.',
+    ),
   },
 ];
 
