@@ -28,11 +28,11 @@ Per ogni riga: **Sì** (approvate la proposta), **No** + alternativa, oppure il 
 
 | Codice | Risposta proposta | Vostra risposta |
 |---|---|---|
-| D01 | Titolare: RAINMAKERS S.R.L., sede legale Via Emilio Motta 17, 20144 Milano (MI), P.IVA e C.F. 07342210965, REA MI-1952143. "a Socio Unico" solo se risulta dalla visura (vedi Parte 3.2, punto 1). Il titolare dei dati raccolti dal sito è RAINMAKERS S.R.L. (non Nuvolab). | |
+| D01 | Titolare: RAINMAKERS S.R.L., sede legale Via Emilio Motta 17, 20144 Milano (MI), P.IVA e C.F. 07342210965, REA MI-1952143. Denominazione completa **"Rainmakers s.r.l. a Socio Unico"**, capitale sociale € 10.000 i.v. (confermato da Francesco il 22/12/2026; la sede legale cambierà a breve: aggiornare il testo quando sarà registrata). Il titolare dei dati raccolti dal sito è RAINMAKERS S.R.L. (non Nuvolab). | |
 | D02 | Contatto privacy: info@rainmakers.it (casella già presidiata). Nessun DPO: l'attività non rientra nei casi obbligatori dell'art. 37 GDPR (nessun monitoraggio regolare e sistematico su larga scala, nessuna categoria particolare di dati). | |
 | D03 | Moduli aziende / startup / giveback ed email spontanee: art. 6.1.b (misure precontrattuali su richiesta dell'interessato). Candidature e CV spontanei: art. 6.1.b e art. 111-bis Codice privacy. Newsletter: consenso. Anti-abuso e statistiche: art. 6.1.f. **Email di benvenuto ammesse** perché oggi hanno contenuto solo di servizio (ringraziamento, conferma di ricezione, "ti ricontatteremo"): vedi Parte 3.2, punto 2. | |
-| D04 | Per ora **funzione spenta** e nessuna frase nell'informativa. Se in futuro si vorrà attivare: finalità dichiarata, sulla mappa solo dati dell'organizzazione (mai i dati personali del referente), casella facoltativa nei moduli. Titolare della mappa da chiarire (Parte 3.2, punto 5). | |
-| D05 | Consenso art. 6.1.a GDPR + art. 130 Codice privacy, double opt-in come oggi. Testo della casella: "Voglio ricevere Gocce di Innovazione, la newsletter mensile di Rainmakers." + link "Informativa privacy" accanto (senza "ho letto" nella stessa frase). Titolare dei contatti: RAINMAKERS S.R.L. Account Brevo condiviso con Italian Rainforest: vedi Parte 3.2, punto 5. | |
+| D04 | Per ora **funzione spenta** e nessuna frase nell'informativa. Se in futuro si vorrà attivare: finalità dichiarata, sulla mappa solo dati dell'organizzazione (mai i dati personali del referente), casella facoltativa nei moduli. Titolare della mappa: RAINMAKERS S.R.L. (Parte 3.2, punto 5). | |
+| D05 | Consenso art. 6.1.a GDPR + art. 130 Codice privacy, double opt-in come oggi. Testo della casella: "Voglio ricevere Gocce di Innovazione, la newsletter mensile di Rainmakers." + link "Informativa privacy" accanto (senza "ho letto" nella stessa frase). Titolare dei contatti: RAINMAKERS S.R.L. Account Brevo condiviso con Italian Rainforest: stesso titolare, RAINMAKERS S.R.L. (Parte 3.2, punto 5). | |
 | D06 | Tabella della Parte 2 (24 mesi per le richieste senza seguito, 12 mesi per le candidature, newsletter fino alla disiscrizione, ecc.). | |
 | D07 | Moduli: "Ho letto l'informativa privacy." (obbligatoria, presa visione). Newsletter nei moduli: "Voglio ricevere anche Gocce di Innovazione, la newsletter mensile di Rainmakers (facoltativo). Ti chiederemo di confermare via email." Recensioni: "Acconsento alla pubblicazione sul sito della mia recensione con nome, ruolo e azienda." Versione dei testi: `2026-12-v1`. | |
 | D08 | Frase della Parte 4, sezione 5: DPF per Vercel e Google, SCC per Supabase e Airtable, dati Brevo nell'UE (verifiche nella Parte 3.1). | |
@@ -120,8 +120,9 @@ Inc. (USA), Brevo CRM Solutions (India), Eldar IT (Serbia). La frase sui trasfer
 
 ### 3.2 Punti da confermare internamente (non verificabili dal sito)
 
-1. **Visura camerale**: sede legale e dicitura "a Socio Unico" (il vecchio sito nuvolab.com riporta ancora via
-   Carducci 8).
+1. **Visura camerale** — *confermato da Francesco il 22/12/2026*: "Rainmakers s.r.l. a Socio Unico", capitale
+   sociale € 10.000 i.v. (interamente versato), sede legale via Motta 17, 20144 Milano. La sede **cambierà a breve**:
+   il nuovo indirizzo va riportato nell'informativa, nel footer e nei dati strutturati quando sarà registrato.
 2. **Email di benvenuto**: oggi i testi (template Brevo 5–9, aggiornati il 21/12/2026) contengono solo ringraziamento,
    conferma di ricezione e "ti ricontatteremo", più il pulsante "Scopri Rainmakers" verso il sito. Se in futuro
    contenessero offerte o promozioni, servirebbe il consenso.
@@ -131,9 +132,10 @@ Inc. (USA), Brevo CRM Solutions (India), Eldar IT (Serbia). La frase sui trasfer
    **Google Workspace**: Cloud Data Processing Addendum **verificato come accettato** nella Console di amministrazione
    (Charlotte, 22/12/2026). **Regione del progetto Supabase**: confermarla nel pannello (i file locali indicano eu-west-1,
    Irlanda). Li verifica chi ha accesso amministrativo agli account.
-4. **DPO**: confermare che non è stato nominato.
-5. **Italian Rainforest**: chi è il titolare della mappa e dell'account Brevo condiviso (stessa società o soggetto
-   distinto). Se distinto, serve un accordo (contitolarità o responsabile) oppure la separazione degli account.
+4. **DPO** — *confermato da Francesco il 22/12/2026*: non è stato nominato.
+5. **Italian Rainforest** — *confermato da Francesco il 22/12/2026*: il titolare di tutto (sito, mappa Italian
+   Rainforest, account Brevo condiviso) è Rainmakers s.r.l. Stesso titolare: non serve un accordo di contitolarità
+   né la separazione degli account.
 6. **Incaricato delle richieste privacy** (D14): nome della persona che le gestisce.
 7. **Registri di uscita** (22/12/2026): il sito ora conserva in Airtable un registro delle richieste rifiutate, uno
    delle cancellazioni eseguite (senza dati personali) e uno storico dei disiscritti dalla newsletter. Per i primi e
@@ -152,7 +154,7 @@ online o già in bozza. Il testo inglese verrà allineato dopo l'approvazione.
 
 **1. Titolare del trattamento**
 
-- Titolare: RAINMAKERS S.R.L. **[a Socio Unico, se confermato]**, **con sede legale in** Via Emilio Motta 17, 20144
+- Titolare: RAINMAKERS S.R.L. **a Socio Unico**, **con sede legale in** Via Emilio Motta 17, 20144
   Milano (MI) — P.IVA **e C.F.** 07342210965, REA MI-1952143.
 - Contatto privacy: info@rainmakers.it. **Non è stato nominato un Responsabile della protezione dei dati (DPO).**
 
