@@ -4,7 +4,6 @@
  * and the detail sheets in the same document (©2023: FTE, revenue, founding year, HQ).
  * Figures are the latest available in the document (2023) and are shown with that date.
  */
-import { PH } from '../governance';
 
 export type TribeStatus = 'active' | 'exit' | 'minority' | 'writeoff';
 
@@ -420,20 +419,73 @@ export const tribe: TribeCompany[] = [
   },
 
   // ───────────── Minority stakes (4) ─────────────
-  ...(['Gellify', 'Startup Wise Guys', 'Airlite', 'WAMI'] as const).map(
-    (name): TribeCompany => ({
-      slug: name.toLowerCase().replace(/\s+/g, '-'),
-      name,
+  // Descriptions added 2026-12-22 (approved by Charlotte), drafted from each company's official site; WAMI from the press
+  // (wami.it shows no readable text). Status line "Partecipazione di minoranza" comes from the participation section.
+  ...(
+    [
+      {
+        name: 'Gellify',
+        website: 'https://www.gellify.com',
+        city: null,
+        founded: null,
+        summary: s('Sistemi di innovazione basati sull’AI per le imprese.', 'AI-driven innovation systems for companies.'),
+        description: s(
+          'GELLIFY progetta sistemi di innovazione basati sull’intelligenza artificiale che collegano strategia, tecnologia ed esecuzione, per trasformare le idee in un impatto di business concreto e scalabile. Lavora con le imprese su venturing e innovazione, strategia e trasformazione AI, dati, piattaforme digitali ed esperienze creative.',
+          'GELLIFY designs AI-driven innovation systems that connect strategy, technology and execution, turning ideas into real, scalable business impact. It works with companies on venturing and innovation, strategy and AI transformation, data, digital platforms and creative experience.',
+        ),
+        source: 'gellify.com (22/12/2026)',
+      },
+      {
+        name: 'Startup Wise Guys',
+        website: 'https://startupwiseguys.com',
+        city: 'Tallinn',
+        founded: 2012,
+        summary: s('Fondi VC e acceleratori per startup B2B.', 'VC funds and accelerators for B2B startups.'),
+        description: s(
+          'Nata nel 2012 a Tallinn, in Estonia, Startup Wise Guys gestisce fondi di venture capital e programmi di accelerazione internazionali per founder di startup B2B, in settori come cybersecurity, fintech, SaaS e sostenibilità. Ha sostenuto oltre 800 founder, con più di 25 exit e oltre 460 milioni di euro raccolti dalle aziende in portafoglio.',
+          'Founded in 2012 in Tallinn, Estonia, Startup Wise Guys runs international venture capital funds and accelerator programmes for B2B startup founders, in verticals such as cybersecurity, fintech, SaaS and sustainability. It has backed 800+ founders, with 25+ exits and over €460M raised by its portfolio companies.',
+        ),
+        source: 'startupwiseguys.com + /about (22/12/2026)',
+      },
+      {
+        name: 'Airlite',
+        website: 'https://www.airlite.com',
+        city: null,
+        founded: null,
+        summary: s('Pittura ecologica che purifica l’aria.', 'Eco-friendly paint that purifies the air.'),
+        description: s(
+          'Airlite sviluppa una pittura ecologica a base minerale, per interni ed esterni, che sfrutta la luce per purificare l’aria e ridurre l’inquinamento, migliorando il benessere abitativo. È prodotta con energia rinnovabile e materiali riciclati.',
+          'Airlite develops an eco-friendly mineral-based paint for indoor and outdoor use that uses light to purify the air and reduce pollution, improving wellbeing at home. It is made with renewable energy and recycled materials.',
+        ),
+        source: 'airlite.com (official description, 22/12/2026) + press (photocatalysis)',
+      },
+      {
+        name: 'WAMI',
+        website: null,
+        city: 'Milano',
+        founded: null,
+        summary: s('Acqua minerale che finanzia acqua potabile per chi non ce l’ha.', 'Mineral water that funds drinking water for those without it.'),
+        description: s(
+          'Startup milanese, WAMI vende acqua minerale in confezioni riciclabili con un modello “buy one, give one”: ogni prodotto acquistato finanzia 100 litri di acqua potabile per comunità che ne sono prive, soprattutto in Africa, con progetti realizzati insieme a ONG partner.',
+          'A Milan-based startup, WAMI sells mineral water in recyclable packaging with a “buy one, give one” model: every product bought funds 100 litres of drinking water for communities that lack it, mainly in Africa, through projects run with partner NGOs.',
+        ),
+        source: 'StartupItalia + Dealroom (22/12/2026)',
+      },
+    ] as const
+  ).map(
+    (c): TribeCompany => ({
+      slug: c.name.toLowerCase().replace(/\s+/g, '-'),
+      name: c.name,
       status: 'minority',
       sector: null,
-      website: null,
-      city: null,
-      founded: null,
+      website: c.website,
+      city: c.city,
+      founded: c.founded,
       fte: null,
       revenueK: null,
-      summary: s('Partecipazione di minoranza di Rainmakers.', 'Minority stake held by Rainmakers.'),
-      description: s(PH.content, PH.content),
-      source: deck,
+      summary: c.summary,
+      description: c.description,
+      source: c.source,
     }),
   ),
 
