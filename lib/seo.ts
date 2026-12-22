@@ -17,14 +17,14 @@ export const localeUrl = (locale: Locale, path = '') => `${site.url}/${locale}${
  * social networks cache previews by URL.
  */
 export const shareImage = (locale: Locale) => ({
-  // IT v3 (2026-12-22, Charlotte): the home hero screenshot ("Salvare la nostra Nazione…"); EN keeps v2
-  url: `${site.url}/og/rainmakers-share-${locale === 'it' ? 'it-v3' : 'en-v2'}.jpg`,
+  // v3 (2026-12-22, Charlotte): the home hero of each language ("Salvare la nostra Nazione…" / "Saving our country…")
+  url: `${site.url}/og/rainmakers-share-${locale}-v3.jpg`,
   width: 1200,
   height: 630,
   type: 'image/jpeg',
   alt: locale === 'it'
     ? 'Rainmakers — Salvare la nostra Nazione in una sola generazione, con impatto, imprenditoria e innovazione'
-    : 'Rainmakers — Doing good, done well, that pays well',
+    : 'Rainmakers — Saving our country in a single generation, through impact, entrepreneurship and innovation',
 });
 
 /**
