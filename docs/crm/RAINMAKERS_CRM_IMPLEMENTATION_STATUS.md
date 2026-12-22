@@ -291,3 +291,11 @@ No Production deploy or Production variable change.
   Cleanup: 2 OUT records, 1 UNSUBSCRIBED record and the 2 remaining Supabase rows deleted; supabase:verify rows 0, PASS.
 - Open: retention period of the exit registers (legal doc, Part 2); UNSUBSCRIBE CHANNEL cannot tell link from Brevo
   webhook (not stored in Supabase); a DELETE does not touch a Gocce subscription with the same address.
+
+## Staging cleanup (2026-12-22)
+
+- Charlotte asked to clean the Airtable staging tables. 25 records deleted, none with personal data: 21 empty rows
+  created with the tables (0 fields, or only the automatic "Attachment Summary") + 4 leftovers of the 2026-11-26 tests
+  (only SUPABASE ID and status fields; the Supabase rows no longer exist). Tables now empty: INNOVATE YOUR COMPANY,
+  ACCELERATE YOUR STARTUP, JOIN THE GIVEBACK, WORK WITH US, NEWSLETTER RM SUBSCRIBED USERS, NEWSLETTER RM UNSUBSCRIBED
+  USERS, RM - USERS OUT. Master, RM OS TEST and IRF tables untouched.
