@@ -302,7 +302,7 @@ export const advisory: AdvisoryProject[] = [
     project: 'Corporate venture capital',
     type: 'corporate',
     typeLabel: T.corporate,
-    website: null, // 2026-11-18: innovatecventure.it no longer resolves
+    website: 'https://innovatec.it', // group site, checked 2026-12-23 (innovatecventure.it no longer resolves since 2026-11-18)
     location: 'Milano',
     year: 2022,
     summary: s('Creazione e gestione del CVC di un’azienda cleantech quotata.', 'Set-up and management of the CVC of a listed cleantech company.'),

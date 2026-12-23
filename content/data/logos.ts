@@ -64,6 +64,8 @@ export const advisoryLogoFiles: Record<string, string> = {
   finservice: 'gruppofinservice.webp',
   'intesa-off': 'intesasanpaolo.webp',
   'intesa-adottup': 'intesasanpaolo.webp',
+  // official logo from innovatec.it (Innovatec RGB.svg), added 2026-12-23 (Charlotte)
+  innovatec: 'innovatec.webp',
   oltre: 'oltreimpact.webp',
   rcs: 'corrieredellasera.webp',
   siamosoci: 'mamacrowd.webp',

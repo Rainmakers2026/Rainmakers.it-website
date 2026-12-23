@@ -33,6 +33,7 @@ export const logoSizes: Record<string, [number, number, number]> = {
   'gellify.webp': [358, 384, 0.193],
   'gruppofinservice.webp': [299, 96, 0.161],
   'ibicocca.unimib.webp': [1400, 356, 0.287],
+  'innovatec.webp': [900, 174, 0.287],
   'innovhub.webp': [500, 173, 0.228],
   'instilla.webp': [215, 228, 0.224],
   'intesasanpaolo.webp': [538, 80, 0.199],
