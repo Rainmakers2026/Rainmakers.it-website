@@ -2,6 +2,7 @@
 export const logoSizes: Record<string, [number, number, number]> = {
   '360capitalpartners.webp': [395, 127, 0.283],
   'agos.webp': [635, 249, 0.36],
+  'airlite.webp': [368, 82, 0.443],
   'almacube.webp': [725, 725, 0.209],
   'anatomage.webp': [1464, 312, 0.191],
   'antea.tech.webp': [924, 234, 0.323],
@@ -56,5 +57,6 @@ export const logoSizes: Record<string, [number, number, number]> = {
   'unicreditstartlab.webp': [243, 37, 0.276],
   'verbalizza.webp': [521, 180, 0.222],
   'vita.webp': [147, 96, 0.573],
+  'wami.webp': [187, 162, 0.516],
   'zanzexvi.webp': [528, 205, 0.06],
 };

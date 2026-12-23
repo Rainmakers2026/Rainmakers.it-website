@@ -35,6 +35,9 @@ export const tribeLogoFiles: Record<string, string> = {
   instilla: 'instilla.webp',
   gellify: 'gellify.webp',
   'startup-wise-guys': 'startupwiseguys.webp',
+  // same files as the founder portfolio (public/brand/portfolio), shown in the tribe from 2026-12-23 (Charlotte)
+  airlite: 'airlite.webp',
+  wami: 'wami.webp',
   // traced to white vectors from the supplied images (scripts/generate-giveback-logos.cjs)
   'buy-buy-shop': 'buybuyshop.webp',
   'trade-to-world': 'tradetoworld.webp',

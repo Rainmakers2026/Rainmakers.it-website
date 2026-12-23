@@ -28,7 +28,8 @@ function sized(file: string | undefined): SizedLogo | undefined {
 }
 
 /** Shown on request although their website is not on record yet (2026-11-10). */
-const SHOWN_WITHOUT_WEBSITE = new Set(['buy-buy-shop']);
+// wami: wami.it shows no readable content, shown with its logo and no link (Charlotte, 2026-12-23)
+const SHOWN_WITHOUT_WEBSITE = new Set(['buy-buy-shop', 'wami']);
 /**
  * Listed in the 2026-11-23 copy review: shown even without a logo (white wordmark) or a website on record (the last
  * four were hidden on 2026-11-18 when their website stopped resolving).
