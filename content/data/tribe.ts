@@ -244,7 +244,7 @@ export const tribe: TribeCompany[] = [
     name: 'Sano e Sazio',
     status: 'writeoff', // 2026-11-23 copy review (was active)
     sector: s('FoodTech', 'FoodTech'),
-    website: 'https://www.sanoesazio.com',
+    website: null, // 2026-12-23: sanoesazio.com → sanoesazio.it no longer works (checked by Charlotte)
     city: 'Altamura',
     founded: 2019,
     fte: 4,
@@ -495,7 +495,7 @@ export const tribe: TribeCompany[] = [
     name: 'Chi Odia Paga',
     status: 'writeoff',
     sector: s('LegalTech', 'LegalTech'),
-    website: 'https://www.chiodiapaga.it',
+    website: null, // 2026-12-23: chiodiapaga.it answers 403 Forbidden (checked by Charlotte)
     city: 'Milano',
     founded: 2019,
     fte: 4,

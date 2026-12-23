@@ -448,7 +448,7 @@ export const advisory: AdvisoryProject[] = [
     project: 'Start Lab Fintech Accelerator',
     type: 'corporate',
     typeLabel: T.corporate,
-    website: 'https://www.unicreditstartlab.eu',
+    website: null, // 2026-12-23: unicreditstartlab.eu no longer works (503; checked by Charlotte)
     location: 'Milano',
     year: 2014,
     summary: s('Progettazione del primo pilota di corporate incubator e scouting del primo batch fintech.', 'Design of the first corporate incubator pilot and scouting of the first fintech batch.'),
