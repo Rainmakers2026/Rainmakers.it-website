@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getDictionary } from '@/lib/i18n';
 import { headerCopy } from '@/lib/client-copy';
-import { buildMetadata, localeUrl } from '@/lib/seo';
+import { articleJsonLd, buildMetadata, localeUrl } from '@/lib/seo';
+import { JsonLd } from '@/components/JsonLd';
 import { archivePostBySlug, archivePosts, formatArchiveDate } from '@/lib/archive/posts';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
@@ -39,6 +40,9 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const date = formatArchiveDate(p.date);
   return (
     <>
+      <JsonLd
+        data={articleJsonLd({ locale: 'it', path: `/news/archivio/${p.slug}`, headline: p.title, description: p.seoDescription, datePublished: p.date, dateModified: p.modified, author: p.author })}
+      />
       <Header dict={headerCopy(dict)} locale="it" home={false} />
       <main id="main" className="content-page news-page archive-page">
         <article className="container content-page__inner archive-article" lang="it">

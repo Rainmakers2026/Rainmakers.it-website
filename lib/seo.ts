@@ -155,3 +155,34 @@ export function buildJsonLd(dict: Dictionary) {
     ],
   };
 }
+
+/**
+ * schema.org NewsArticle for a NEWS article or a WordPress archive post (SEO audit 2026-12-23): headline, dates,
+ * author and publisher linked to the home-page Organization (@id), image = the site's share image.
+ */
+export function articleJsonLd(a: {
+  locale: Locale;
+  path: string;
+  headline: string;
+  description: string;
+  datePublished: string;
+  dateModified?: string;
+  author?: string;
+}) {
+  const orgId = `${site.url}/#organization`;
+  const isPerson = !!a.author && !/^redazione|rainmakers/i.test(a.author);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    mainEntityOfPage: { '@type': 'WebPage', '@id': localeUrl(a.locale, a.path) },
+    url: localeUrl(a.locale, a.path),
+    headline: a.headline.length > 110 ? `${a.headline.slice(0, 109)}…` : a.headline,
+    description: a.description,
+    inLanguage: a.locale === 'it' ? 'it-IT' : 'en',
+    datePublished: a.datePublished,
+    dateModified: a.dateModified ?? a.datePublished,
+    image: [shareImage(a.locale).url],
+    author: isPerson ? { '@type': 'Person', name: a.author } : { '@type': 'Organization', '@id': orgId, name: site.name, url: site.url },
+    publisher: { '@type': 'Organization', '@id': orgId, name: site.name, url: site.url, logo: { '@type': 'ImageObject', url: `${site.url}/icon.png` } },
+  };
+}

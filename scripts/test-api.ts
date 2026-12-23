@@ -64,7 +64,7 @@ async function main() {
     for (const r of LEGACY_REDIRECTS) {
       assert.equal(r.statusCode, 301, r.source);
       assert.ok(pages.has(r.destination), `${r.source} → ${r.destination}`);
-      assert.ok(!/^\/(it|en)(\/|$)(?!news\/|page\/|privacy-policy|cookie-policy)/.test(r.source), `never shadows a live page: ${r.source}`);
+      assert.ok(!/^\/(it|en)(\/|$)(?!news\/|page\/|category\/|tag\/|privacy-policy|cookie-policy)/.test(r.source), `never shadows a live page: ${r.source}`);
     }
   });
 

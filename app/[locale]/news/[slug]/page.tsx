@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { isLocale } from '@/content/types';
 import { getDictionary } from '@/lib/i18n';
 import { headerCopy } from '@/lib/client-copy';
-import { buildMetadata } from '@/lib/seo';
+import { articleJsonLd, buildMetadata } from '@/lib/seo';
+import { JsonLd } from '@/components/JsonLd';
 import { articleBySlug, filledText, formatDate, irfFigures, publishedArticles, textFor } from '@/lib/news';
 import { getEcosystemKpi } from '@/lib/kpi/rainmakers-os';
 import { Header } from '@/components/Header';
@@ -55,6 +56,9 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   const text = filledText(raw, irfFigures(await getEcosystemKpi()), lang);
   return (
     <>
+      <JsonLd
+        data={articleJsonLd({ locale, path: `/news/${a.slug}`, headline: text.title, description: text.summary, datePublished: a.date, dateModified: a.publishedAt ?? a.date })}
+      />
       <Header dict={headerCopy(dict)} locale={locale} home={false} />
       <main id="main" className="content-page news-page">
         <article className="container content-page__inner" lang={lang}>

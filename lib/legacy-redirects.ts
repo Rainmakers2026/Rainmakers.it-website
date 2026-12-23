@@ -39,6 +39,9 @@ export const LEGACY_REDIRECTS: LegacyRedirect[] = [
   // taxonomy, authors, feeds, paginations, search
   r('/category/:path*', '/it/news'),
   r('/tag/:path*', '/it/news'),
+  // English WordPress taxonomy pages (/en/category/uncategorized/ was a 404 in the 2026-12-23 SEO audit)
+  r('/en/category/:path*', '/en/news'),
+  r('/en/tag/:path*', '/en/news'),
   r('/author/:path*', '/it'),
   r('/feed', '/it/news'),
   r('/comments/feed', '/it/news'),

@@ -12,7 +12,7 @@ import { publishedArticles } from '@/lib/news';
  * empty when it is off, so the sitemap is then exactly the pages above).
  */
 const PAGES: { path: string; lastModified: string }[] = [
-  { path: '', lastModified: '2026-10-12' },
+  { path: '', lastModified: '2026-12-23' }, // tribe / advisory / giveback cards and descriptions (2026-12-23)
   { path: '/join', lastModified: '2026-10-12' },
   { path: '/news', lastModified: '2026-12-22' },
 ];
