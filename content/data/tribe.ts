@@ -549,7 +549,8 @@ export const tribe: TribeCompany[] = [
     fte: null,
     revenueK: null,
     summary: s('Aste online per viaggi, hotel e vacanze di lusso.', 'Online auctions for luxury travel, hotels and holidays.'),
-    description: s('Il primo sito di aste online dedicate a viaggi, hotel e vacanze di lusso in tutto il mondo.', 'The first online auction site for luxury travel, hotels and holidays worldwide.'),
+    // past tense (write-off; Charlotte, 2026-12-23)
+    description: s('Era il primo sito di aste online dedicate a viaggi, hotel e vacanze di lusso in tutto il mondo.', 'It was the first online auction site for luxury travel, hotels and holidays worldwide.'),
     source: oldSite,
   },
   {
