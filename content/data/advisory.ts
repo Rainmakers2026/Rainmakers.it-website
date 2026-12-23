@@ -63,7 +63,7 @@ export const advisory: AdvisoryProject[] = [
     project: 'Innovation Lab',
     type: 'corporate',
     typeLabel: T.corporate,
-    website: null,
+    website: 'https://www.agos.it', // official site, checked 2026-12-23 (shown on Charlotte's request)
     location: 'Milano',
     year: 2017,
     summary: s('Scouting di oltre 300 soluzioni di AI e customer interaction da 32 nazioni.', 'Scouting of 300+ AI and customer-interaction solutions from 32 countries.'),
@@ -195,7 +195,7 @@ export const advisory: AdvisoryProject[] = [
     project: 'Venture Community Veneto',
     type: 'association',
     typeLabel: T.assoc,
-    website: null,
+    website: 'https://www.confindustria.veneto.it', // official site, checked 2026-12-23
     location: 'Treviso, Verona, Vicenza, Padova',
     year: 2012,
     summary: s('Matchmaking itinerante tra startup e imprenditori veneti.', 'Travelling matchmaking between startups and Veneto entrepreneurs.'),
@@ -211,7 +211,7 @@ export const advisory: AdvisoryProject[] = [
     project: 'Impresa per Impresa',
     type: 'association',
     typeLabel: T.assoc,
-    website: null,
+    website: 'https://www.confindustria.verona.it', // official site, checked 2026-12-23
     location: 'Verona',
     year: 2014,
     summary: s('La più attiva iniziativa di matchmaking tra imprenditori e startup nel veronese.', 'The most active entrepreneur–startup matchmaking initiative in the Verona area.'),
@@ -243,7 +243,7 @@ export const advisory: AdvisoryProject[] = [
     project: 'Scouting “bianco da cucina”',
     type: 'corporate',
     typeLabel: T.corporate,
-    website: null,
+    website: 'https://www.electrolux.it', // official site (Italy), checked 2026-12-23
     location: 'Pordenone',
     year: 2014,
     summary: s('Scouting mirato di tecnologie per frigoriferi, lavastoviglie e forni.', 'Targeted scouting of technologies for fridges, dishwashers and ovens.'),
