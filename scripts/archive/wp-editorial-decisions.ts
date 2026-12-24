@@ -87,6 +87,8 @@ export const LINK_REPLACEMENTS: Record<string, string | null> = {
   'http://www.impresaperimpresa.com/#ancora_partecipa': 'https://web.archive.org/web/20201014082740/http://www.impresaperimpresa.com/',
   // 2026-12-22 (Charlotte): the site answers HTTP 500 (checked twice the same day) → Wayback copy of 07/12/2019
   'https://www.synapsees.com/': 'https://web.archive.org/web/20191207040434/https://www.synapsees.com/',
+  // 2026-12-24 (Charlotte): chiodiapaga.it answers 403 Forbidden → Wayback copy of 01/12/2021 (opened: "Chi Odia Paga - COP Srl")
+  'http://www.chiodiapaga.it/': 'https://web.archive.org/web/20211201171900/https://www.chiodiapaga.it/',
 };
 
 /** The 23 broken URLs of BROKEN_LINKS_REPLACEMENTS.md (rows 1–23): none may remain in the archive (scripts/test-api.ts) */
